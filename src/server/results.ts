@@ -89,6 +89,9 @@ export class Results {
     return this.#failed;
   }
 
+  /** What it is doing right now. */
+  busy = (): string | null => (this.#running ? "Reading the numbers" : null);
+
   #begin(everything: boolean): Promise<void> {
     this.#running = this.#work(everything).catch((e: unknown) => console.error("Results:", e)).finally(() => (this.#running = null));
     return this.#running;

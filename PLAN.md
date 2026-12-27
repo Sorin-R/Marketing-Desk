@@ -56,6 +56,7 @@ flowchart LR
 - 18 connections that post by themselves, with a text, title, cover and settings for each network
 - Pictures, short videos, and an editor for both
 - Weekly plan, metrics, inbox for comments and reviews, contacts, follow-up emails, sales tracking
+- Competitors: their public posts, what works for them, and changes on their websites
 - Tools that the assistant builds
 - Several businesses, approval on the phone, and moving everything between computer and server
 

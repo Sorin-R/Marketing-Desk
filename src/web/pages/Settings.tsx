@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { type CheckId, type CheckResult, type Connection, type Effort, EFFORTS, type ModelInfo, type PictureModel, type PictureSetup, type ProviderInfo, type TestReport } from "../../shared/types.ts";
+import { type AiAccount, type CheckId, type CheckResult, type Connection, type Effort, EFFORTS, type ModelInfo, type PictureModel, type PictureSetup, type ProviderInfo, type TestReport } from "../../shared/types.ts";
 import { SOURCE_URL } from "../../shared/app.ts";
 import { type Quality, QUALITY_NAME } from "../../shared/pictures.ts";
 import { api, errorText } from "../api.ts";
+import { ManageUsage, newTab, KeySignIn, PlanAccount, UsingPlan } from "../ai-signin.tsx";
 import { type AppSettings, useApp } from "../app.tsx";
 import { Appearance } from "../appearance.tsx";
 import { showMoment, showMoney } from "../format.ts";
@@ -13,22 +14,26 @@ import { cents, type StudioState } from "../pictures.tsx";
 import { go, usePath } from "../router.tsx";
 import type { LinkState } from "./ToolPage.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
+import { WifiSettings } from "../wifi.tsx";
 
-const TABS = [["ai", "AI models"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["activity", "Activity"]] as const;
+const TABS = [["ai", "AI models"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["activity", "Activity"]] as const;
 
 export function Settings() {
   const { query } = usePath();
   const { state } = useApp();
-  const tab = TABS.find(([id]) => id === query.get("tab"))?.[0] ?? "ai";
+  // A server can be opened from everywhere already.
+  const tabs = TABS.filter(([id]) => id !== "wifi" || state.mode === "computer");
+  const tab = tabs.find(([id]) => id === query.get("tab"))?.[0] ?? "ai";
   return (
     <>
       <h1>Settings</h1>
-      <div className="tabs" role="tablist" aria-label="Settings">{TABS.map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={tab === id} onClick={() => go(`/settings?tab=${id}`)}>{id === "server" && state.mode === "server" ? "Your computer" : label}</button>)}</div>
+      <div className="tabs" role="tablist" aria-label="Settings">{tabs.map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={tab === id} onClick={() => go(`/settings?tab=${id}`)}>{id === "server" && state.mode === "server" ? "Your computer" : label}</button>)}</div>
       {tab === "ai" && <Models />}
       {tab === "editor" && <EditorSettings />}
       {tab === "look" && <section aria-labelledby="look"><h2 id="look">Appearance</h2><div className="card look-card"><Appearance /></div></section>}
       {tab === "publishing" && <Publishing />}
       {tab === "phone" && <PhoneSettings />}
+      {tab === "wifi" && <WifiSettings />}
       {tab === "server" && (state.mode === "server" ? <YourComputer /> : <YourServer />)}
       {tab === "email" && <NoMoreEmail />}
       {tab === "login" && <LoginSettings />}
@@ -46,10 +51,19 @@ type Provider = ProviderInfo & { noModelList: boolean };
 function Models() {
   const { connections, settings, reload, businesses, used } = useApp();
   const { data: providers, error } = useLoad(() => api.get<Provider[]>("/llm/providers"), []);
-  const [editing, setEditing] = useState<Connection | "new" | null>(null);
+  const { data: accounts, reload: reloadAccounts } = useLoad(() => api.get<AiAccount[]>("/llm/accounts"), [connections]);
+  const [editing, setEditing] = useState<Connection | "new" | { provider: string; tab: Window | null } | null>(null);
+  const toast = useToast();
   const [testing, setTesting] = useState<number | null>(null);
   const [busy, run] = useAction();
   if (!providers) return <Loading error={error} />;
+  const closed = () => { setEditing(null); void reloadAccounts(); };
+  const remove = (c: Connection) => void run(async () => {
+    const { ended } = await api.delete<{ ended: boolean }>(`/llm/connections/${c.id}`);
+    if (!ended) toast("The model is removed. ChatGPT did not confirm that the sign-in has ended, so disconnect this app in the settings of ChatGPT too.", true);
+    await reload();
+  });
+  const signInWith = (["chatgpt", "openrouter"] as const).filter((id) => !connections.some((c) => c.provider === id));
   const saved = async (c: Connection) => {
     setEditing(null);
     await reload();
@@ -63,23 +77,43 @@ function Models() {
   return (
     <section aria-labelledby="models">
       <div className="row between"><h2 id="models">AI models</h2><Button kind="primary" onClick={() => setEditing("new")}>Add a model</Button></div>
-      {!connections.length && <p>Add a model from any provider with your own API key, or use a free one on this computer with Ollama or LM Studio.</p>}
+      {!connections.length && <p>Add a model from any provider with your own API key, sign in with an account you have, or use a free one on this computer with Ollama or LM Studio.</p>}
+      {signInWith.length > 0 && (
+        <div className="signin-cards">
+          {signInWith.includes("chatgpt") && (
+            <article className="card">
+              <h3>Use your ChatGPT plan</h3>
+              <p className="muted">With ChatGPT Plus or Pro, your subscription pays for the answers. You need no API key.</p>
+              {/* Who has signed in before chooses the account first. */}
+              <div className="actions start"><button type="button" className="button chatgpt" data-oai-siwc-button="" disabled={!accounts} onClick={() => setEditing({ provider: "chatgpt", tab: accounts?.length ? null : newTab() })}>Continue with ChatGPT</button></div>
+            </article>
+          )}
+          {signInWith.includes("openrouter") && (
+            <article className="card">
+              <h3>Use an OpenRouter account</h3>
+              <p className="muted">One account for hundreds of models, paid with prepaid credit. Some are free.</p>
+              <div className="actions start"><Button onClick={() => setEditing({ provider: "openrouter", tab: newTab() })}>Sign in with OpenRouter</Button></div>
+            </article>
+          )}
+        </div>
+      )}
       <div className="stack">
         {connections.map((c) => (
           <article key={c.id} className="card">
             <div className="row">
               <h3>{c.label}</h3>
               {settings.roles.default === c.id && <Badge tone="info">Main model</Badge>}
-              {!c.lastTest ? <Badge tone="warn">Not tested</Badge> : c.lastTest.ok ? <Badge tone="good">Works</Badge> : <Badge tone="bad">Test failed</Badge>}
+              {c.account && !c.account.signedIn ? <Badge tone="bad">Signed out</Badge> : !c.lastTest ? <Badge tone="warn">Not tested</Badge> : c.lastTest.ok ? <Badge tone="good">Works</Badge> : <Badge tone="bad">Test failed</Badge>}
             </div>
-            <p className="muted">{c.model} · Effort: {c.effort === "auto" ? "automatic" : c.effort}{c.keyHint && ` · Key ends in ${c.keyHint}`}</p>
-            {c.lastTest && testing !== c.id && <p>{c.lastTest.summary} <span className="muted">Tested {showMoment(c.lastTest.at)}.</span></p>}
+            <p className="muted">{c.model} · Effort: {c.effort === "auto" ? "automatic" : c.effort}{c.keyHint && ` · Key ends in ${c.keyHint}`}{c.account && <> · {c.account.who} · <UsingPlan /></>}</p>
+            {c.account && !c.account.signedIn && <Notice kind="bad" title="The ChatGPT sign-in has ended">This model cannot answer until you sign in again. <button type="button" className="link" onClick={() => setEditing(c)}>Sign in again</button></Notice>}
+            {c.lastTest && testing !== c.id && c.account?.signedIn !== false && <p>{c.lastTest.summary} <span className="muted">Tested {showMoment(c.lastTest.at)}.</span></p>}
             <p className="muted">This month: {c.tokensThisMonth.toLocaleString()} tokens{(c.priceIn !== null || c.priceOut !== null || c.spentThisMonth > 0) && `, about ${showMoney(c.spentThisMonth)}`}{c.monthlyLimit !== null && ` of ${showMoney(c.monthlyLimit)}`}</p>
-            {testing === c.id && <TestRun key={`${c.id}`} id={c.id} onDone={() => void reload()} />}
+            {testing === c.id && <TestRun key={`${c.id}`} id={c.id} plan={!!c.account} onDone={() => void reload()} />}
             <div className="actions start">
               <Button onClick={() => { setTesting(null); setTimeout(() => setTesting(c.id)); }}>Test</Button>
               <Button onClick={() => setEditing(c)}>Edit</Button>
-              <ConfirmButton busy={busy} question={`Remove ${c.label}${businesses.length > 1 ? " for all your businesses" : ""}? Its saved key is deleted.`} confirm="Remove" onConfirm={() => void run(async () => { await api.delete(`/llm/connections/${c.id}`); await reload(); })}>Remove</ConfirmButton>
+              <ConfirmButton busy={busy} question={`Remove ${c.label}${businesses.length > 1 ? " for all your businesses" : ""}? ${!c.account ? "Its saved key is deleted." : connections.some((x) => x.id !== c.id && x.account?.id === c.account!.id) ? "Your other model with this ChatGPT account goes on working." : "The app also signs out of this ChatGPT account."}`} confirm="Remove" onConfirm={() => remove(c)}>Remove</ConfirmButton>
             </div>
           </article>
         ))}
@@ -108,13 +142,14 @@ function Models() {
         </div>
       )}
       {connections.length > 0 && <PictureSettings key={connections.map((c) => `${c.id}${c.provider}`).join()} onSpent={() => void reload()} />}
-      {editing && <ModelDialog providers={providers} connection={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(c) => void saved(c)} />}
+      {editing && <ModelDialog providers={providers} connection={editing === "new" || "tab" in editing ? null : editing} begin={editing !== "new" && "tab" in editing ? editing : undefined} onClose={closed} onSaved={(c) => void saved(c)} />}
     </section>
   );
 }
 
 /** Which AI makes the pictures. It uses the keys of the models above. */
 function PictureSettings({ onSpent }: { onSpent: () => void }) {
+  const { connections } = useApp();
   const { data, error, reload } = useLoad(() => api.get<StudioState>("/pictures/setup"), []);
   const s = data?.setup ?? null;
   const [models, setModels] = useState<PictureModel[] | null>(null);
@@ -155,7 +190,7 @@ function PictureSettings({ onSpent }: { onSpent: () => void }) {
   return (
     <div className="card form-grid">
       <h3 className="wide">Pictures</h3>
-      {!s ? <p className="wide">To make pictures, add an AI from OpenAI or Google Gemini above. The key you use for text works for pictures too.</p> : (
+      {!s ? <p className="wide">To make pictures, add an AI from OpenAI or Google Gemini above, with an API key. The same key works for text and pictures.{connections.some((c) => c.account) && " A ChatGPT plan cannot make pictures for other apps."}</p> : (
         <>
           <Field label="Made with">{(p) => <select {...p} value={s.connectionId} disabled={busy} onChange={(e) => choose({ connectionId: +e.target.value })}>{data.connections.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>}</Field>
           <Field label="Picture model" help={modelError ? <span className="bad-text">{modelError}</span> : undefined}>{(p) => <select {...p} value={s.model} disabled={busy} onChange={(e) => choose({ model: e.target.value })}>{(list ?? [{ id: s.model, note: "" }]).map((m) => <option key={m.id} value={m.id}>{m.id}{m.note && ` (${m.note})`}</option>)}</select>}</Field>
@@ -171,7 +206,7 @@ function PictureSettings({ onSpent }: { onSpent: () => void }) {
 
 const MARK = { pass: "✓", warn: "!", fail: "×", skip: "–" } as const;
 
-function TestRun({ id, onDone }: { id: number; onDone: () => void }) {
+function TestRun({ id, plan, onDone }: { id: number; /** There is a sign-in in place of a key. */ plan: boolean; onDone: () => void }) {
   const [checks, setChecks] = useState<CheckResult[]>([]);
   const [report, setReport] = useState<TestReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -199,7 +234,7 @@ function TestRun({ id, onDone }: { id: number; onDone: () => void }) {
           return (
             <li key={c} className={r?.status ?? ""}>
               <span className="mark" aria-hidden>{r ? MARK[r.status] : running && c === next ? <span className="spinner" /> : ""}</span>
-              <div><strong>{CHECK_LABEL[c]}</strong>{r && <p>{r.message}</p>}</div>
+              <div><strong>{c === "key" && plan ? "Sign-in accepted" : CHECK_LABEL[c]}</strong>{r && <p>{r.message}</p>}</div>
             </li>
           );
         })}
@@ -224,10 +259,13 @@ function modelGroups(models: ModelInfo[]): [string, ModelInfo[]][] {
   return [...groups, ["For pictures, sound or search", rest] as [string, ModelInfo[]]].filter(([, list]) => list.length);
 }
 
-function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers: Provider[]; connection: Connection | null; onClose: () => void; onSaved: (c: Connection) => void }) {
+/** begin: a sign-in button on the page was pressed, and its tab is open already. */
+function ModelDialog({ providers, connection: c, begin, onClose, onSaved }: { providers: Provider[]; connection: Connection | null; begin?: { provider: string; tab: Window | null }; onClose: () => void; onSaved: (c: Connection) => void }) {
   const { connections } = useApp();
+  const [account, setAccount] = useState<AiAccount | null>(c?.account ?? null);
+  const [signed, setSigned] = useState<{ ticket: string; hint: string } | null>(null);
   const [f, setF] = useState({
-    provider: c?.provider ?? "", label: c?.label ?? "", baseUrl: c?.baseUrl ?? "", apiKey: "", model: c?.model ?? "", effort: c?.effort ?? ("auto" as Effort),
+    provider: c?.provider ?? begin?.provider ?? "", label: c?.label ?? "", baseUrl: c?.baseUrl ?? providers.find((p) => p.id === begin?.provider)?.baseUrl ?? "", apiKey: "", model: c?.model ?? "", effort: c?.effort ?? ("auto" as Effort),
     monthlyLimit: num(c?.monthlyLimit), priceIn: num(c?.priceIn), priceOut: num(c?.priceOut), backupId: c?.backupId ? String(c.backupId) : "",
   });
   const [models, setModels] = useState<ModelInfo[] | null>(null);
@@ -242,7 +280,9 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
   const groups = useMemo(() => [...Map.groupBy(providers, (p) => p.group)], [providers]);
   const chosen = models?.find((m) => m.id === f.model);
   const options = useMemo(() => modelGroups(models ?? []), [models]);
-  const savedKey = !!c?.keyHint && c.provider === f.provider;
+  const plan = provider?.signIn === "plan";
+  const savedKey = (!!c?.keyHint && c.provider === f.provider) || !!signed;
+  const ready = !!provider && (plan ? !!account?.signedIn : !provider.needsKey || !!f.apiKey || savedKey);
   const efforts = chosen?.efforts ? EFFORTS.filter((e) => e === "auto" || chosen.efforts!.includes(e)) : EFFORTS;
 
   const load = async () => {
@@ -250,7 +290,7 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
     setLoading(true);
     setModelError(null);
     try {
-      const list = await api.post<ModelInfo[]>("/llm/models", { provider: f.provider, baseUrl: f.baseUrl, ...(f.apiKey && { apiKey: f.apiKey }), ...(c && { connectionId: c.id }) });
+      const list = await api.post<ModelInfo[]>("/llm/models", { provider: f.provider, baseUrl: f.baseUrl, ...(f.apiKey && { apiKey: f.apiKey }), ...(plan && { accountId: account?.id }), ...(signed && { signIn: signed.ticket }), ...(c && { connectionId: c.id }) });
       // The answer may be for a provider or key that was changed in the meantime.
       if (mine !== asked.current) return;
       setModels(list);
@@ -265,10 +305,10 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
   // so that a key is never sent to an address that is only half typed.
   useEffect(() => {
     if (!provider || provider.noModelList || !URL.canParse(f.baseUrl) || f.baseUrl.includes("YOUR-RESOURCE")) return;
-    if (f.apiKey ? f.apiKey.length < 16 : provider.needsKey && !savedKey) return;
+    if (f.apiKey ? f.apiKey.length < 16 : !ready) return;
     const timer = setTimeout(() => void load(), f.apiKey ? 700 : 0);
     return () => clearTimeout(timer);
-  }, [f.provider, f.apiKey]);
+  }, [f.provider, f.apiKey, account?.id, account?.signedIn, signed?.ticket]);
   const pick = (id: string) => {
     const m = models?.find((x) => x.id === id);
     set({ model: id, ...(m?.priceIn !== undefined && { priceIn: String(m.priceIn) }), ...(m?.priceOut !== undefined && { priceOut: String(m.priceOut) }) });
@@ -278,7 +318,7 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
     setBusy(true);
     setError(null);
     const body = {
-      provider: f.provider, label: f.label, baseUrl: f.baseUrl, model: f.model, effort: efforts.includes(f.effort) ? f.effort : "auto", ...(f.apiKey && { apiKey: f.apiKey }),
+      provider: f.provider, label: f.label, baseUrl: f.baseUrl, model: f.model, effort: efforts.includes(f.effort) ? f.effort : "auto", ...(f.apiKey && { apiKey: f.apiKey }), ...(plan && { accountId: account?.id }), ...(signed && { signIn: signed.ticket }),
       monthlyLimit: parse(f.monthlyLimit), priceIn: parse(f.priceIn), priceOut: parse(f.priceOut), backupId: f.backupId ? +f.backupId : null,
     };
     try {
@@ -292,19 +332,21 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
     <Dialog title={c ? `Edit ${c.label}` : "Add an AI model"} onClose={onClose} wide>
       <form onSubmit={(e) => void submit(e)}>
         <Field label="Provider" help={provider?.note}>{(p) => (
-          <select {...p} required value={f.provider} onChange={(e) => { const next = providers.find((x) => x.id === e.target.value); set({ provider: e.target.value, baseUrl: next?.baseUrl ?? "", model: "" }); asked.current++; setLoading(false); setModels(null); setModelError(null); setTyping(false); }}>
+          <select {...p} required value={f.provider} onChange={(e) => { const next = providers.find((x) => x.id === e.target.value); set({ provider: e.target.value, baseUrl: next?.baseUrl ?? "", model: "" }); setSigned(null); asked.current++; setLoading(false); setModels(null); setModelError(null); setTyping(false); }}>
             <option value="" disabled>Choose a provider</option>
             {groups.map(([g, list]) => <optgroup key={g} label={g}>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}
           </select>
         )}</Field>
         {provider && (
           <>
-            {(provider.editUrl || provider.id === "custom" || !provider.needsKey) && <Field label="Web address of the API">{(p) => <input {...p} required spellCheck={false} value={f.baseUrl} onChange={(e) => set({ baseUrl: e.target.value })} />}</Field>}
-            <Field label={provider.needsKey ? "API key" : provider.id === "custom" ? "API key (if the service needs one)" : "API key (usually not needed)"} help={<>{c?.keyHint && `Leave empty to keep the key ending in ${c.keyHint}. `}{provider.keyUrl && <a href={provider.keyUrl} target="_blank" rel="noreferrer">Get a key from {provider.name}</a>}</>}>
+            {plan && <PlanAccount value={account?.id ?? null} onChange={setAccount} begin={begin?.tab} />}
+            {provider.signIn === "key" && <KeySignIn where="openrouter" value={signed} onChange={setSigned} begin={begin?.tab} />}
+            {!plan && (provider.editUrl || provider.id === "custom" || !provider.needsKey) && <Field label="Web address of the API">{(p) => <input {...p} required spellCheck={false} value={f.baseUrl} onChange={(e) => set({ baseUrl: e.target.value })} />}</Field>}
+            {!plan && !signed && <Field label={provider.needsKey ? "API key" : provider.id === "custom" ? "API key (if the service needs one)" : "API key (usually not needed)"} help={<>{c?.keyHint && `Leave empty to keep the key ending in ${c.keyHint}. `}{provider.keyUrl && <a href={provider.keyUrl} target="_blank" rel="noreferrer">Get a key from {provider.name}</a>}</>}>
               {(p) => <input {...p} type="password" autoComplete="new-password" spellCheck={false} required={provider.needsKey && !c?.keyHint} value={f.apiKey} onChange={(e) => set({ apiKey: e.target.value })} />}
-            </Field>
+            </Field>}
             <div className="row bottom">
-              <Field label="Model" help={modelError ? <span className="bad-text">{modelError}</span> : loading ? "Loading the list of models…" : models?.length ? (typing ? <button type="button" className="link" onClick={() => setTyping(false)}>Choose from the list</button> : `${models.length} ${models.length === 1 ? "model" : "models"} found.`) : provider.noModelList ? "This provider has no list. Type the model name from its website." : provider.needsKey && !f.apiKey && !savedKey ? "Enter the API key, and the list of models appears here." : "Load the list, or type the exact name."}>
+              <Field label="Model" help={modelError ? <span className="bad-text">{modelError}</span> : loading ? "Loading the list of models…" : models?.length ? (typing ? <button type="button" className="link" onClick={() => setTyping(false)}>Choose from the list</button> : `${models.length} ${models.length === 1 ? "model" : "models"} found.`) : provider.noModelList ? "This provider has no list. Type the model name from its website." : plan && !ready ? "Sign in first, and the list of models appears here." : provider.needsKey && !f.apiKey && !savedKey ? "Enter the API key, and the list of models appears here." : "Load the list, or type the exact name."}>
                 {(p) => models?.length && !typing ? (
                   <select {...p} required value={f.model} onChange={(e) => { if (e.target.value === TYPE_IT) setTyping(true); else pick(e.target.value); }}>
                     <option value="" disabled>Choose a model</option>
@@ -314,23 +356,24 @@ function ModelDialog({ providers, connection: c, onClose, onSaved }: { providers
                   </select>
                 ) : <input {...p} required spellCheck={false} autoComplete="off" value={f.model} onChange={(e) => pick(e.target.value)} />}
               </Field>
-              {!provider.noModelList && <Button busy={loading} disabled={provider.needsKey && !f.apiKey && !savedKey} onClick={() => void load()}>{models?.length ? "Load again" : "Load models"}</Button>}
+              {!provider.noModelList && <Button busy={loading} disabled={!ready} onClick={() => void load()}>{models?.length ? "Load again" : "Load models"}</Button>}
             </div>
             <Field label="Effort" help="How long the model thinks before it answers. Models without this setting ignore it.">{(p) => <select {...p} value={efforts.includes(f.effort) ? f.effort : "auto"} onChange={(e) => set({ effort: e.target.value as Effort })}>{efforts.map((e) => <option key={e} value={e}>{EFFORT_LABEL[e]}</option>)}</select>}</Field>
             <details>
-              <summary>Name, costs and backup</summary>
+              <summary>{plan ? "Name and backup" : "Name, costs and backup"}</summary>
               <div className="form-grid">
                 <Field label="Name in this app">{(p) => <input {...p} maxLength={80} placeholder={provider.name} value={f.label} onChange={(e) => set({ label: e.target.value })} />}</Field>
                 <Field label="Backup model" help="Used when this one is down or over its limit.">{(p) => <select {...p} value={f.backupId} onChange={(e) => set({ backupId: e.target.value })}><option value="">None</option>{connections.filter((x) => x.id !== c?.id).map((x) => <option key={x.id} value={x.id}>{x.label} ({x.model})</option>)}</select>}</Field>
+                {plan ? <p className="wide help">You set the limit for this app in the settings of ChatGPT: <ManageUsage />. A backup model goes on working when your plan has reached its limit.</p> : <>
                 <Field label="Price per million tokens in (USD)" help="From the provider's price list.">{(p) => <input {...p} type="number" min="0" step="any" value={f.priceIn} onChange={(e) => set({ priceIn: e.target.value })} />}</Field>
                 <Field label="Price per million tokens out (USD)">{(p) => <input {...p} type="number" min="0" step="any" value={f.priceOut} onChange={(e) => set({ priceOut: e.target.value })} />}</Field>
-                <Field label="Monthly limit (USD)" help="The app stops using the model at this estimate. It needs the prices.">{(p) => <input {...p} type="number" min="0" step="any" value={f.monthlyLimit} onChange={(e) => set({ monthlyLimit: e.target.value })} />}</Field>
+                <Field label="Monthly limit (USD)" help="The app stops using the model at this estimate. It needs the prices.">{(p) => <input {...p} type="number" min="0" step="any" value={f.monthlyLimit} onChange={(e) => set({ monthlyLimit: e.target.value })} />}</Field></>}
               </div>
             </details>
           </>
         )}
         {error && <Notice kind="bad">{error}</Notice>}
-        <div className="actions"><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!provider}>Save and test</Button></div>
+        <div className="actions"><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!provider || (plan && !ready)}>Save and test</Button></div>
       </form>
     </Dialog>
   );
@@ -468,7 +511,7 @@ const ACTION: Record<string, string> = {
   "contacts.imported": "added people from a file", "contact.deleted": "deleted a contact", "followup.sent": "sent an email to contacts", "followup.auto_on": "let an email go out by itself",
   "move.out": "moved everything to the server", "move.back": "brought everything back to the computer", "move.arrived": "moved everything here", "move.emptied": "emptied this server", "move.woken": "used the old copy again",
   "server.connected": "connected the server", "server.disconnected": "disconnected the server", "computer.connected": "connected a computer", "computer.disconnected": "disconnected a computer",
-  "phone.connected": "connected a phone", "phone.disconnected": "disconnected the phone", "idea.sent": "sent an idea for a post",
+  "wifi.on": "let other devices in the Wi-Fi open the app", "wifi.off": "let only this computer open the app", "phone.connected": "connected a phone", "phone.disconnected": "disconnected the phone", "idea.sent": "sent an idea for a post",
 };
 const ACTOR: Record<string, string> = { user: "You", phone: "You, on your phone,", agent: "The assistant", publisher: "The app", tool: "A schedule", reader: "A reader", computer: "Your computer" };
 

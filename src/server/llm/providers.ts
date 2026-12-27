@@ -2,13 +2,18 @@ import type { ProviderInfo } from "../../shared/types.ts";
 
 interface Provider extends ProviderInfo {
   /** "openai" is the older request format that most services copied. OpenAI itself has a newer one. */
-  adapter: "anthropic" | "openai" | "openai-responses" | "gemini";
+  adapter: "anthropic" | "openai" | "openai-responses" | "gemini" | "chatgpt";
   /** Newer OpenAI models only accept max_completion_tokens. Most others only know max_tokens. */
   maxTokensField?: "max_completion_tokens";
   /** The provider enforces a JSON shape by itself. Others get the shape in the prompt. */
   nativeJson?: boolean;
   /** The provider has no model list, so the user types the model name. */
   noModelList?: boolean;
+  /**
+   * Dollars for one search of the web by the provider itself, from the public price lists of 27 December 2026.
+   * Not for Gemini: Google does not allow an app to visit the websites that its search has found.
+   */
+  search?: number;
 }
 
 const main = "Main providers";
@@ -22,8 +27,9 @@ const local = "Free, on your own computer";
 const here = process.env.LOCAL_LLM_HOST ?? "127.0.0.1";
 
 export const PROVIDERS: Provider[] = [
-  { id: "anthropic", name: "Anthropic (Claude)", group: main, adapter: "anthropic", baseUrl: "https://api.anthropic.com", needsKey: true, keyUrl: "https://platform.claude.com/settings/keys", nativeJson: true },
-  { id: "openai", name: "OpenAI", group: main, adapter: "openai-responses", baseUrl: "https://api.openai.com/v1", needsKey: true, keyUrl: "https://platform.openai.com/api-keys", nativeJson: true },
+  { id: "anthropic", name: "Anthropic (Claude)", group: main, adapter: "anthropic", baseUrl: "https://api.anthropic.com", needsKey: true, keyUrl: "https://platform.claude.com/settings/keys", nativeJson: true, search: 0.01 },
+  { id: "openai", name: "OpenAI", group: main, adapter: "openai-responses", baseUrl: "https://api.openai.com/v1", needsKey: true, keyUrl: "https://platform.openai.com/api-keys", nativeJson: true, search: 0.01 },
+  { id: "chatgpt", name: "ChatGPT plan", group: main, adapter: "chatgpt", baseUrl: "https://api.openai.com/v1", needsKey: false, signIn: "plan", nativeJson: true, search: 0, note: "Your ChatGPT Plus or Pro subscription pays, so you need no API key. It writes, chats and searches the web. Pictures and voices still need an API key from OpenAI or Google." },
   { id: "gemini", name: "Google Gemini", group: main, adapter: "gemini", baseUrl: "https://generativelanguage.googleapis.com", needsKey: true, keyUrl: "https://aistudio.google.com/apikey", nativeJson: true },
   { id: "xai", name: "xAI (Grok)", group: main, adapter: "openai", baseUrl: "https://api.x.ai/v1", needsKey: true, keyUrl: "https://console.x.ai" },
   { id: "mistral", name: "Mistral", group: main, adapter: "openai", baseUrl: "https://api.mistral.ai/v1", needsKey: true, keyUrl: "https://console.mistral.ai/api-keys" },
@@ -31,7 +37,7 @@ export const PROVIDERS: Provider[] = [
   { id: "cohere", name: "Cohere", group: main, adapter: "openai", baseUrl: "https://api.cohere.ai/compatibility/v1", needsKey: true, keyUrl: "https://dashboard.cohere.com/api-keys" },
   { id: "perplexity", name: "Perplexity", group: main, adapter: "openai", baseUrl: "https://api.perplexity.ai", needsKey: true, keyUrl: "https://www.perplexity.ai/settings/api", noModelList: true },
 
-  { id: "openrouter", name: "OpenRouter", group: hosts, adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", needsKey: true, keyUrl: "https://openrouter.ai/keys", note: "One key for hundreds of models, some of them free." },
+  { id: "openrouter", name: "OpenRouter", group: hosts, adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", needsKey: true, keyUrl: "https://openrouter.ai/keys", note: "One account for hundreds of models, some of them free.", signIn: "key", search: 0.007 },
   { id: "groq", name: "Groq", group: hosts, adapter: "openai", baseUrl: "https://api.groq.com/openai/v1", needsKey: true, keyUrl: "https://console.groq.com/keys" },
   { id: "cerebras", name: "Cerebras", group: hosts, adapter: "openai", baseUrl: "https://api.cerebras.ai/v1", needsKey: true, keyUrl: "https://cloud.cerebras.ai" },
   { id: "together", name: "Together AI", group: hosts, adapter: "openai", baseUrl: "https://api.together.xyz/v1", needsKey: true, keyUrl: "https://api.together.ai/settings/api-keys" },
@@ -73,7 +79,7 @@ export function provider(id: string): Provider {
 }
 
 export function publicProviders(): (ProviderInfo & { noModelList: boolean })[] {
-  return PROVIDERS.map(({ id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, noModelList }) => ({
-    id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, noModelList: !!noModelList,
+  return PROVIDERS.map(({ id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, signIn, noModelList }) => ({
+    id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, signIn, noModelList: !!noModelList,
   }));
 }

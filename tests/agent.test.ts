@@ -26,7 +26,7 @@ async function setup(steps?: Step[], onRequest?: (n: number) => void | Promise<v
 const draft = (more: object = {}) => ({ title: "", campaign: "", text: "Hi", channels: [{ network: "discord", account_id: 1, text: null }], scheduled_local: null, ...more });
 
 test("the AI has no tool to approve, publish, delete, change settings or switch a tool on", () => {
-  expect(TOOLS.map((t) => t.name).sort()).toEqual(["create_post", "edit_tool", "find_networks", "list_channel_settings", "list_channels", "list_posts", "list_tools", "make_picture", "make_video", "read_results", "read_tool", "read_tool_guide", "read_web_page", "save_tool", "update_post", "use_tool"]);
+  expect(TOOLS.map((t) => t.name).sort()).toEqual(["create_post", "edit_tool", "find_networks", "list_channel_settings", "list_channels", "list_posts", "list_tools", "make_picture", "make_video", "read_competitors", "read_results", "read_tool", "read_tool_guide", "read_web_page", "save_tool", "update_post", "use_tool"]);
 });
 
 test("a request in the chat becomes a post that waits for approval", async () => {

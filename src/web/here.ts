@@ -14,7 +14,7 @@ export const address = (page: string, of = business): string => (of ? `/b/${of}$
 export const page = (): string => (location.pathname.replace(OF_BUSINESS, "") || "/") + location.search;
 
 /** These belong to the whole app. */
-const SHARED = /^\/(state|auth|move|link|devices|businesses)(?=[/?]|$)/;
+const SHARED = /^\/(state|auth|move|link|devices|businesses|wifi)(?=[/?]|$)/;
 export const apiAddress = (path: string): string => (SHARED.test(path) ? `/api${path}` : `/api/b/${business}${path}`);
 
 /** For an address without a business. A link to a page, such as /posts/7, is from the time when there was only the first one. */

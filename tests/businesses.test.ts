@@ -118,7 +118,7 @@ test("a new business is empty, and no address of it shows anything of another on
   b.ctx.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   for (const f of fs.readdirSync(b.ctx.env.dataDir, { recursive: true, withFileTypes: true }).filter((x) => x.isFile())) expect(/zebra|secret-hook/i.test(fs.readFileSync(path.join(f.parentPath, f.name), "latin1")), f.name).toBe(false);
   // The shared database has no place for anything that belongs to one business.
-  expect(all<{ name: string }>(hub.db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name)).toEqual(["audit", "businesses", "devices", "leftovers", "llm_connections", "llm_usage", "optouts", "sessions", "settings", "stop_links", "users"]);
+  expect(all<{ name: string }>(hub.db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").map((t) => t.name)).toEqual(["ai_accounts", "audit", "businesses", "devices", "leftovers", "llm_connections", "llm_usage", "optouts", "sessions", "settings", "stop_links", "users"]);
   hub.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
   expect(/zebra|secret-hook/i.test(fs.readFileSync(path.join(hub.env.dataDir, SHARED_FILE), "latin1"))).toBe(false);
 
@@ -132,7 +132,7 @@ test("no part of one business knows the shared database, apart from the few that
   const root = path.resolve("src/server");
   const files = fs.readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => f.replaceAll("\\", "/"));
   const touching = files.filter((f) => /\bhub\.|\bdesk\./.test(fs.readFileSync(path.join(root, f), "utf8"))).sort();
-  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "http.ts", "llm/service.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts"]);
+  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "http.ts", "llm/chatgpt-account.ts", "llm/service.ts", "llm/signin.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts", "wifi.ts"]);
 });
 
 test("all businesses work at the same time, each with its own channels and its own stop button", async () => {

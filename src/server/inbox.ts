@@ -153,6 +153,12 @@ export class Inbox {
     await this.#begin(true);
   }
 
+  /** What it is doing right now. */
+  busy(): string | null {
+    const n = this.#sorting?.talks.size ?? 0;
+    return n ? `Reading ${n === 1 ? "one comment" : `${n} comments`}` : this.#running ? "Looking for new comments" : null;
+  }
+
   #begin(everything: boolean): Promise<void> {
     this.#running = this.#round(everything).catch((e: unknown) => console.error("Inbox:", e)).finally(() => {
       this.#running = null;

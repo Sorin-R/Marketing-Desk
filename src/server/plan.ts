@@ -367,6 +367,14 @@ export class Planner {
     return all<IdeaRow>(this.#ctx.db, "SELECT * FROM plan_ideas WHERE plan_id = ? ORDER BY id", plan);
   }
 
+  /** What it is doing right now. */
+  busy = (): string | null => this.#work?.stage ?? (this.#painting.size ? "Making a picture for the plan" : null);
+  /** When the next plan is made, on the business's clock. null when nobody asked for one every week. */
+  next(): string | null {
+    const w = this.#weekly();
+    return w.on ? utcToLocal(Math.max(w.retryAt ?? this.#due(w), this.#ctx.now()), getSettings(this.#ctx).timezone) : null;
+  }
+
   view(): PlanPage {
     const [now, before] = all<PlanRow>(this.#ctx.db, "SELECT * FROM plans ORDER BY id DESC LIMIT 2");
     const w = this.#weekly();
@@ -374,7 +382,7 @@ export class Planner {
       plan: now ? this.#plan(now) : null, earlier: before ? this.#fates(this.#ideas(before.id)) : [],
       making: this.#work?.stage ?? null, problem: this.#work ? null : w.problem, needs: this.needs(),
       takesVideos: places(this.#ctx, true).some((s) => s.about.takes_videos),
-      weekly: { on: w.on, weekday: w.weekday, at: w.at, videos: w.videos, next: w.on ? utcToLocal(Math.max(w.retryAt ?? this.#due(w), this.#ctx.now()), getSettings(this.#ctx).timezone) : null },
+      weekly: { on: w.on, weekday: w.weekday, at: w.at, videos: w.videos, next: this.next() },
     };
   }
 

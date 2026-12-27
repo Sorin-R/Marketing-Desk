@@ -50,12 +50,6 @@
 .steps-taken[open] summary > .icon:last-child { rotate: 0deg; }
 .steps-taken[open] ul { margin: 6px 0 0 7px; padding-left: 16px; border-left: 1px solid var(--line); }
 .working { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.94rem; }
-.pulse { display: inline-flex; gap: 3px; }
-.pulse i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
-.pulse i:nth-child(2) { animation-delay: 0.15s; }
-.pulse i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes pulse { 0%, 70%, 100% { opacity: 0.25; } 35% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pulse i { animation-duration: 3s; } }
 
 .markdown { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
 .markdown h4 { font-size: 1.06rem; font-weight: 620; margin-top: 6px; }
@@ -110,6 +104,9 @@ code.wrap { overflow-wrap: anywhere; }
   .thread-in { padding: 14px 14px 20px; gap: 22px; }
   .dock { padding: 0 10px 10px; }
   .composer textarea { min-height: 44px; }
+  /* The names of the models need the line for themselves. */
+  .composer-bar:has(.using-plan) { flex-wrap: wrap; }
+  .composer-bar .using-plan { order: 1; flex: 1 0 100%; padding: 0 8px 5px; }
   .send, .hint + .send { width: 40px; height: 40px; margin-left: auto; }
   .chip-button { min-height: 40px; }
   .chat-groups a { padding-block: 11px; }

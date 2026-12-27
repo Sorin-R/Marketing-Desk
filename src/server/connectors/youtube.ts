@@ -249,6 +249,20 @@ export const youtube: Connector = {
     const { statistics: s = {} } = await channel(ctx, "statistics");
     return { now: { followers: s.hiddenSubscriberCount ? undefined : count(s.subscriberCount), posts: count(s.videoCount), videoViews: count(s.viewCount) } as Reading["numbers"] };
   },
+  async look(ctx, name) {
+    const by = name.startsWith("@") ? `forHandle=${encodeURIComponent(name)}` : name.startsWith("user/") ? `forUsername=${encodeURIComponent(name.slice(5))}` : `id=${encodeURIComponent(name)}`;
+    const [c] = await read<Channel & { contentDetails?: { relatedPlaylists?: { uploads?: string } } }>(ctx, `channels?part=statistics,contentDetails&${by}`);
+    if (!c) throw new PublishError("fatal", "YouTube knows no channel with this name.");
+    const uploads = c.contentDetails?.relatedPlaylists?.uploads;
+    // A channel without videos has an empty list, or none at all.
+    const list = uploads ? await read<{ contentDetails?: { videoId?: string } }>(ctx, `playlistItems?part=contentDetails&playlistId=${uploads}&maxResults=15`).catch((e: unknown) => { if (e instanceof YouTubeProblem && e.status === 404) return []; throw e; }) : [];
+    const ids = list.flatMap((i) => i.contentDetails?.videoId ?? []);
+    const videos = ids.length ? await read<{ id: string; snippet?: { title?: string; publishedAt?: string }; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }>(ctx, `videos?part=snippet,statistics&id=${ids.join(",")}`) : [];
+    return {
+      followers: c.statistics?.hiddenSubscriberCount ? undefined : count(c.statistics?.subscriberCount), total: count(c.statistics?.videoCount),
+      posts: videos.map((v) => ({ id: v.id, at: Date.parse(v.snippet?.publishedAt ?? ""), text: v.snippet?.title ?? "", url: `https://www.youtube.com/watch?v=${v.id}`, form: "video" as const, numbers: { views: count(v.statistics?.viewCount), likes: count(v.statistics?.likeCount), comments: count(v.statistics?.commentCount) } as Reading["numbers"] })),
+    };
+  },
   measures: { post: ["views", "likes", "comments"], words: { followers: "Subscribers", posts: "Videos" }, silent: "YouTube shows watch time and shares only in YouTube Studio." },
   async edit(ctx, post, { title, text }): Promise<Changed> {
     // YouTube empties everything that is not sent along, so the rest is read first.

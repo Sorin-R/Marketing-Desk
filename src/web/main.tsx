@@ -6,8 +6,10 @@ import "./styles.css";
 import "./pages.css";
 import "./chat.css";
 import "./metrics.css";
+import "./competitors.css";
 import "./editor.css";
 import "./look.css";
+import "./agent.css";
 
 startLook();
 

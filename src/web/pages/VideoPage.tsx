@@ -27,7 +27,8 @@ export function VideoPage({ id }: { id: number }) {
   return <Editor video={video} brain={brain} voices={voices} tracks={tracks} onTracks={setTracks} onVideo={set} />;
 }
 
-const newId = () => crypto.randomUUID();
+/** crypto.randomUUID is missing when the app is opened through plain http from another device. */
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
 /** The same for two plans with the same content, whatever was added first. */
 const asText = ({ own, music, ...rest }: VideoPlan) => JSON.stringify([rest, !!own, music ?? null]);
 const SECONDS = [2, 3, 4, 5, 6, 8, 10, 15];

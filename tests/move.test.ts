@@ -82,6 +82,8 @@ async function filled() {
   approvePost(ctx, post.id);
   createContact(ctx, person({ email: "ana@x.example", agreed: true, how: "Fair" }));
   run(ctx.hub.db, "INSERT INTO llm_connections (provider, label, base_url, api_key, model, created_at) VALUES ('ollama', 'Small one', 'http://localhost:11434/v1', ?, 'm', 1), ('openai', 'Large one', 'https://api.openai.com/v1', ?, 'n', 1)", ctx.vault.encrypt("key-1"), ctx.vault.encrypt("key-2"));
+  run(ctx.hub.db, "INSERT INTO ai_accounts (id, who, subject, client, keys, created_at) VALUES (7, 'owner@shop.example', 'user-1', 'oaiapp_1', ?, 1)", ctx.vault.encrypt("keys-of-the-plan"));
+  run(ctx.hub.db, "UPDATE llm_connections SET provider = 'chatgpt', account_id = 7 WHERE label = 'Large one'");
   addOptOut(ctx, "stop@x.example", "person");
   run(ctx.db, "INSERT INTO phone (id, token, bot, chat, name, since, next_update, tell) VALUES (1, ?, 'desk_bot', 5, 'Ana', 1, 42, '{}')", ctx.vault.encrypt("key-of-the-bot"));
   run(ctx.db, "INSERT INTO editors (id, key, person, chosen) VALUES ('qboboo', ?, 'a-name-that-says-nothing', 1)", ctx.vault.encrypt("key-of-the-editor"));
@@ -99,6 +101,8 @@ test("everything moves to the server, works there once, and comes back with what
   // The keys were locked anew for the server, and the approval still holds.
   expect(accountCredentials(vps.ctx, account.id)).toEqual({ webhook: HOOK });
   expect(vps.ctx.vault.decrypt(one<{ api_key: string }>(vps.ctx.hub.db, "SELECT api_key FROM llm_connections WHERE label = 'Large one'")!.api_key)).toBe("key-2");
+  const plan = one<{ keys: string; who: string }>(vps.ctx.hub.db, "SELECT keys, who FROM ai_accounts a JOIN llm_connections c ON c.account_id = a.id WHERE c.label = 'Large one'")!;
+  expect([plan.who, vps.ctx.vault.decrypt(plan.keys)]).toEqual(["owner@shop.example", "keys-of-the-plan"]);
   expect(vps.ctx.vault.decrypt(one<{ token: string }>(vps.ctx.db, "SELECT token FROM phone WHERE chat = 5 AND next_update = 42")!.token)).toBe("key-of-the-bot");
   expect(vps.ctx.vault.decrypt(one<{ key: string }>(vps.ctx.db, "SELECT key FROM editors WHERE person = 'a-name-that-says-nothing'")!.key)).toBe("key-of-the-editor");
   // Telegram answers only one listener at a time, so the resting copy is silent.
@@ -159,7 +163,7 @@ test("no key of the computer reaches the file that travels, and nothing in it st
   expect(data.sort()).toEqual([`${home.ctx.business}.db`, "shared.db"].sort());
   for (const f of data) {
     const file = fs.readFileSync(path.join(arrived, f));
-    for (const secret of ["secret-hook", "key-2", "Owner", "scrypt.", home.ctx.hub.db.prepare("SELECT api_key FROM llm_connections WHERE label = 'Large one'").get()!.api_key as string]) expect(file.includes(secret), secret).toBe(false);
+    for (const secret of ["secret-hook", "key-2", "keys-of-the-plan", "Owner", "scrypt.", home.ctx.hub.db.prepare("SELECT api_key FROM llm_connections WHERE label = 'Large one'").get()!.api_key as string]) expect(file.includes(secret), secret).toBe(false);
   }
   // Every sealed value of every table is known to the parcel. A new one that is forgotten there would be unreadable after a move.
   expect(await move("out")).toMatchObject({ place: "there" });

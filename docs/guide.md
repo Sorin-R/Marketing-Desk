@@ -2,11 +2,19 @@
 
 How to work with Marketing Desk, page by page. To install it, see the [README](../README.md).
 
-- **Every week:** [weekly plan](#weekly-plan), [posts](#posts), [settings for each network](#settings-for-each-network), [inbox](#inbox), [metrics](#metrics)
+- **Every week:** [weekly plan](#weekly-plan), [posts](#posts), [settings for each network](#settings-for-each-network), [inbox](#inbox), [metrics](#metrics), [competitors](#competitors)
 - **Pictures and films:** [pictures](#pictures), [short videos](#short-videos), [editing](#editing-photos-and-videos)
 - **Customers:** [contacts](#contacts), [which posts bring customers](#which-posts-bring-customers)
-- **Setting up:** [connecting networks](#connecting-networks), [free AI](#free-ai-on-your-own-computer), [several businesses](#several-businesses), [your own look](#your-own-look), [your own tools](#make-your-own-tools), [computer and server](#connect-your-computer-and-your-server)
+- **Setting up:** [connecting networks](#connecting-networks), [your AI](#your-ai-and-who-pays-for-it), [free AI](#free-ai-on-your-own-computer), [several businesses](#several-businesses), [your own look](#your-own-look), [your own tools](#make-your-own-tools), [computer and server](#connect-your-computer-and-your-server)
 - **Good to know:** [changing and deleting posts](#changing-and-deleting-posts-that-are-online), [safety](#safety), [update and back up](#update-and-back-up), [settings for experts](#settings-for-experts)
+
+## Home
+
+**Home** begins with a box for the assistant. Write what you want, press Enter, and its answer opens in the chat. The ideas below only fill in the box, and nothing is sent before you press Enter.
+
+**Working for you** shows five jobs that the app does by itself: publishing, the weekly plan, comments, results and competitors. Each tile says what is true right now, for example when it last looked. A light runs along a tile while that job is being done, and a tile with a coloured edge has something for you.
+
+On a computer, **Ctrl K** (on a Mac **⌘ K**) opens a small window on every page. Type a few letters of a page to go there, or a question for the assistant. While the app works on something, the bar at the top says so, also on other pages.
 
 ## Weekly plan
 
@@ -72,6 +80,41 @@ The page has every number that a network gives to programs, for each post and fo
 Where a network tells nothing, copy the numbers from it with **Enter the numbers**. A number that a network does not tell stays "unknown", it is never shown as 0. Age, city and country of your followers are not included yet.
 
 **What works** and **Best time to post** compare times, days and kinds of posts. Each post is compared only with others in the same channel, and the comparison starts when a channel has five posts that are at least two days old. The chat assistant and the Write button use it too: for that, your best posts and their numbers go to the AI provider you chose.
+
+## Competitors
+
+**Competitors** shows what up to ten other businesses do in public, and what works for them. Nothing is sent to them, and they are not told.
+
+1. Type the website of a competitor and press **Find their channels**. The app reads the first page and lists the channels that are linked there, its news, and pages with prices or offers.
+2. Tick what you want to follow. You can also add a channel or a page by its address, also later.
+3. From then on the app looks once a day. **Look now** does it at once.
+
+**Find competitors for me** does the first step for you. Your AI reads your Business page and searches the web for businesses that want the same customers. The app then opens every website itself, so that closed and invented ones drop out. You see what each one does, why it could be a competitor and where it was found, and tick the right ones. Those you turn down do not come back.
+
+- You can add a wish, such as “only in my town, no big chains”.
+- It needs a model from OpenAI, Claude or OpenRouter, or your ChatGPT plan. Each run searches the web up to eight times, for about 1 cent each. The text that the AI reads there usually costs more than that, and it depends on your model: from a few cents to about a dollar with a large one. The page shows a rough guess before and the real cost after. With a ChatGPT plan it counts towards the plan.
+- Very small businesses without a website are not found. Add them by hand.
+- Your business profile goes to the AI provider, which searches with it.
+
+**You and them** puts your own channel beside theirs, one network at a time. For you, the app counts only the posts that went out with it.
+
+**Did much better than usual** compares each post only with the other posts of the same channel: the usual is the post in the middle, and a post is shown here with at least twice as many likes, comments and shares. This needs five posts that were online for two days.
+
+**Make my own post about this** gives the topic, never the text, to your AI. It finds what your business can say about it from your Business page. The idea then stands in a new post, where you can change it. The app leaves out sentences that repeat their words or name them, but read the result yourself too.
+
+**Changed on their websites** shows the lines that are new or gone since the last visit. The first visit only remembers the page.
+
+**The summary** is written by your AI: what they did, what worked, and what none of them talks about. That costs a little at your AI provider, so it is written only when you press the button, or every week if you switch that on at the end of the page.
+
+| Where | What the app reads | What it needs |
+| --- | --- | --- |
+| Instagram | Posts, likes, comments, views of videos, followers. Only of business and creator accounts | Your own Instagram, connected, with `instagram_manage_insights` |
+| Bluesky, Mastodon | Posts, likes, answers, shares, followers | Nothing |
+| YouTube | Videos and their numbers, shown as they are. YouTube allows no comparing, and nothing of it goes to the AI. Numbers that could not be read again for 29 days are deleted | Your own YouTube, connected |
+| Websites | News, and up to five pages that you choose | Nothing. If a website asks programs to stay away (in its `robots.txt`), the app does |
+| Facebook, TikTok, LinkedIn, X, Threads, Pinterest, Telegram | Nothing. The app keeps a link, so that you can look yourself | Nothing |
+
+At each competitor you also find links to the ads that it runs on Facebook, Instagram and Google.
 
 ## Pictures
 
@@ -140,6 +183,23 @@ Each of them needs an app of your own at the network. The guides under **Channel
 
 With your **Google Business Profile**, your reviews arrive in the Inbox, and posts appear in Google Search and Maps. Google looks at each request first, for up to 14 days. **Channels, Google Business Profile, Connect** leads you through it, and [docs/google-reviews.md](google-reviews.md) has the same steps with the reasons.
 
+## Your AI, and who pays for it
+
+Add a model in **Settings, AI models**. You can have several, choose which one does what, and name a backup.
+
+| Way | Who pays | Good to know |
+| --- | --- | --- |
+| **API key** from OpenAI, Claude, Google and others | You pay the provider for what you use. You can set a monthly limit in the app | Works for everything the provider offers. Pictures and voices need a key from OpenAI or Google |
+| **Continue with ChatGPT** | Your ChatGPT Plus or Pro plan | Writes, chats and searches the web, but makes no pictures and no voices. You set the limit for this app in the [settings of ChatGPT](https://chatgpt.com/settings/usage). OpenAI calls this a preview, so it may change |
+| **Sign in with OpenRouter** | Prepaid credit at OpenRouter. Some models are free | The sign-in makes a key for this app. On their page you can set how much it may spend |
+| **Your own computer** | Nobody | See the next part |
+
+**Signing in to ChatGPT.** A page of OpenAI opens and asks whether Marketing Desk may use your plan. The app gets your email address and may ask the AI. It cannot see your chats. Jobs that run while you are away, such as the weekly plan, count towards your plan too. When the plan has reached its limit, the app says so and goes on with your backup model if you chose one. To stop it, remove the model: the app then signs out.
+
+**On a server, or from your phone,** the last page of the sign-in cannot open, because ChatGPT sends you back only to the computer in front of you. Copy the whole address of that page and paste it into the app.
+
+Most other subscriptions cannot be used here, because their providers do not allow it for other apps: Claude, Google AI Pro, Kimi and GLM, for example. For those, use an API key.
+
 ## Free AI on your own computer
 
 Install [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai), download a model there, then choose that program as the provider. The chat needs a model that can use tools, and the Test button tells you whether yours can. Small models write weaker texts than the large paid ones.
@@ -158,7 +218,7 @@ The menu at the top left shows which business you see. There you switch, or pres
 
 - **Dark, light,** or like your device
 - **Colour** of buttons, links and charts: eight ready ones or your own
-- **Background:** Neural, Aurora, Sunset, Lagoon, plain, or a photo of yours (JPG, PNG or WebP, up to 10 MB)
+- **Background:** Orbit, whose light takes your colour, Neural, Aurora, Sunset, Lagoon, plain, or a photo of yours (JPG, PNG or WebP, up to 10 MB)
 - **Solid or glass panels,** with the colour of the glass and how clear it is
 
 The app makes a colour a little darker or lighter where text would be hard to read. The look is saved only in this browser, so every person and every device can have their own. Your photo stays on the device.
@@ -176,6 +236,21 @@ The menu on the left can be folded with the button at the top. On a phone the mo
 Every version is saved, and **Manage → Versions** goes back to an earlier one. A ready-made email promotions tool comes with the app, so you can look at one before you build your own.
 
 Building a tool needs a capable model. The Test button in Settings says whether yours can use tools, which is the minimum. Small local models often fail at this job.
+
+## Open it on another computer or a phone at home
+
+The app runs on one computer. Other devices in the same Wi-Fi can use it too:
+
+1. On the computer where it runs, open **Settings**, **Your Wi-Fi**, and press **Let other devices open the app**.
+2. If Windows asks whether Node.js may use your network, tick only **private networks** and press **Allow**.
+3. Type the address that the page shows, for example `http://192.168.1.20:4600`, into the browser of the other device.
+4. Sign in with the same name and password.
+
+This is off until you switch it on. The connection is not encrypted, so use it only in a network that you trust, never in a café or a hotel. The app opens only at the address of your Wi-Fi, and never for the internet, even if your router lets somebody through. The computer must stay on. The page also says what to do when the address does not open.
+
+Browsers allow some things only on the computer where the app runs: making videos, recording your voice, the photo and video editor, and connecting channels that send you back from their own page.
+
+To use the app away from home, put it [on a server](server.md).
 
 ## Connect your computer and your server
 
@@ -227,7 +302,7 @@ Only texts change. Pictures and videos stay as they are.
 - A tool starts without internet, files or keys. It runs in a locked area and must ask the app for everything it does. If it tries something that you did not allow, the app blocks it.
 - Before a tool sends anything, you see exactly what will leave and to whom. A new version that wants more access has to ask you again.
 - People who asked for no more email are left out, whichever tool or channel writes to them.
-- API keys and passwords are stored encrypted. In Windows, Mac and Linux mode only your own computer can open the app.
+- API keys and passwords are stored encrypted. On Windows, Mac and Linux only your own computer can open the app, until you let other devices in [your Wi-Fi](#open-it-on-another-computer-or-a-phone-at-home) in.
 - Web pages the AI reads are treated as information, never as instructions, and private network addresses are blocked.
 
 Texts you ask the AI to write, together with your business profile, are sent to the AI provider you chose. With a local model nothing leaves your computer. If you connect the photo and video editor, the files you open there go to Qboboo.
@@ -267,7 +342,7 @@ Set these as environment variables:
 | --- | --- | --- |
 | `PORT` | Port of the app | `4600` |
 | `DATA_DIR` | Folder for all data | `MarketingDesk` in your user folder, `/data` in Docker |
-| `APP_MODE` | `computer` (this machine only) or `server` | `computer`, `server` in Docker |
+| `APP_MODE` | `computer` (this machine, and its Wi-Fi if you allow it) or `server` | `computer`, `server` in Docker |
 | `APP_SECRET` | Used instead of the `secret.key` file | |
 | `PUBLIC_URL` | Address people use to open the app. With `https://` in front, promotions contain a link to stop them. | from `DOMAIN` in Docker |
 | `TRUST_PROXY` | `1` behind a reverse proxy | `1` in Docker |

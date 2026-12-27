@@ -34,12 +34,23 @@ export interface ToolSpec {
   schema: z.ZodType;
 }
 
+/** Lets the model search the web before it answers. */
+export interface WebSearch {
+  /** So many searches at most. Each one costs money. 0: the model that searched is asked once more, without a search. */
+  most: number;
+  /** Two letters, such as GB. */
+  country?: string;
+  timezone?: string;
+}
+
 export interface LlmRequest {
   system: string;
   turns: Turn[];
   tools?: ToolSpec[];
   /** Ask for data in this shape instead of prose. */
   json?: z.ZodType;
+  /** Only for providers with a search of their own, see providers.ts. */
+  search?: WebSearch;
   maxTokens?: number;
   /** The answer may contain a whole tool, so ask for more room where the provider surely allows it. */
   long?: boolean;
@@ -62,6 +73,9 @@ export interface LlmReply {
   tokensOut: number;
   model: string;
   raw?: { from: string; value: unknown };
+  /** How often it searched the web, and the pages it saw there. */
+  searches?: number;
+  sources?: string[];
 }
 
 /** Everything an adapter needs to talk to one configured model. */
@@ -69,6 +83,8 @@ export interface Target {
   provider: string;
   baseUrl: string;
   apiKey: string | null;
+  /** A subscription pays instead of a key. Its keys last an hour, so each request asks for the one that works now. */
+  account?: { key(refused?: string): Promise<string>; fetch: typeof fetch };
   model: string;
   effort: Effort;
   capabilities: Capabilities;

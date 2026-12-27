@@ -162,7 +162,15 @@ p.brand { padding: 0; }
 .button.quiet { border-color: transparent; background: none; color: var(--accent); padding-inline: 9px; }
 .button.quiet:hover { background: var(--accent-soft); }
 .button.danger { background: var(--bad); border-color: transparent; color: light-dark(#fff, #2d0805); }
+.button.chatgpt { background: light-dark(#0d0d0d, #fff); border-color: transparent; color: light-dark(#fff, #0d0d0d); }
+.button.chatgpt:hover { background: light-dark(#2f2f2f, #e3e3e3); }
 .button.small { min-height: 28px; padding-block: 0; }
+.using-plan { font-size: 0.9rem; color: var(--muted); }
+.plan-account { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.plan-account p { margin: 0; overflow-wrap: anywhere; }
+.signin-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin-bottom: 14px; }
+.signin-cards > .card { margin: 0; display: flex; flex-direction: column; }
+.signin-cards .actions { margin-top: auto; }
 .button:disabled, .button.busy { opacity: 0.5; cursor: default; }
 .button .icon.end { margin-right: -4px; color: var(--muted); }
 .plain { border: 0; background: none; color: inherit; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 4px 6px; border-radius: 6px; }

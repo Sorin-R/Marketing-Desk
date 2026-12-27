@@ -15,20 +15,26 @@ import { choicesAt, connectAccount, listAccounts, recheckAccount, removeAccount,
 import type { Auth, User } from "./auth.ts";
 import { brainSchema, getBrain, learnFromWebsite, saveBrain } from "./brain.ts";
 import { connectorInfo } from "./connectors/index.ts";
+import { competitorRoutes } from "./competitors.ts";
 import { audit, getSettings, type Hub, saveSettings, UserError } from "./context.ts";
 import { all, type Db } from "./db.ts";
 import type { Desk, Running } from "./desk.ts";
 import { LlmError } from "./llm/errors.ts";
+import { accounts, signOut } from "./llm/chatgpt-account.ts";
 import { publicProviders } from "./llm/providers.ts";
+import { AiSignIns, aiReturnRoutes, aiSignInRoutes } from "./llm/signin.ts";
 import { testConnection } from "./llm/test.ts";
 import { delivery, Devices, handBack, receive } from "./link.ts";
 import { deviceRoutes, moveRoutes, type Moves, PART } from "./move.ts";
 import { readPlace, resting } from "./place.ts";
+import { watch } from "./watch.ts";
+import type { Wifi } from "./wifi.ts";
 import { addOptOut } from "./optouts.ts";
 import { stopFromBefore } from "./parcel.ts";
 import { MAX_UPLOAD } from "../shared/film.ts";
 import { addCover, addFilmShape, addFitted, addMedia, addPaper, describeMedia, forPosts, getMedia, measureOld, mediaByIds, mediaPath, removeUpload } from "./media.ts";
 import { SHAPE_IDS } from "../shared/pictures.ts";
+import type { Connection } from "../shared/types.ts";
 import { metaRoutes } from "./meta.ts";
 import { allNetworks } from "./networks.ts";
 import { findPosts } from "./find.ts";
@@ -58,6 +64,7 @@ export interface Services {
   auth: Auth;
   desk: Desk;
   moves: Moves;
+  wifi: Wifi;
   webDir: string;
 }
 
@@ -81,6 +88,7 @@ const price = z.number().min(0).max(100_000).nullish();
 const connection = z.object({
   provider: z.string().max(40), label: z.string().max(80).optional(), baseUrl: z.string().max(500).optional(), apiKey: z.string().max(1000).optional(),
   model: z.string().max(200), effort: z.enum(["auto", "low", "medium", "high", "maximum"]), monthlyLimit: price, priceIn: price, priceOut: price, backupId: z.number().int().nullish(),
+  accountId: z.number().int().optional(), signIn: z.string().max(60).optional(),
 });
 const roleId = z.number().int().nullish();
 
@@ -103,7 +111,7 @@ const onError = (e: Error, c: Context) => {
 };
 
 export function createApp(s: Services): Hono<Env> {
-  const { hub, auth, desk, moves } = s;
+  const { hub, auth, desk, moves, wifi } = s;
   const app = new Hono<Env>();
   const devices = new Devices(hub);
 
@@ -131,11 +139,11 @@ export function createApp(s: Services): Hono<Env> {
     }),
   );
 
-  // On a personal computer only this machine may use the app. The name is checked too, because a
+  // On a personal computer only this machine may use the app, and its own Wi-Fi if the owner wants that. The name is checked too, because a
   // website could otherwise point its own name at 127.0.0.1 and talk to the app from the browser.
   app.use(async (c, next) => {
     const host = (c.req.header("host") ?? "").replace(/:\d+$/, "").toLowerCase();
-    if (hub.env.mode === "computer" && !["localhost", "127.0.0.1", "[::1]"].includes(host)) return c.text("Open the app through http://localhost", 403);
+    if (hub.env.mode === "computer" && !["localhost", "127.0.0.1", "[::1]"].includes(host) && !wifi.knows(host)) return c.text("Open the app through http://localhost", 403);
     // Browsers name the page that sends a request. Other websites are turned away.
     if (c.req.method !== "GET" && c.req.method !== "HEAD") {
       const origin = c.req.header("origin");
@@ -187,6 +195,8 @@ export function createApp(s: Services): Hono<Env> {
     const b = stop && desk.get(stop.business);
     if (b) addOptOut(b.ctx, stop.address, "person");
   });
+  const aiSignIns = new AiSignIns(hub);
+  aiReturnRoutes(app, aiSignIns);
   returnRoute(app, () => desk.each().map((r) => r.signIns));
   if (hub.env.mode === "server") {
     app.post("/api/pair", async (c) => c.json({ ...devices.pair(await read(c, z.object({ code: z.string().max(60), name: z.string().max(200) }))), version: APP_VERSION }));
@@ -242,6 +252,9 @@ export function createApp(s: Services): Hono<Env> {
     return enter(c, c.get("user"));
   });
 
+  app.get("/api/wifi", (c) => c.json(wifi.look()));
+  app.put("/api/wifi", async (c) => c.json(await wifi.set((await read(c, z.object({ on: z.boolean() }))).on)));
+
   // The businesses. Each has its own part of the app, which knows only its own database.
   app.get("/api/businesses", (c) => c.json(desk.list()));
   app.post("/api/businesses", async (c) => {
@@ -258,7 +271,7 @@ export function createApp(s: Services): Hono<Env> {
   app.all("/api/b/:business/*", (c) => {
     const r = desk.get(c.req.param("business"));
     if (!r) throw new UserError("This business no longer exists.", 404);
-    r.app ??= businessApp(r, moves);
+    r.app ??= businessApp(r, moves, aiSignIns);
     return r.hold(Promise.resolve(r.app.fetch(c.req.raw, c.env)));
   });
 
@@ -278,7 +291,7 @@ export function createApp(s: Services): Hono<Env> {
 }
 
 /** Everything about one business. Its addresses begin with /api/b/ and the business. In here they look like /api/posts. */
-function businessApp(r: Running, moves: Moves): Hono {
+function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
   const { ctx, llm, agent, publisher, results, signIns } = r;
   const app = new Hono({ getPath: (request) => new URL(request.url).pathname.replace(OF_BUSINESS, "/api/") });
   app.onError(onError);
@@ -296,6 +309,7 @@ function businessApp(r: Running, moves: Moves): Hono {
     if (before.paused && !next.paused) void publisher.tick();
     return c.json(next);
   });
+  app.get("/api/watch", (c) => c.json(watch(r)));
   app.get("/api/activity", (c) => {
     // What happened in this business, and what concerns the whole app, such as the login.
     // A new business does not begin with the past of the others.
@@ -306,14 +320,30 @@ function businessApp(r: Running, moves: Moves): Hono {
   // AI models
   app.get("/api/llm/providers", (c) => c.json(publicProviders()));
   app.get("/api/llm/connections", (c) => c.json({ connections: llm.list(), roles: getSettings(ctx).roles, used: llm.used() }));
-  app.post("/api/llm/connections", async (c) => c.json(llm.create(await read(c, connection))));
-  app.put("/api/llm/connections/:id", async (c) => c.json(llm.update(param(c), await read(c, connection))));
-  app.delete("/api/llm/connections/:id", (c) => {
-    llm.remove(param(c));
-    return c.json({ ok: true });
+  // After a sign-in the key stays here. The browser only says which sign-in it means.
+  const signedIn = <T extends { signIn?: string; apiKey?: string }>({ signIn, ...input }: T) => (signIn ? { ...input, apiKey: aiSignIns.key(signIn) } : input);
+  const keep = async (c: Context, save: (input: Omit<z.infer<typeof connection>, "signIn">) => Connection) => {
+    const input = await read(c, connection);
+    const done = save(signedIn(input));
+    if (input.signIn) aiSignIns.forget(input.signIn);
+    return c.json(done);
+  };
+  app.post("/api/llm/connections", (c) => keep(c, (input) => llm.create(input)));
+  app.put("/api/llm/connections/:id", (c) => keep(c, (input) => llm.update(param(c), input)));
+  app.delete("/api/llm/connections/:id", async (c) => {
+    const account = llm.remove(param(c));
+    // Nothing uses this subscription any more, so its sign-in ends too.
+    return c.json({ ended: account === null || (await signOut(ctx.hub, account)) });
   });
+  app.get("/api/llm/accounts", (c) => c.json(accounts(ctx.hub)));
+  app.delete("/api/llm/accounts/:id", async (c) => {
+    const account = param(c);
+    if (llm.list().some((x) => x.account?.id === account)) throw new UserError("One of your models uses this sign-in. Remove the model first.", 409);
+    return c.json({ ended: await signOut(ctx.hub, account) });
+  });
+  aiSignInRoutes(app, aiSignIns, read);
   app.post("/api/llm/models", async (c) =>
-    c.json(await llm.models(await read(c, z.object({ provider: z.string().max(40), baseUrl: z.string().max(500).optional(), apiKey: z.string().max(1000).optional(), connectionId: z.number().int().optional() })))),
+    c.json(await llm.models(signedIn(await read(c, z.object({ provider: z.string().max(40), baseUrl: z.string().max(500).optional(), apiKey: z.string().max(1000).optional(), connectionId: z.number().int().optional(), accountId: z.number().int().optional(), signIn: z.string().max(60).optional() }))))),
   );
   app.put("/api/llm/roles", async (c) => {
     const input = await read(c, z.object({ default: z.number().int(), chat: roleId, writing: roleId, checking: roleId, learning: roleId }));
@@ -464,6 +494,7 @@ function businessApp(r: Running, moves: Moves): Hono {
   });
   onlineRoutes(app, r.online, read, param);
   planRoutes(app, r.planner, read, param);
+  competitorRoutes(app, r.competitors, read, param);
   inboxRoutes(app, r.inbox, read, param);
   contactRoutes(app, ctx, read, param);
   salesRoutes(app, ctx, read);

@@ -34,6 +34,8 @@ On the page **Issues**, open **Labels** and add `tried for real` and `network`. 
 
 On the front page, press the gear beside **About** and add a sentence and topics, for example `marketing`, `social-media`, `ai`, `self-hosted`, `scheduler`, `ollama`.
 
-## Pictures in the README
+## Pictures and video in the README
 
-They come from `npm run demo`, in a window of 1440 by 900 points. Everything in them is invented. Never use pictures of a real business.
+They show the business of `npm run demo`, in a window of 1440 by 900 points. Everything in them is invented. Never use pictures of a real business.
+
+A README on GitHub does not play a video from the repository, so its picture is a link to `docs/video/marketing-desk.mp4`. Keep that file below 10 MB: everybody who copies the repository gets it, and old versions stay in the history.

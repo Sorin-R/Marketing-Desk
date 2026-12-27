@@ -10,7 +10,7 @@ All businesses work at the same time. While you look at one, the planned posts o
 - Channels, with their logins and keys
 - Posts, calendar, weekly plan and pictures
 - Inbox, contacts, emails, sales, and the list of people who get no email
-- Metrics, chats, tools and activity
+- Metrics, competitors, chats, tools and activity
 - Settings such as time zone, the check of facts, and **Stop publishing**
 - Your phone: each business needs a Telegram bot of its own, so you always see whose post you approve
 - The photo and video editor: each business has its own key and its own drafts. You may paste the same key in several businesses

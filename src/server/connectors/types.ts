@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Form } from "../../shared/competitors.ts";
 import type { Options } from "../../shared/options.ts";
 import type { Metric, Numbers } from "../../shared/results.ts";
 import type { ConnectorField, Limits, Way, Wizard } from "../../shared/types.ts";
@@ -116,6 +117,11 @@ export interface OnlinePost {
   /** The settings that it went out with. */
   options?: Options;
 }
+/** A public post of another business. */
+export interface TheirSeen { id: string; at: number; text: string; url: string | null; form: Form; numbers: Numbers }
+/** What a network shows to everybody about another business. */
+export interface Look { followers?: number; /** All posts that it ever published. */ total?: number; /** The newest ones. */ posts: TheirSeen[] }
+
 /** gone: somebody had deleted the post there already. An id: the network keeps the changed post under a new one. */
 export type Changed = "done" | "gone" | { id: string; url: string };
 
@@ -246,6 +252,8 @@ export interface Connector {
   remove?(ctx: ConnectorCtx, post: OnlinePost): Promise<Changed>;
   /** What people write under the posts. */
   inbox?: CommentDoor;
+  /** Reads the public profile of another business and its newest posts, by the name in `Spot` of shared/competitors.ts. Without `creds` for networks that show it to everybody. */
+  look?(ctx: ConnectorCtx, name: string): Promise<Look>;
   /** Rules that are known without asking the network, for example a time limit. */
   ways?(post: Pick<OnlinePost, "media" | "sentAt" | "options">, state: Record<string, unknown>, now: number): { edit?: Way; remove?: Way };
 }

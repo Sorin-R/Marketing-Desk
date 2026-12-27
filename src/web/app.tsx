@@ -6,6 +6,8 @@ import type { Account, BusinessView, Connection, ConnectorInfo, Usage } from "..
 import type { PlaceName } from "../shared/move.ts";
 import { api, errorText, whenSignedOut } from "./api.ts";
 import { Gone, Switcher } from "./businesses.tsx";
+import type { Watch } from "../shared/watch.ts";
+import { Command, Core, Doing, isMac, useWatch } from "./agent.tsx";
 import { AppearanceDialog } from "./appearance.tsx";
 import { here, remember, settle } from "./here.ts";
 import { Icon, type IconName } from "./icons.tsx";
@@ -16,6 +18,7 @@ import { Business } from "./pages/Business.tsx";
 import { Calendar } from "./pages/Calendar.tsx";
 import { Channels } from "./pages/Channels.tsx";
 import { Chat } from "./pages/Chat.tsx";
+import { Competitors, OneCompetitor } from "./pages/Competitors.tsx";
 import { Contacts } from "./pages/Contacts.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Inbox } from "./pages/Inbox.tsx";
@@ -58,6 +61,9 @@ interface Shared {
   /** Comments that wait for an answer. */
   inbox: InboxCount;
   countInbox: () => Promise<void>;
+  /** What the app is doing right now. null until the first answer. */
+  watch: Watch | null;
+  lookAgain: () => void;
   reload: () => Promise<void>;
   saveSettings: (change: Partial<AppSettings>) => Promise<void>;
 }
@@ -93,7 +99,7 @@ export function App() {
 const GROUPS: { title?: string; pages: [to: string, label: string, icon: IconName][] }[] = [
   { pages: [["/", "Home", "home"], ["/inbox", "Inbox", "inbox"], ["/chat", "Chat", "chat"]] },
   { title: "Publish", pages: [["/plan", "Weekly plan", "plan"], ["/calendar", "Calendar", "calendar"], ["/posts", "Posts", "posts"], ["/pictures", "Pictures", "pictures"], ["/videos", "Videos", "videos"]] },
-  { title: "Results", pages: [["/metrics", "Metrics", "metrics"], ["/contacts", "Contacts", "contacts"]] },
+  { title: "Results", pages: [["/metrics", "Metrics", "metrics"], ["/competitors", "Competitors", "competitors"], ["/contacts", "Contacts", "contacts"]] },
   { title: "Set up", pages: [["/channels", "Channels", "channels"], ["/tools", "Tools", "tools"], ["/business", "Business", "business"], ["/settings", "Settings", "settings"]] },
 ];
 /** The ones at the thumb. All others are behind "More". */
@@ -127,7 +133,7 @@ const roomy = matchMedia("(min-width: 1101px)");
 const useRoomy = () => useSyncExternalStore((l) => { roomy.addEventListener("change", l); return () => roomy.removeEventListener("change", l); }, () => roomy.matches);
 
 function Frame({ state }: { state: AppState }) {
-  const [shared, setShared] = useState<Omit<Shared, "state" | "reload" | "saveSettings" | "inbox" | "countInbox" | "businesses" | "business"> | null>(null);
+  const [shared, setShared] = useState<Omit<Shared, "state" | "reload" | "saveSettings" | "inbox" | "countInbox" | "businesses" | "business" | "watch" | "lookAgain"> | null>(null);
   const [businesses, setBusinesses] = useState(state.businesses!);
   const business = businesses.find((b) => b.id === here())?.name ?? "";
   const [inbox, setInbox] = useState<InboxCount>({ waiting: 0, buyers: 0 });
@@ -137,9 +143,19 @@ function Frame({ state }: { state: AppState }) {
   // Tablets have the slim menu, and there the button opens the whole one. On larger screens it is a choice.
   const large = useRoomy();
   const [narrow, setNarrow] = useState(() => localStorage.getItem(SLIM) === "1");
-  const [open, setOpen] = useState<"menu" | "look" | null>(null);
+  const [open, setOpen] = useState<"menu" | "look" | "command" | null>(null);
+  const [watch, lookAgain] = useWatch();
   const toggle = () => { if (!large) return setOpen("menu"); localStorage.setItem(SLIM, narrow ? "0" : "1"); setNarrow(!narrow); };
   useEffect(() => setOpen(null), [path]);
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (!document.querySelector("dialog[open]")) setOpen("command");
+    };
+    addEventListener("keydown", keys);
+    return () => removeEventListener("keydown", keys);
+  }, []);
   const reload = useCallback(async () => {
     try {
       const [n, accounts, settings, llm, tools, all] = await Promise.all([
@@ -182,9 +198,10 @@ function Frame({ state }: { state: AppState }) {
       </nav>
       <div className="sheet">
         {!shared ? <main id="content" tabIndex={-1}><Loading error={error} /></main> : (
-          <AppContext value={{ state, ...shared, businesses, business, inbox, countInbox, reload, saveSettings }}>
-            <TopBar onMenu={toggle} full={large && !narrow} onLook={() => setOpen("look")} switcher={<Switcher list={businesses} onOpen={countBusinesses} />} />
+          <AppContext value={{ state, ...shared, businesses, business, inbox, countInbox, watch, lookAgain, reload, saveSettings }}>
+            <TopBar onMenu={toggle} full={large && !narrow} onLook={() => setOpen("look")} onCommand={() => setOpen("command")} path={path} switcher={<Switcher list={businesses} onOpen={countBusinesses} />} />
             <main id="content" tabIndex={-1}><Safety key={path.split("/")[1]}><Page path={path} /></Safety></main>
+            {open === "command" && <Command onClose={() => setOpen(null)} />}
           </AppContext>
         )}
       </div>
@@ -206,15 +223,17 @@ function Frame({ state }: { state: AppState }) {
 }
 
 /** Always visible, because stopping everything must never be hard to find. */
-function TopBar({ onMenu, full, onLook, switcher }: { onMenu: () => void; full: boolean; onLook: () => void; switcher: ReactNode }) {
-  const { settings, saveSettings, businesses, business } = useApp();
+function TopBar({ onMenu, full, onLook, onCommand, path, switcher }: { onMenu: () => void; full: boolean; onLook: () => void; onCommand: () => void; path: string; switcher: ReactNode }) {
+  const { settings, saveSettings, businesses, business, watch } = useApp();
   const [busy, run] = useAction();
   const several = businesses.length > 1;
   const { paused } = settings;
   return (
     <div className={`topbar ${paused ? "stopped" : ""}`}>
       <button type="button" className="icon-button wide-only" aria-label={full ? "Make the menu slim" : "Show the whole menu"} title={full ? "Make the menu slim" : "Show the whole menu"} onClick={onMenu}><Icon name="panel" /></button>
+      <button type="button" className="ask-field wide-only" aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"} onClick={onCommand}><Core /><span>Ask, or open a page</span><kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd></button>
       <div className="on-phone">{switcher}</div>
+      <Doing watch={watch} path={path} />
       <div className="state">
         <span className="dot" aria-hidden />
         <span className={paused ? "" : "wide-only"}>{paused ? "Publishing is stopped" : "Publishing is on"}{several && <span className="wide-only"> for {business}</span>}</span>
@@ -239,6 +258,9 @@ function Page({ path }: { path: string }): ReactNode {
   if (video) return <VideoPage key={video[1]} id={+video[1]!} />;
   // The page had this name before it was split in two.
   if (path === "/metrics" || path === "/results") return <Metrics />;
+  if (path === "/competitors") return <Competitors />;
+  const rival = /^\/competitors\/(\d+)$/.exec(path);
+  if (rival) return <OneCompetitor key={rival[1]} id={+rival[1]!} />;
   if (path === "/posts") return <Posts />;
   if (path === "/tools") return <Tools />;
   const tool = /^\/tools\/([a-z0-9-]+)(?:\/(try|manage))?$/.exec(path);

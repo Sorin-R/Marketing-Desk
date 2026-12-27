@@ -1,0 +1,46 @@
+/* Competitors: their posts as cards, what changed on a page, and the summary. */
+.their-posts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 14px; }
+.their-posts > li { grid-template-rows: auto 1fr auto; gap: 10px; align-content: start; }
+.their-posts .numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+.their-posts .actions { gap: 8px 14px; }
+.their-posts > li:has(.numbers) { grid-template-rows: auto 1fr auto auto; }
+
+.told { margin: 0; display: grid; gap: 12px; }
+.told > div { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 4px 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.told dt { font-weight: 600; overflow-wrap: anywhere; }
+.told dd { margin: 0; display: grid; gap: 5px; }
+.gaps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.gaps li { display: grid; gap: 6px; align-content: start; grid-template-rows: auto 1fr auto; background: var(--sunken); border-radius: 10px; padding: 13px 15px; }
+.gaps .actions { margin-top: 4px; }
+
+.their-changes { list-style: none; padding: 0; display: grid; gap: 14px; }
+.diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 24px; }
+.diff h4 { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.diff ul { list-style: none; padding: 0; display: grid; gap: 5px; }
+.diff li { overflow-wrap: anywhere; }
+.diff ins, .diff del { text-decoration: none; padding: 1px 6px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.diff ins { background: var(--good-soft); }
+.diff del { background: var(--bad-soft); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.finder .stack { max-width: none; }
+.found { list-style: none; padding: 0; display: grid; gap: 10px; }
+.found > li { border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; display: grid; gap: 8px; }
+.found > li.on { border-color: var(--accent); background: var(--accent-soft); }
+.found .of { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.found .links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.93rem; padding-left: 28px; overflow-wrap: anywhere; }
+.found .help { padding-left: 28px; }
+
+.rivals .badge { align-self: center; }
+
+.look-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.look-links li { display: inline-flex; align-items: center; gap: 2px; background: var(--sunken); border-radius: 8px; padding: 6px 12px; }
+.look-links li:has(.plain) { padding-right: 4px; }
+.places .of { overflow-wrap: anywhere; }
+.add-place { margin-top: 12px; max-width: 640px; }
+.add-place > .button { margin-bottom: 1.75rem; }
+@media (max-width: 720px) {
+  .told > div { grid-template-columns: minmax(0, 1fr); }
+  .add-place > .button { margin-bottom: 0; }
+}
+/* On a phone, the long button takes a line for itself. */
+@media (max-width: 720px) { .toolbar.with-finder > .button:not(.choose) { flex: 1 1 auto; } .toolbar.with-finder > .button:nth-last-child(2) { order: 1; flex-basis: 100%; } }

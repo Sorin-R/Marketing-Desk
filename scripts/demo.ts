@@ -16,7 +16,7 @@ import { getBrain, saveBrain } from "../src/server/brain.ts";
 import { openHub } from "../src/server/businesses.ts";
 import { addPurchase, createContact } from "../src/server/contacts.ts";
 import { type Ctx, saveSettings } from "../src/server/context.ts";
-import { run, transaction } from "../src/server/db.ts";
+import { all, run, transaction } from "../src/server/db.ts";
 import { Desk } from "../src/server/desk.ts";
 import { loadEnv } from "../src/server/env.ts";
 import { createApp } from "../src/server/http.ts";
@@ -24,6 +24,10 @@ import { testConnection } from "../src/server/llm/test.ts";
 import { addMedia } from "../src/server/media.ts";
 import { Moves } from "../src/server/move.ts";
 import { approvePost, createPost } from "../src/server/posts.ts";
+import { Wifi } from "../src/server/wifi.ts";
+import { parsePage } from "../src/server/page.ts";
+import { NotRead } from "../src/server/sources.ts";
+import { type FakePublic, fakeNetworks } from "../tests/helpers/fake-competitors.ts";
 import { pageKey } from "../tests/helpers/fake-meta.ts";
 import { cleverEnough, likeOpenAi, serve as serveAi, streamAnswer } from "../tests/helpers/fake-services.ts";
 import { fakeThreads, LASTING } from "../tests/helpers/fake-threads.ts";
@@ -62,11 +66,52 @@ comment("702", POSTS.vegan, "", "Yes, with coconut milk!", 1290, "701");
 comment("703", POSTS.vegan, "carla.eats", "And without gluten?", 200, "701");
 threads.replies.push({ id: "801", post: POSTS.question, to: POSTS.question, from: "eva.k", text: "Tomato with basil, please.", at: minutesAgo(300) });
 
+// What the invented competitors have posted. Now and then something does much better than usual.
+const rivals = fakeNetworks();
+rivals.keys = [pageKey("111")];
+const RIVAL_POSTS = [
+  "Our lentil soup in three steps. Save it for a cold evening!", "Meet Tom. He has stood behind our counter since the first day, and he knows every guest by name.", "New on the menu: roasted carrot soup with ginger.",
+  "Sunday is family day: children eat for free.", "A look into the pot. Can you guess what it will be?", "We are looking for somebody who likes early mornings. Write to us!", "Thank you for a great week. See you on Monday.",
+  "Half price on all large bowls, only this Thursday from 14:00.", "The first snow, and the first pea soup of the winter.", "Which topping do you like best: seeds, herbs or croutons?",
+];
+const rivalPosts = (name: string, usual: number, everyHours: number, hits: number[], views = 0): FakePublic[] => Array.from({ length: 26 }, (_, i) => {
+  const likes = Math.round(usual * (hits.includes(i) ? 3.4 + chance() : 0.7 + chance() * 0.6)), video = i % 4 === 1;
+  return { id: `${name}${i}`, at: now - (i + 0.3) * everyHours * HOUR, text: RIVAL_POSTS[(i * 3 + name.length) % RIVAL_POSTS.length]!, likes, comments: Math.round(likes * 0.06), shares: 0, video, ...(video && views && { views: views * likes }) };
+});
+rivals.instagram.harboursoups = { followers: 5230, posts: rivalPosts("harboursoups", 180, 31, [2, 9], 14) };
+rivals.instagram.theladle = { followers: 2110, posts: rivalPosts("theladle", 64, 52, [4], 11) };
+rivals.bluesky["theladle.example"] = { followers: 390, posts: rivalPosts("theladle.example", 14, 60, [1]) };
+rivals.bluesky["greenbowl.example"] = { followers: 720, posts: rivalPosts("greenbowl.example", 22, 40, [6]) };
+
 const pretendWeb = (async (input: string | URL | Request, init?: RequestInit) => {
   const { host } = new URL(input instanceof Request ? input.url : input);
+  if (host === "public.api.bsky.app" || String(input instanceof Request ? input.url : input).includes("business_discovery")) return rivals.fetch(input, init);
   if (/(facebook|instagram|threads)\.(com|net)$/.test(host)) return threads.fetch(input, init);
   throw new Error(`The demo has no connection to ${host}.`);
 }) as typeof fetch;
+
+// Four more businesses that "Find competitors for me" can find. One of them turns programs away, and one website is gone.
+const TOWN: Record<string, [name: string, about: string]> = {
+  "the-soup-yard.example": ["The Soup Yard", "Four soups a day, cooked in the yard behind the market hall."],
+  "pot-and-spoon.example": ["Pot & Spoon", "Warm lunch in a glass, delivered to offices by bicycle."],
+  "old-town-deli.example": ["Old Town Deli", "Sandwiches, salads and one soup of the day."],
+};
+const townPage = async (address: string) => {
+  const { hostname } = new URL(address), shop = TOWN[hostname];
+  if (hostname === "stock-room.example") throw new NotRead("This website turns programs away.", undefined, true);
+  if (!shop) throw new NotRead("This website does not answer.");
+  return parsePage(`<title>${shop[0]}</title><meta name="description" content="${shop[1]}"><h1>${shop[0]}</h1><p>${shop[1]}</p><a href="https://bsky.app/profile/greenbowl.example">Bluesky</a><a href="/menu">Menu</a>`, address);
+};
+const FOUND = {
+  searches: [["https://town-guide.example/lunch"], ["https://the-soup-yard.example/", "https://pot-and-spoon.example/"]],
+  text: JSON.stringify({ businesses: [
+    { name: "The Soup Yard", site: "https://the-soup-yard.example", what: "Soups at the market hall.", why: "It cooks fresh every day for the same office workers, five minutes from the old town.", source: "https://town-guide.example/lunch" },
+    { name: "Pot & Spoon", site: "https://pot-and-spoon.example", what: "Lunch in a glass.", why: "Offices that want a warm lunch can choose between the two.", source: "https://pot-and-spoon.example/" },
+    { name: "The Stock Room", site: "https://stock-room.example", what: "Broths and stews to take away.", why: "It sells warm food at lunchtime to people who are in a hurry.", source: "https://town-guide.example/lunch" },
+    { name: "Old Town Deli", site: "https://old-town-deli.example", what: "Sandwiches and salads.", why: "Its guests are the neighbours that you want to reach too.", source: "" },
+    { name: "Grandma's Kettle", site: "https://grandmas-kettle.example", what: "Soups.", why: "It sells soups.", source: "" },
+  ] }),
+};
 
 // 2. The pretend AI. It knows a few answers and gives them again and again.
 const NEXT_WEEK = `Here is a plan for next week. It builds on what worked: **evening posts with a picture** did better than all others on Instagram.
@@ -81,6 +126,7 @@ Shall I write the three posts? They wait for your approval, and *nothing goes ou
 const answers = cleverEnough(40);
 const ai = await serveAi(likeOpenAi(async (req, res) => {
   const last = req.json?.messages?.at(-1);
+  if (String(req.json?.messages?.[0]?.content).startsWith("You find the competitors")) return streamAnswer(res, FOUND, 40);
   // Only the chat has tools.
   return req.json?.tools?.length && last?.role === "user" && /next week/i.test(JSON.stringify(last.content)) ? streamAnswer(res, { text: NEXT_WEEK }, 40) : answers(req, res);
 }));
@@ -90,7 +136,7 @@ const hub = openHub(loadEnv({ DATA_DIR: dataDir, PORT: String(port) }), { fetch:
 const auth = new Auth(hub);
 const desk = new Desk(hub);
 const moves = new Moves(hub, auth, desk);
-const { ctx, llm, planner, inbox } = desk.first();
+const { ctx, llm, planner, inbox, competitors } = desk.first();
 await auth.setup(LOGIN, "local");
 const model = llm.create({ provider: "openai", label: "Pretend AI", baseUrl: `${ai.url}/v1`, apiKey: "sk-invented-for-the-demo", model: "fake-1", effort: "medium", priceIn: 2, priceOut: 10, monthlyLimit: 20 });
 await testConnection(ctx, llm, model.id, () => undefined);
@@ -205,11 +251,38 @@ for (const [title, ago] of [["Opening hours for all channels", 1.1], ["Ideas for
 const second = desk.add({ name: "Harbour Books" });
 numbersToday(second.ctx, pretendAccount(second.ctx, "facebook", "Harbour Books"), 48);
 await planner.make("user");
+
+// 6. Three competitors. Their websites are invented, so what the app would have found there is written in directly.
+const rival = (name: string, about: string, ...addresses: string[]) =>
+  competitors.add({ name, site: `https://${name.toLowerCase().replaceAll(" ", "-")}.example`, about, places: addresses.map((address) => ({ address })) });
+const harbour = await rival("Harbour Soups", "Soups and sandwiches at the old harbour", "https://www.instagram.com/harboursoups", "https://www.facebook.com/harboursoups");
+await rival("The Ladle", "Soup to take away, in three places", "https://www.instagram.com/theladle", "https://bsky.app/profile/theladle.example", "https://www.tiktok.com/@theladle");
+const green = await rival("Green Bowl", "Plants only", "https://bsky.app/profile/greenbowl.example", "https://www.instagram.com/greenbowl", "https://www.linkedin.com/company/greenbowl");
+competitors.visitor.page = townPage;
+await competitors.idle();
+transaction(ctx.db, () => {
+  for (const p of all<{ id: number; followers: number }>(ctx.db, "SELECT id, followers FROM competitor_places WHERE followers IS NOT NULL")) {
+    for (let ago = 1; ago <= 26; ago++) run(ctx.db, "INSERT OR IGNORE INTO competitor_days VALUES (?, ?, ?)", p.id, day(ago), Math.round(p.followers * (1 - ago * 0.0016)));
+  }
+  const place = (competitor: number, kind: string, handle: string, url: string, followers: number | null = null, total: number | null = null) =>
+    Number(run(ctx.db, "INSERT INTO competitor_places (competitor_id, kind, handle, url, followers, total, seen, read_at, next_at) VALUES (?, ?, ?, ?, ?, ?, '[]', ?, ?)", competitor, kind, handle, url, followers, total, now - 2 * HOUR, now + 3650 * DAY).id);
+  const changed = (id: number, ago: number, gone: string[], added: string[]) => run(ctx.db, "INSERT INTO competitor_changes (place_id, at, gone, added) VALUES (?, ?, ?, ?)", id, now - ago * DAY, JSON.stringify(gone), JSON.stringify(added));
+  const menu = "https://harbour-soups.example/menu", offers = "https://green-bowl.example/offers";
+  changed(place(harbour, "page", menu, menu), 1.2, ["Lentil soup 6.50 €", "Soup of the day 7 €"], ["Lentil soup 6.90 €", "Soup of the day 7.50 €", "Roasted carrot soup with ginger 7.90 €"]);
+  changed(place(green, "page", offers, offers), 3.4, [], ["Every Thursday: the second bowl is half price", "Delivery is free from 25 €"]);
+  const films = place(harbour, "youtube", "@harboursoups", "https://www.youtube.com/@harboursoups", 860, 41);
+  for (const [i, title] of ["How our lentil soup is made", "A morning at the harbour", "Three soups in one minute"].entries()) {
+    run(ctx.db, "INSERT INTO competitor_posts (place_id, remote_id, at, text, url, form, numbers, read_at) VALUES (?, ?, ?, ?, NULL, 'video', ?, ?)", films, `film${i}`, now - (i * 11 + 4) * DAY, title, JSON.stringify({ views: 1240 - i * 310, likes: 58 - i * 13, comments: 4 }), now);
+  }
+});
+await competitors.write("user");
 await inbox.checkNow();
 await inbox.sort();
 
-const app = createApp({ hub, auth, desk, moves, webDir: path.join(root, "dist") });
-serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => {
+const app = createApp({ hub, auth, desk, moves, wifi: new Wifi(hub), webDir: path.join(root, "dist") });
+const demo: typeof app.fetch = (req, ...more) => new URL(req.url).pathname.endsWith("/llm/signin")
+  ? Response.json({ error: "The demo signs in nowhere. Install the app to use your own account." }, { status: 409 }) : app.fetch(req, ...more);
+serve({ fetch: demo, port, hostname: "127.0.0.1" }, () => {
   if (!fs.existsSync(path.join(root, "dist/index.html"))) console.log("\n  The screens are missing. Build them first with: npm run build");
   console.log(`\n  The demo is running.\n\n  Open:      http://localhost:${port}\n  Name:      ${LOGIN.name}\n  Password:  ${LOGIN.password}\n\n  Everything in it is invented. Ctrl+C stops it.\n`);
   desk.start();

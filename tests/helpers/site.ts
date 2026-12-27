@@ -4,13 +4,14 @@ import { Auth } from "../../src/server/auth.ts";
 import { Desk } from "../../src/server/desk.ts";
 import { createApp } from "../../src/server/http.ts";
 import { Moves } from "../../src/server/move.ts";
+import { Wifi } from "../../src/server/wifi.ts";
 import { later, testHub } from "./app.ts";
 
 /** Addresses that belong to the app as a whole. All others belong to one business. */
-const SHARED = /^\/api\/(b\/|state|health|auth|move|link|devices?|pair|businesses)/;
+const SHARED = /^\/api\/(b\/|state|health|auth|move|link|devices?|pair|businesses|wifi)/;
 
 /** The whole app behind its web address, without opening a port. */
-export function site(env: Record<string, string> = {}, net?: typeof fetch) {
+export function site(env: Record<string, string> = {}, net?: typeof fetch, addresses?: () => string[]) {
   const hub = testHub({ env, fetch: net, allowPrivatePages: true });
   const auth = new Auth(hub);
   const desk = new Desk(hub);
@@ -19,11 +20,12 @@ export function site(env: Record<string, string> = {}, net?: typeof fetch) {
   fs.writeFileSync(path.join(webDir, "index.html"), "<title>app</title>");
   const moves = new Moves(hub, auth, desk);
   moves.waits = [0, 0, 0];
+  const wifi = new Wifi(hub, addresses);
   later(async () => {
-    await Promise.all([desk.stop(), moves.stop()]);
+    await Promise.all([desk.stop(), moves.stop(), wifi.stop()]);
     for (const c of desk.all()) c.db.close();
   });
-  const app = createApp({ hub, auth, desk, moves, webDir });
+  const app = createApp({ hub, auth, desk, moves, wifi, webDir });
   let cookie = "";
   const call = async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
     const form = body instanceof FormData || body instanceof Uint8Array;
@@ -37,7 +39,7 @@ export function site(env: Record<string, string> = {}, net?: typeof fetch) {
     return { status: r.status, headers: r.headers, set, json };
   };
   return {
-    hub, clock: hub.clock, auth, desk, moves, app, call,
+    hub, clock: hub.clock, auth, desk, moves, wifi, app, call,
     /** The first business and its parts. After a move, it is another one. */
     get ctx() { return Object.assign(desk.first().ctx, { clock: hub.clock }); },
     get llm() { return desk.first().llm; },

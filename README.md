@@ -2,7 +2,9 @@
 
 **An AI marketing assistant that runs on your own computer or server.** It plans your week, writes a version for each network, makes pictures and short videos, and publishes after you approve. It is free and open source, and it works with the AI provider you choose, including free models on your own computer.
 
-![The weekly plan: three ideas with their reasons and finished drafts that wait for approval](docs/pictures/plan.png)
+[![Watch the video: Marketing Desk in two minutes](docs/pictures/video.jpg)](https://github.com/Sorin-R/Marketing-Desk/raw/main/docs/video/marketing-desk.mp4)
+
+**[Watch the video](https://github.com/Sorin-R/Marketing-Desk/raw/main/docs/video/marketing-desk.mp4)** (2 minutes, 9 MB). Your browser may download it first.
 
 > **Version 0.1, the first release.** It is ready to try. Some networks were used with real accounts, others only with pretended ones. [What works today](docs/status.md) says which, honestly.
 
@@ -15,27 +17,30 @@
 - **An inbox for comments and reviews,** with suggested answers. People who may want to buy come first.
 - **Numbers you can use.** Charts for all channels, best times, what works, and which posts brought customers. Everything can be downloaded.
 - **It builds its own tools.** Write “Add a tool to send promotions by email” in the chat. The assistant builds it, tests it in a locked area, and lets you try it first.
+- **Competitors.** See what others in your trade post, what works for them, and what none of them talks about.
 - **Contacts** who agreed to get emails, with welcome and “we miss you” letters. They wait for your yes too, unless you allow them to go out by themselves.
 - **Several businesses,** each with its own channels, posts and customers, strictly apart.
 - **Your data stays with you.** No account with us, no tracking, and no cloud service in between.
 
-| A tab for every channel | The inbox checks what the AI wrote |
+| The weekly plan | A tab for every channel |
 | --- | --- |
-| ![Editing a post: the text and the settings for Instagram, and a check for each channel](docs/pictures/post.png) | ![A comment with a suggested answer and a warning about a price that is not in the business profile](docs/pictures/inbox.png) |
-| **Metrics** | **Chat** |
-| ![Charts with views, responses and followers of all channels](docs/pictures/metrics.png) | ![The assistant answers with a plan for next week](docs/pictures/chat.png) |
+| ![Three ideas with their reasons and finished drafts that wait for approval](docs/pictures/plan.png) | ![Editing a post: the text and the settings for Instagram, and a check for each channel](docs/pictures/post.png) |
+| **Inbox** | **Metrics** |
+| ![A comment with an answer that the AI suggests](docs/pictures/inbox.png) | ![Charts with views, responses and followers of all channels](docs/pictures/metrics.png) |
+| **Chat** | **Competitors** |
+| ![The assistant answers with a plan for next week](docs/pictures/chat.png) | ![What three competitors did, and two topics that none of them talks about](docs/pictures/competitors.png) |
 
-The business in the pictures is invented.
+The business in the video and in the pictures is invented.
 
 ## Networks
 
 **18 connections post by themselves:** Facebook Pages, Instagram, Threads, LinkedIn profiles and company pages, YouTube, TikTok, Pinterest, X, Google Business Profile, Telegram, Discord, Slack, Bluesky, Mastodon, Pixelfed, WordPress and email. The big networks need a free key of your own, and the app guides you through it step by step.
 
-**For more than 230 others,** also local ones in China, Japan, Korea, India, Europe, Africa and Latin America, the app prepares the text and the files, opens the network, and you press Publish there. [All networks](NETWORKS.md)
+**For more than 200 others,** also local ones in China, Japan, Korea, India, Europe, Africa and Latin America, the app prepares the text and the files, opens the network, and you press Publish there. [All networks](NETWORKS.md)
 
 ## AI models
 
-Claude, OpenAI, Gemini, Mistral, DeepSeek, Qwen, OpenRouter and more with your own key, or [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) for free on your own computer. A **Test** button checks whether your key and your model really work. You can set a monthly limit for each.
+Claude, OpenAI, Gemini, Mistral, DeepSeek, Qwen, OpenRouter and more with your own key, or [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai) for free on your own computer. With ChatGPT Plus or Pro you can also sign in and use your plan, without a key. A **Test** button checks whether your key and your model really work. You can set a monthly limit for each.
 
 ## Install
 

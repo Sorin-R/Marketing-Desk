@@ -23,7 +23,7 @@ Meta changes its screens now and then. The names below are from Meta's documenta
 
 1. Dashboard, **Customize the Manage everything on your Page use case**: add `pages_manage_posts` and `pages_read_engagement`.
 2. Dashboard, **Customize the Manage messaging and content on Instagram use case**: choose **API setup with Facebook Login**, then **Add all required permissions**. An app can have only one of the two setups, and this one is needed.
-3. For the Metrics page, also add `read_insights` and `pages_read_user_content` to the first one and `instagram_manage_insights` to the second. Posting works without them.
+3. For the Metrics page, also add `read_insights` and `pages_read_user_content` to the first one and `instagram_manage_insights` to the second. The page Competitors needs that one too. Posting works without them.
 4. To delete Instagram posts from the app, also add `instagram_manage_contents` to the second one. Deleting and changing Facebook posts needs nothing extra.
 5. For the Inbox, also add `pages_manage_engagement` to the first one (answering) and `instagram_manage_comments` to the second (reading and answering). Reading comments on Facebook uses `pages_read_engagement` and `pages_read_user_content` from above.
 

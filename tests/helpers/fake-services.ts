@@ -43,7 +43,7 @@ export const reply = (res: http.ServerResponse, status: number, body: unknown, h
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 };
 
-export interface Step { text?: string; tools?: { name: string; args: unknown }[]; finish?: string }
+export interface Step { text?: string; tools?: { name: string; args: unknown }[]; finish?: string; /** One search of the web for each list of pages. */ searches?: string[][] }
 
 /** Answers that go out in OpenAI's newer format. */
 const newer = new WeakSet<http.ServerResponse>();
@@ -54,7 +54,7 @@ async function streamResponse(res: http.ServerResponse, step: Step, delay: numbe
   let sequence_number = 0;
   const send = (type: string, body: object) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, sequence_number: sequence_number++, ...body })}\n\n`);
   const n = ++made;
-  const output: object[] = [];
+  const output: object[] = (step.searches ?? []).map((pages, i) => ({ type: "web_search_call", id: `ws_${n}_${i}`, status: "completed", action: { type: "search", query: "soup", sources: pages.map((url) => ({ type: "url", url })) } }));
   if (step.tools?.length) output.push({ type: "reasoning", id: `rs_${n}`, summary: [], encrypted_content: `thoughts-${n}` });
   if (step.text) {
     for (const delta of step.text.match(/[\s\S]{1,18}/g) ?? []) {
@@ -213,6 +213,22 @@ export function planAnswer(asked: string) {
   };
 }
 
+/** Tells what the competitors did, with nothing but what stands in the material. */
+export function rivalsAnswer(asked: string) {
+  const list = JSON.parse(/<material>\n([\s\S]*)\n<\/material>/.exec(asked)![1]!) as { id: string; name: string; posts_of_the_last_seven_days: { text: string }[]; earlier_posts_that_did_much_better_than_usual: { text: string }[]; changes_on_its_website: { new_lines: string[] }[] }[];
+  return {
+    summary: "It was a lively week. Pictures of people at work did better than pictures of finished dishes, and one competitor changed its prices.",
+    competitors: list.map((c) => ({
+      id: c.id, did: c.changes_on_its_website.length ? "It changed its menu, and its posts were mostly about the new dishes." : c.posts_of_the_last_seven_days.length ? "It posted about its daily dishes and showed the kitchen." : "Nothing new was seen this week.",
+      worked: c.earlier_posts_that_did_much_better_than_usual.length ? "The post with the people behind the counter did far better than the others." : "",
+    })),
+    gaps: [
+      { topic: "The bread from your own oven", why: "You bake it yourself every morning, and none of them speaks about bread.", brief: "Show how our bread is made in the early morning, and that it comes with every soup. Invite people to taste it." },
+      { topic: "A quiet lunch near the office", why: "Your guests are office workers, but the others speak mostly to families.", brief: "Tell office workers that they get a warm lunch with us, from Monday to Friday. Ask what they would like to eat next week." },
+    ],
+  };
+}
+
 /** Passes the Test button, writes simple posts, and plans one post when asked in the chat. */
 /** What the app asked about the comments. */
 export const inboxMaterial = (asked: string) => JSON.parse(/<conversations>\n([\s\S]*)\n<\/conversations>/.exec(asked)![1]!) as { id: string; network: string; longest_answer: number; post: string; conversation: { from: string; text: string }[] }[];
@@ -301,6 +317,8 @@ export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   if (system.startsWith("The owner of the business described below makes posts")) return streamAnswer(res, { text: JSON.stringify(ideaAnswer(typeof last.content === "string" ? last.content : last.content.map((c: any) => c.text ?? c.type).join("\n"))) }, delay);
   if (system.startsWith("You plan short upright videos")) return streamAnswer(res, { text: JSON.stringify(videoAnswer(system, asked)) }, delay);
   if (system.startsWith("You check a post of the business")) return streamAnswer(res, { text: JSON.stringify(checkAnswer(system, asked)) }, delay);
+  if (system.startsWith("You watch the competitors")) return streamAnswer(res, { text: JSON.stringify(rivalsAnswer(asked)) }, delay);
+  if (system.startsWith("You turn a post of a competitor")) return streamAnswer(res, { text: JSON.stringify({ topic: "Behind the scenes in the morning", brief: "Show what happens in our kitchen before the first guests come in: the fresh bread, the big pots, the quiet street. End with an invitation to come by for lunch." }) }, delay);
   if (system.startsWith("You plan the marketing")) return streamAnswer(res, { text: JSON.stringify(planAnswer(asked)) }, delay);
   const build = names.includes("save_tool") ? buildStep(messages, asked) : null;
   if (build) return streamAnswer(res, build, delay);

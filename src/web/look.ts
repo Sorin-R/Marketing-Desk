@@ -17,7 +17,7 @@ export interface Look {
 }
 /** More than this, and text would be hard to read on some photos. */
 export const CLEAREST = 40;
-export const START: Look = { mode: "auto", colour: "#0d6b54", wall: "plain", glass: false, tint: "#6b7280", clear: 18 };
+export const START: Look = { mode: "auto", colour: "#0d6b54", wall: "orbit", glass: true, tint: "#16233f", clear: 24 };
 
 export const COLOURS = [["#0d6b54", "Evergreen"], ["#1f5fd0", "Cobalt"], ["#0b7285", "Petrol"], ["#7a3b8f", "Plum"], ["#b42358", "Berry"], ["#b4451f", "Brick"], ["#946200", "Ochre"], ["#3d444d", "Graphite"]] as const;
 export const TINTS = [["#16233f", "Night blue"], ["#2563eb", "Blue"], ["#0f8a5f", "Green"], ["#6d4bd8", "Purple"], ["#d6408a", "Pink"], ["#e0691f", "Orange"], ["#6b7280", "Grey"]] as const;
@@ -33,7 +33,7 @@ export function readLook(text: string | null): Look {
     mode: MODES.find((m) => m === mode) ?? START.mode,
     colour: isHex(colour) ? colour.toLowerCase() : START.colour,
     wall: wall === "photo" ? "photo" : (WALLS.find((w) => w.id === wall)?.id ?? START.wall),
-    glass: glass === true,
+    glass: typeof glass === "boolean" ? glass : START.glass,
     tint: isHex(tint) ? tint.toLowerCase() : START.tint,
     clear: typeof clear === "number" && Number.isFinite(clear) ? Math.min(CLEAREST, Math.max(0, Math.round(clear))) : START.clear,
   };
@@ -81,12 +81,18 @@ function paneOf(look: Look, shade: Shade): string {
   return mix(fromLch(Math.min(l, 0.55), c, h), 0.26, "#14181a");
 }
 
+/** The light in a background that takes the chosen colour. */
+export function glowOf(look: Look, shade: Shade): string {
+  const { c, h } = toLch(look.colour);
+  return shade === "light" ? fromLch(0.88, Math.min(c, 0.075), h) : fromLch(0.4, Math.min(c, 0.1), h);
+}
+
 /** The backgrounds on which text can stand, with the worst place of the picture behind them. */
 export function papers(look: Look, shade: Shade): string[] {
   if (!look.glass) return [PAPER[shade]];
   const pane = paneOf(look, shade), part = 1 - look.clear / 100;
   const own = WALLS.find((w) => w.id === look.wall);
-  const behind = own ? own[shade].range : (["#000000", "#ffffff"] as const).map((c) => over(shade === "light" ? "#ffffff" : "#000000", VEIL, c));
+  const behind = own ? [...own[shade].range, ...(own.tinted ? [glowOf(look, shade)] : [])] : (["#000000", "#ffffff"] as const).map((c) => over(shade === "light" ? "#ffffff" : "#000000", VEIL, c));
   return behind.flatMap((b) => { const sheet = over(pane, part, b); return [sheet, over("#ffffff", shade === "light" ? 0.55 : 0.055, sheet)]; });
 }
 
@@ -119,6 +125,8 @@ export function colours(look: Look, shade: Shade) {
   const fixed = FIXED[shade];
   return {
     accent, accentText: shade === "light" ? "#ffffff" : fromLch(0.2, Math.min(c, 0.04), h),
+    // Next to it in the light of the assistant. Only for decoration, never for words.
+    second: fromLch(shade === "light" ? 0.62 : 0.8, grey ? 0.02 : Math.max(0.09, Math.min(c, 0.13)), (h + 48) % 360),
     muted: readable(fixed.muted, on, shade), good: readable(fixed.good, on, shade), warn: readable(fixed.warn, on, shade), bad: readable(fixed.bad, on, shade), info: readable(fixed.info, on, shade),
     pane: paneOf(look, shade),
     // A grey line looks like something that does not matter, so a grey look gets blue charts.
@@ -134,12 +142,12 @@ export function wear(look: Look, photo: string | null, on: HTMLElement): void {
   const shade = shadeOf(look);
   const light = colours(look, "light"), dark = colours(look, "dark");
   const { c, h } = toLch(look.colour);
-  const wall = look.wall === "photo" ? (photo ? `url("${photo}")` : "none") : wallImage(look.wall, shade);
+  const wall = look.wall === "photo" ? (photo ? `url("${photo}")` : "none") : wallImage(look.wall, shade, glowOf(look, shade));
   const s = on.style;
   s.colorScheme = look.mode === "auto" ? "light dark" : look.mode;
   s.setProperty("--hue", h.toFixed(1));
   s.setProperty("--tone", c < GREY ? "0" : "1");
-  for (const key of ["accent", "accentText", "muted", "good", "warn", "bad", "info", "pane", "chart"] as const) s.setProperty(`--${key === "accentText" ? "accent-text" : key}`, `light-dark(${light[key]}, ${dark[key]})`);
+  for (const key of ["accent", "second", "accentText", "muted", "good", "warn", "bad", "info", "pane", "chart"] as const) s.setProperty(`--${key === "accentText" ? "accent-text" : key}`, `light-dark(${light[key]}, ${dark[key]})`);
   s.setProperty("--clear", `${look.clear}%`);
   s.setProperty("--wall", wall);
   on.dataset.wall = look.wall;

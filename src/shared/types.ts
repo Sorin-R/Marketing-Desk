@@ -17,6 +17,22 @@ export interface ProviderInfo {
   note?: string;
   /** The user has to fill in part of the address. */
   editUrl?: boolean;
+  /** The user can sign in on the provider's own page. plan: a subscription pays. key: the page gives an API key. */
+  signIn?: "plan" | "key";
+}
+
+/** A subscription that pays for the answers. */
+export interface AiAccount { id: number; who: string; signedIn: boolean }
+export interface AiSignInView {
+  stage: "waiting" | "done" | "failed";
+  error?: string;
+  /** What the user has to bring back by hand, because their browser runs on another device. */
+  paste: "address" | "code" | null;
+  account?: AiAccount;
+  /** The first sign-in with this account. */
+  first?: boolean;
+  /** Last four characters of the key. */
+  hint?: string;
 }
 
 export interface ModelInfo {
@@ -62,6 +78,8 @@ export interface Connection {
   baseUrl: string;
   /** Last four characters only. The full key never leaves the server. */
   keyHint: string | null;
+  /** A subscription pays for this model, not an API key. */
+  account: AiAccount | null;
   model: string;
   effort: Effort;
   monthlyLimit: number | null;
@@ -365,4 +383,15 @@ export interface ChatMessageView {
   tools: ({ name: string; label: string; error: boolean } & ShownCards)[];
   /** The same text and tools in the order in which they came. Only for answers. */
   steps?: { text: string; tools: ChatMessageView["tools"] }[];
+}
+
+/** The second entrance, for other devices in the same Wi-Fi. */
+export interface WifiView {
+  on: boolean;
+  /** What to type on the other device. */
+  addresses: string[];
+  /** Why no other device can open the app although it is on. */
+  problem: string | null;
+  /** When another device last reached the app. */
+  seen: number | null;
 }

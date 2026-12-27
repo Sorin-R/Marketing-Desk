@@ -7,6 +7,7 @@ import type { ToolManifest } from "../shared/tools.ts";
 import { listAccounts } from "./accounts.ts";
 import { type AgentTool, tool } from "./agent-tool.ts";
 import { describeBrain, getBrain } from "./brain.ts";
+import { competitorsForAi } from "./competitors.ts";
 import { type Ctx, getSettings, UserError } from "./context.ts";
 import { all, one, run, transaction } from "./db.ts";
 import { LlmError } from "./llm/errors.ts";
@@ -120,6 +121,13 @@ export const TOOLS: AgentTool[] = [
     schema: z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]).describe("How far back the totals go. The comparison always uses 90 days") }),
     label: () => "Looked at your results",
     run: async ({ days }, ctx) => ({ content: resultsForAi(ctx, days) }),
+  }),
+  tool({
+    name: "read_competitors",
+    description: "See what the competitors that the owner added did lately: their posts, how often they post, which posts did much better than usual for them, and what changed on their websites. Use it when the owner asks about competitors, or to find topics that nobody else talks about.",
+    schema: z.object({}),
+    label: () => "Looked at your competitors",
+    run: async (_, ctx) => ({ content: ctx.competitors ? competitorsForAi(ctx.competitors) : "Not available." }),
   }),
   tool({
     name: "create_post",
@@ -264,6 +272,7 @@ function systemPrompt(ctx: Ctx, recipe: ToolManifest["permissions"] | null): str
       "The button Edit beside a photo or video, on the pages Pictures and Videos and in a post, opens an editor where the owner changes a photo or cuts a video by hand. The owner chooses and connects it once in Settings, Photo and video editor. For now there is one, Qboboo, which needs a free key. You have no tool for it.",
       "The page Metrics shows the results as charts, for all channels or for the one chosen in the menu at its top, and its button Download saves them as an Excel or CSV file. Settings, Appearance changes the colours, the background, glass panels and light or dark. You cannot do either.",
       "The page Weekly plan makes three finished drafts from the results, one of them with a short video if a channel takes videos, once a week if the owner switches that on there. You cannot start it, but you can plan in the chat at any time.",
+      "The page Competitors shows what other businesses post and what they change on their websites, and once a week a summary if the owner switches it on there. Only the owner adds or removes a competitor. Never copy their words, name them in a post or put them down.",
       "If posts have been published before, look at read_results first and let it guide topics, times and formats. Say in one sentence what you took from it. Take only real differences seriously, keep trying something new now and then, and never make up a number.",
     ].join("\n"),
     WRITING_RULES,
@@ -300,6 +309,12 @@ export class Agent {
 
   list(): ChatView[] {
     return all<ChatView>(this.#ctx.db, "SELECT id, title, updated_at AS updatedAt FROM chats ORDER BY updated_at DESC LIMIT 200");
+  }
+
+  /** The chat that is being answered right now. */
+  working(): { id: number; title: string } | null {
+    const id = [...this.#running.keys()].at(-1);
+    return (id !== undefined && one<{ id: number; title: string }>(this.#ctx.db, "SELECT id, title FROM chats WHERE id = ?", id)) || null;
   }
 
   create(): ChatView {

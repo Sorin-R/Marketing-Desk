@@ -7,6 +7,7 @@ import { Agent } from "./agent.ts";
 import type { Auth, User } from "./auth.ts";
 import { type BusinessRow, createBusiness, DB_FILE, folderOf, nameOf, openBusiness, rows, shownName, strike, sweep } from "./businesses.ts";
 import { Checker } from "./check.ts";
+import { Competitors } from "./competitors.ts";
 import { audit, type Ctx, type Hub, UserError } from "./context.ts";
 import { one, transaction } from "./db.ts";
 import { Editor } from "./editor.ts";
@@ -53,6 +54,7 @@ export class Running {
   readonly checker: Checker;
   readonly phone: Phone;
   readonly signIns: SignIns;
+  readonly competitors: Competitors;
   /** The jobs in the background. Each one can say when it has nothing in its hands. */
   readonly workers: { idle(): Promise<unknown>; stop(): Promise<unknown> }[];
   /** Its part of the web interface. */
@@ -79,11 +81,13 @@ export class Running {
     this.checker = new Checker(ctx, this.llm);
     this.phone = new Phone(ctx, this.publisher, this.llm, this.checker, taken);
     this.signIns = new SignIns(ctx);
-    this.workers = [this.publisher, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.phone, this.checker];
+    this.competitors = new Competitors(ctx, this.llm);
+    ctx.competitors = this.competitors;
+    this.workers = [this.publisher, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.phone, this.checker, this.competitors];
   }
 
   start(): void {
-    for (const w of [this.publisher, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.phone]) w.start();
+    for (const w of [this.publisher, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.phone, this.competitors]) w.start();
   }
 
   stop = (): Promise<unknown> => Promise.all(this.workers.map((w) => w.stop()));

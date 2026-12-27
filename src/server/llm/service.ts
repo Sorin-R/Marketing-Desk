@@ -5,6 +5,8 @@ import { type Ctx, getSettings, saveSettings, UserError } from "../context.ts";
 import { all, one, run } from "../db.ts";
 import { isPublicAddress } from "../page.ts";
 import { anthropic } from "./anthropic.ts";
+import { chatgpt } from "./chatgpt.ts";
+import { accessKey, accounts } from "./chatgpt-account.ts";
 import { canUseBackup, LlmError, toLlmError } from "./errors.ts";
 import { gemini } from "./gemini.ts";
 import { openai, openaiResponses } from "./openai.ts";
@@ -12,14 +14,14 @@ import { PROVIDERS, provider } from "./providers.ts";
 import { jsonSchema } from "./schema.ts";
 import type { Adapter, LlmReply, LlmRequest, Target } from "./types.ts";
 
-const ADAPTERS: Record<string, Adapter> = { anthropic, openai, "openai-responses": openaiResponses, gemini };
+const ADAPTERS: Record<string, Adapter> = { anthropic, openai, "openai-responses": openaiResponses, gemini, chatgpt };
 export const adapterFor = (providerId: string): Adapter => ADAPTERS[provider(providerId).adapter]!;
 
 export type Role = "chat" | "writing" | "checking" | "learning";
 
 interface Row {
   id: number; provider: string; label: string; base_url: string; api_key: string | null; model: string; effort: Effort;
-  monthly_limit: number | null; price_in: number | null; price_out: number | null; backup_id: number | null;
+  monthly_limit: number | null; price_in: number | null; price_out: number | null; backup_id: number | null; account_id: number | null;
   capabilities: string; last_test: string | null;
 }
 
@@ -35,6 +37,8 @@ export interface ConnectionInput {
   priceIn?: number | null;
   priceOut?: number | null;
   backupId?: number | null;
+  /** The subscription that pays, for providers without a key. */
+  accountId?: number;
 }
 
 /** This computer, the home network, or a neighbour in Docker. Only there may a key travel without https. */
@@ -86,7 +90,7 @@ export class Llm {
     const usage = this.#usage(row.id);
     return {
       id: row.id, provider: row.provider, label: row.label, baseUrl: row.base_url,
-      keyHint: key ? (key.length > 12 ? key.slice(-4) : "set") : null,
+      keyHint: key ? (key.length > 12 ? key.slice(-4) : "set") : null, account: row.account_id === null ? null : accounts(this.#ctx.hub).find((a) => a.id === row.account_id) ?? null,
       model: row.model, effort: row.effort, monthlyLimit: row.monthly_limit, priceIn: row.price_in, priceOut: row.price_out,
       backupId: row.backup_id, capabilities: JSON.parse(row.capabilities) as Capabilities,
       lastTest: row.last_test ? (JSON.parse(row.last_test) as TestReport) : null,
@@ -99,8 +103,10 @@ export class Llm {
     return {
       provider: row.provider, baseUrl: row.base_url, apiKey: row.api_key ? this.#ctx.vault.decrypt(row.api_key) : null,
       model: row.model, effort: row.effort, capabilities: JSON.parse(row.capabilities) as Capabilities,
+      ...(row.account_id !== null && { account: this.#account(row.account_id) }),
     };
   }
+  #account = (id: number): Target["account"] => ({ key: (refused) => accessKey(this.#ctx.hub, id, refused), fetch: this.#ctx.hub.fetch });
 
   list(): Connection[] {
     return all<Row>(this.#ctx.hub.db, "SELECT * FROM llm_connections ORDER BY id").map((r) => this.#view(r));
@@ -134,47 +140,53 @@ export class Llm {
       if (input.backupId === id) throw new UserError("A model cannot be its own backup.");
       this.#row(input.backupId);
     }
-    return { p, baseUrl: cleanUrl(input.baseUrl || p.baseUrl) };
+    if (p.signIn === "plan") {
+      if (!accounts(this.#ctx.hub).some((a) => a.id === input.accountId && a.signedIn)) throw new UserError(`Sign in to your ${p.name} first.`);
+      // Its keys go to this one address and to no other.
+      return { p, baseUrl: p.baseUrl, account: input.accountId!, input: { ...input, apiKey: undefined, monthlyLimit: null, priceIn: null, priceOut: null } };
+    }
+    return { p, baseUrl: cleanUrl(input.baseUrl || p.baseUrl), account: null, input };
   }
 
-  create(input: ConnectionInput): Connection {
-    const { p, baseUrl } = this.#check(input, null);
+  create(typed: ConnectionInput): Connection {
+    const { p, baseUrl, account, input } = this.#check(typed, null);
     if (p.needsKey && !input.apiKey?.trim()) throw new UserError("Enter the API key.");
     const key = input.apiKey?.trim() ? this.#ctx.vault.encrypt(input.apiKey.trim()) : null;
     const { id } = run(
       this.#ctx.hub.db,
-      `INSERT INTO llm_connections (provider, label, base_url, api_key, model, effort, monthly_limit, price_in, price_out, backup_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO llm_connections (provider, label, base_url, api_key, model, effort, monthly_limit, price_in, price_out, backup_id, account_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       p.id, input.label?.trim() || p.name, baseUrl, key, input.model.trim(), input.effort,
-      input.monthlyLimit ?? null, input.priceIn ?? null, input.priceOut ?? null, input.backupId ?? null, this.#ctx.now(),
+      input.monthlyLimit ?? null, input.priceIn ?? null, input.priceOut ?? null, input.backupId ?? null, account, this.#ctx.now(),
     );
     const { roles } = getSettings(this.#ctx);
     if (roles.default === undefined) saveSettings(this.#ctx, { roles: { ...roles, default: id } });
     return this.get(id);
   }
 
-  update(id: number, input: ConnectionInput): Connection {
+  update(id: number, typed: ConnectionInput): Connection {
     const old = this.#row(id);
-    const { p, baseUrl } = this.#check(input, id);
+    const { p, baseUrl, account, input } = this.#check(typed, id);
     // A saved key must never be sent to a different address than the one it was entered for.
     const moved = p.id !== old.provider || new URL(baseUrl).origin !== new URL(old.base_url).origin;
-    if (moved && old.api_key && input.apiKey === undefined) throw new UserError("The web address changed, so please enter the API key again.");
-    const key = input.apiKey === undefined ? old.api_key : input.apiKey.trim() ? this.#ctx.vault.encrypt(input.apiKey.trim()) : null;
+    if (moved && old.api_key && account === null && input.apiKey === undefined) throw new UserError("The web address changed, so please enter the API key again.");
+    const key = account !== null ? null : input.apiKey === undefined ? old.api_key : input.apiKey.trim() ? this.#ctx.vault.encrypt(input.apiKey.trim()) : null;
     if (p.needsKey && !key) throw new UserError("Enter the API key.");
-    const changed = moved || baseUrl !== old.base_url || input.model.trim() !== old.model || input.effort !== old.effort || input.apiKey !== undefined;
+    const changed = moved || baseUrl !== old.base_url || input.model.trim() !== old.model || input.effort !== old.effort || input.apiKey !== undefined || account !== old.account_id;
     run(
       this.#ctx.hub.db,
       `UPDATE llm_connections SET provider = ?, label = ?, base_url = ?, api_key = ?, model = ?, effort = ?, monthly_limit = ?,
-       price_in = ?, price_out = ?, backup_id = ?, capabilities = ?, last_test = ? WHERE id = ?`,
+       price_in = ?, price_out = ?, backup_id = ?, account_id = ?, capabilities = ?, last_test = ? WHERE id = ?`,
       p.id, input.label?.trim() || p.name, baseUrl, key, input.model.trim(), input.effort, input.monthlyLimit ?? null,
-      input.priceIn ?? null, input.priceOut ?? null, input.backupId ?? null,
+      input.priceIn ?? null, input.priceOut ?? null, input.backupId ?? null, account,
       changed ? "{}" : old.capabilities, changed ? null : old.last_test, id,
     );
     return this.get(id);
   }
 
-  remove(id: number): void {
-    this.#row(id);
+  /** The subscription that no model uses any more, if there is one. */
+  remove(id: number): number | null {
+    const { account_id: account } = this.#row(id);
     run(this.#ctx.hub.db, "DELETE FROM llm_connections WHERE id = ?", id);
     const roles = Object.fromEntries(Object.entries(getSettings(this.#ctx).roles).filter(([, v]) => v !== id));
     if (roles.default === undefined) {
@@ -182,6 +194,7 @@ export class Llm {
       if (next) roles.default = next.id;
     }
     saveSettings(this.#ctx, { roles });
+    return account !== null && !one(this.#ctx.hub.db, "SELECT 1 FROM llm_connections WHERE account_id = ?", account) ? account : null;
   }
 
   saveTest(id: number, capabilities: Capabilities, report: TestReport): void {
@@ -189,9 +202,13 @@ export class Llm {
   }
 
   /** Models offered by a provider, before or after the connection is saved. */
-  async models(input: { provider: string; baseUrl?: string; apiKey?: string; connectionId?: number }) {
+  async models(input: { provider: string; baseUrl?: string; apiKey?: string; connectionId?: number; accountId?: number }) {
     const p = provider(input.provider);
     if (p.noModelList) return [];
+    if (p.signIn === "plan") {
+      if (input.accountId === undefined) throw new UserError(`Sign in to your ${p.name} first.`);
+      return adapterFor(p.id).models({ provider: p.id, baseUrl: p.baseUrl, apiKey: null, model: "", effort: "auto", capabilities: {}, account: this.#account(input.accountId) }, AbortSignal.timeout(20_000));
+    }
     const baseUrl = cleanUrl(input.baseUrl || p.baseUrl);
     let apiKey = input.apiKey?.trim() || null;
     if (!apiKey && input.connectionId !== undefined) {
@@ -211,6 +228,14 @@ export class Llm {
     return id;
   }
 
+  /** The model of this job if its provider can search the web. Otherwise any other one that can. null: none. */
+  searcher(role: Role): { id: number; provider: string; label: string; model: string; /** Dollars for one search. */ price: number; priceIn: number | null; priceOut: number | null; /** Paid with a subscription. */ plan: boolean } | null {
+    const { roles } = getSettings(this.#ctx);
+    const rows = all<Row>(this.#ctx.hub.db, "SELECT * FROM llm_connections ORDER BY id");
+    const row = [roles[role], roles.default, roles.chat, ...rows.map((r) => r.id)].flatMap((id) => rows.find((r) => r.id === id) ?? []).find((r) => provider(r.provider).search !== undefined);
+    return row ? { id: row.id, provider: row.provider, label: row.label, model: row.model, price: provider(row.provider).search!, priceIn: row.price_in, priceOut: row.price_out, plan: row.account_id !== null } : null;
+  }
+
   /** Whether the model of this job can look at pictures. The Test button finds out. */
   sees(role: Role): boolean {
     return this.get(this.connectionFor(role)).capabilities.vision === true;
@@ -218,7 +243,7 @@ export class Llm {
 
   record(id: number, purpose: string, reply: LlmReply): number | null {
     const row = this.#row(id);
-    const cost = row.price_in != null && row.price_out != null ? (reply.tokensIn * row.price_in + reply.tokensOut * row.price_out) / 1e6 : null;
+    const cost = row.price_in != null && row.price_out != null ? (reply.tokensIn * row.price_in + reply.tokensOut * row.price_out) / 1e6 + (reply.searches ?? 0) * (provider(row.provider).search ?? 0) : null;
     run(
       this.#ctx.hub.db, "INSERT INTO llm_usage (connection_id, model, purpose, tokens_in, tokens_out, cost, at, business) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       id, reply.model, purpose, reply.tokensIn, reply.tokensOut, cost, this.#ctx.now(), this.#ctx.business,
@@ -272,23 +297,26 @@ export class Llm {
 
   /** One model call. When the chosen model is not available, its backup is tried once. */
   async chat(role: Role, req: LlmRequest, onBackup?: (label: string, reason: string) => void): Promise<LlmReply> {
-    const id = this.connectionFor(role);
+    const id = req.search ? this.searcher(role)?.id : this.connectionFor(role);
+    if (id === undefined) throw new UserError("None of your AI models can search the web.", 409);
     try {
       return await this.#once(id, role, req);
     } catch (e) {
       const backup = this.#row(id).backup_id;
-      if (!(e instanceof LlmError) || !canUseBackup(e) || backup == null) throw e;
+      if (!(e instanceof LlmError) || !canUseBackup(e) || backup == null || (req.search && provider(this.#row(backup).provider).search === undefined)) throw e;
       onBackup?.(this.#row(backup).label, e.message);
       return await this.#once(backup, role, req);
     }
   }
 
   /** Ask for data in a fixed shape. The answer is checked, and one correction is allowed. */
-  async json<T>(role: Role, schema: z.ZodType<T>, req: Omit<LlmRequest, "json" | "tools" | "onText">): Promise<T> {
+  async json<T>(role: Role, schema: z.ZodType<T>, req: Omit<LlmRequest, "json" | "tools" | "onText">, onReply?: (reply: LlmReply) => void): Promise<T> {
     const system = `${req.system}\n\nReply with one JSON object and nothing else. It must match this JSON Schema:\n${JSON.stringify(jsonSchema(schema))}`;
     const turns = [...req.turns];
     for (let attempt = 0; ; attempt++) {
-      const reply = await this.chat(role, { ...req, system, turns, json: schema });
+      // What it has found is in its first answer already. A second search would cost the same again.
+      const reply = await this.chat(role, { ...req, system, turns, json: schema, ...(req.search && attempt > 0 && { search: { ...req.search, most: 0 } }) });
+      onReply?.(reply);
       if (reply.stop === "refusal") throw new LlmError("output", reply.text, "The model declined this request. Try different wording.");
       const parsed = readJson(reply.text, schema);
       if (parsed.ok) return parsed.value;

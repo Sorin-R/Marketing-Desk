@@ -1,7 +1,7 @@
 import { type ChangeEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { errorText } from "./api.ts";
 import { Icon } from "./icons.tsx";
-import { CLEAREST, COLOURS, type Look, PHOTO_TYPES, preparePhoto, saveLook, savedLook, savedPhoto, START, TINTS, wear } from "./look.ts";
+import { CLEAREST, COLOURS, glowOf, type Look, PHOTO_TYPES, preparePhoto, saveLook, savedLook, savedPhoto, START, TINTS, wear } from "./look.ts";
 import { Button, Dialog, Segments, useAction, useToast } from "./ui.tsx";
 import { WALLS, wallImage } from "./walls.ts";
 
@@ -33,6 +33,7 @@ export function Appearance({ onDone, cancel }: { onDone?: () => void; cancel?: (
     setProblem(null);
     try { setPhoto(await preparePhoto(file)); hang("photo"); } catch (x) { setProblem(errorText(x)); }
   };
+  const shade = look.mode === "light" ? "light" : "dark";
   const save = () => void run(async () => {
     try { await saveLook(look, photo); } catch { throw new Error("The browser does not let the app save this. A private window may be the reason."); }
     setSaved(look);
@@ -48,7 +49,7 @@ export function Appearance({ onDone, cancel }: { onDone?: () => void; cancel?: (
       <fieldset>
         <legend>Background</legend>
         <div className="walls">
-          {WALLS.map((w) => <Wall key={w.id} name={w.name} image={wallImage(w.id, look.mode === "light" ? "light" : "dark")} on={look.wall === w.id} pick={() => hang(w.id)} />)}
+          {WALLS.map((w) => <Wall key={w.id} name={w.name} image={wallImage(w.id, shade, glowOf(look, shade))} on={look.wall === w.id} pick={() => hang(w.id)} />)}
           {address && <Wall name="My photo" image={`url("${address}")`} on={look.wall === "photo"} pick={() => hang("photo")} />}
         </div>
         <div className="row photo-row">

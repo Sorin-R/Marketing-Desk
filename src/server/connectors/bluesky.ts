@@ -1,6 +1,6 @@
 import { base, safeHost } from "./http.ts";
 import { Beside, chosen, words } from "./beside.ts";
-import { type Changed, type Connector, type ConnectorCtx, type MediaFile, PublishError } from "./types.ts";
+import { type Changed, type Connector, type ConnectorCtx, type MediaFile, PublishError, type Reading } from "./types.ts";
 
 interface Session {
   did: string;
@@ -221,6 +221,27 @@ export const bluesky: Connector = {
       if (!p) return { numbers: {}, gone: true };
       return { numbers: { likes: p.likeCount, comments: p.replyCount, shares: p.repostCount === undefined ? undefined : p.repostCount + (p.quoteCount ?? 0), saves: p.bookmarkCount, reposts: p.repostCount, quotes: p.quoteCount } };
     });
+  },
+  async look(ctx, name) {
+    interface Seen { uri: string; record?: { text?: string; createdAt?: string }; indexedAt?: string; embed?: { $type?: string; media?: { $type?: string } }; likeCount?: number; replyCount?: number; repostCount?: number; quoteCount?: number }
+    const reply = await ctx.http(`https://${PUBLIC}/xrpc/app.bsky.actor.getProfile?${new URLSearchParams({ actor: name })}`, { accept: [400, 404] });
+    if (reply.status !== 200) throw new PublishError("fatal", "Bluesky knows no account with this name.");
+    const p = reply.json<{ handle: string; followersCount?: number; postsCount?: number; labels?: { val?: string }[] }>();
+    // Bluesky asks programs to respect this wish. It is a switch in the settings of every account.
+    if (p.labels?.some((l) => l.val === "!no-unauthenticated")) throw new PublishError("fatal", "This account wants its posts to be seen only by people who are signed in to Bluesky.");
+    const { feed } = (await ctx.http(`https://${PUBLIC}/xrpc/app.bsky.feed.getAuthorFeed?${new URLSearchParams({ actor: name, limit: "50", filter: "posts_no_replies" })}`)).json<{ feed: { post: Seen; reason?: unknown }[] }>();
+    return {
+      followers: p.followersCount, total: p.postsCount,
+      // With a reason, it is a post of somebody else that they passed on, or an old one that they pinned to the top.
+      posts: feed.filter((f) => !f.reason).slice(0, 30).map(({ post: s }) => {
+        const kind = `${s.embed?.$type} ${s.embed?.media?.$type}`;
+        return {
+          id: s.uri, at: Date.parse(s.record?.createdAt ?? s.indexedAt ?? ""), text: s.record?.text ?? "", url: `https://bsky.app/profile/${p.handle}/post/${s.uri.split("/").pop()}`,
+          form: /video/.test(kind) ? "video" as const : /images/.test(kind) ? "picture" as const : "text" as const,
+          numbers: { likes: s.likeCount, comments: s.replyCount, shares: s.repostCount === undefined ? undefined : s.repostCount + (s.quoteCount ?? 0) } as Reading["numbers"],
+        };
+      }),
+    };
   },
   measures: { post: ["likes", "comments", "shares", "saves", "reposts", "quotes"], words: { comments: "Replies", saves: "Bookmarks" }, silent: "Bluesky does not count views." },
 

@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { answerSchema, jsonSchema } from "./schema.ts";
 import type { Effort, ModelInfo } from "../../shared/types.ts";
-import { toLlmError } from "./errors.ts";
+import { LlmError, toLlmError } from "./errors.ts";
 import { type Adapter, effortWord, type LlmReply, type LlmRequest, rawOwner, roomFor, type Target, type Turn } from "./types.ts";
 
 type Beta = Anthropic.Beta.BetaMessageParam;
@@ -66,6 +66,12 @@ function usable(content: Anthropic.Beta.BetaContentBlock[]): Anthropic.Beta.Beta
   return at < 0 ? content : content.filter((b, i) => i >= at || b.type === "text");
 }
 
+/** The search can take many rounds. After this many the app does not ask it to go on. */
+const ROUNDS = 5;
+/** What the model wrote after it had seen the last results. Before that it only says what it will look for. */
+const afterSearch = (content: Anthropic.Beta.BetaContentBlock[]) => content.slice(content.findLastIndex((b) => b.type === "web_search_tool_result") + 1);
+const seen = (content: Anthropic.Beta.BetaContentBlock[]) => [...new Set(content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? b.content.map((r) => r.url) : [])))];
+
 const STOPS: Record<string, LlmReply["stop"]> = {
   end_turn: "end", stop_sequence: "end", tool_use: "tool", max_tokens: "length", refusal: "refusal",
 };
@@ -97,27 +103,36 @@ export const anthropic: Adapter = {
     const official = t.baseUrl === OFFICIAL;
     const fallback = official && HAS_FALLBACK.test(t.model);
     const effort = effortWord(t, anthropic);
-    try {
+    const search = req.search?.most ? req.search : undefined;
+    // Anthropic does not know every country. Without it the search still works.
+    const ask = async (country: string | undefined, before: Anthropic.Beta.BetaMessage[]) => {
       const stream = client(t).beta.messages.stream(
         {
           model: t.model,
           max_tokens: roomFor(t.provider, req),
           system: req.system,
-          messages: toMessages(req.turns, owner),
+          messages: [...toMessages(req.turns, owner), ...before.map((m) => ({ role: "assistant" as const, content: m.content as Anthropic.Beta.BetaContentBlockParam[] }))],
           cache_control: { type: "ephemeral" },
           ...(official && THINKS_WHEN_ASKED.test(t.model) && { thinking: { type: "adaptive" as const } }),
-          ...(req.tools?.length && {
-            tools: req.tools.map((tool) => ({
-              name: tool.name,
-              description: tool.description,
-              input_schema: jsonSchema(tool.schema, "input") as Anthropic.Beta.BetaTool.InputSchema,
-              ...(official && { eager_input_streaming: true }),
-            })),
+          ...((req.tools?.length || search) && {
+            tools: [
+              ...(req.tools ?? []).map((tool) => ({
+                name: tool.name,
+                description: tool.description,
+                input_schema: jsonSchema(tool.schema, "input") as Anthropic.Beta.BetaTool.InputSchema,
+                ...(official && { eager_input_streaming: true }),
+              })),
+              ...(search ? [{
+                type: "web_search_20250305" as const, name: "web_search" as const, max_uses: search.most,
+                ...((country || search.timezone) && { user_location: { type: "approximate" as const, ...(country && { country }), ...(search.timezone && { timezone: search.timezone }) } }),
+              }] : []),
+            ],
           }),
-          ...((effort || req.json) && {
+          // An answer after a search quotes its sources, and that does not go together with a fixed format.
+          ...((effort || (req.json && !search)) && {
             output_config: {
               ...(effort && { effort: effort as "high" }),
-              ...(req.json && { format: { type: "json_schema" as const, schema: answerSchema(req.json) } }),
+              ...(req.json && !search && { format: { type: "json_schema" as const, schema: answerSchema(req.json) } }),
             },
           }),
           ...(fallback && { fallbacks: "default" as const, betas: ["server-side-fallback-2026-07-01"] }),
@@ -125,18 +140,34 @@ export const anthropic: Adapter = {
         { signal: req.signal },
       );
       if (req.onText) stream.on("text", (delta) => req.onText?.(delta));
-      const message = await stream.finalMessage();
-      const content = usable(message.content);
+      return stream.finalMessage();
+    };
+    try {
+      const all: Anthropic.Beta.BetaMessage[] = [];
+      let country = search?.country;
+      do {
+        try {
+          all.push(await ask(country, all));
+        } catch (e) {
+          if (!country || all.length || toLlmError(e, t.apiKey, req.signal).kind !== "request") throw e;
+          country = undefined;
+          all.push(await ask(country, all));
+        }
+      } while (all.at(-1)!.stop_reason === "pause_turn" && all.length < ROUNDS);
+      const message = all.at(-1)!;
+      if (message.stop_reason === "pause_turn") throw new LlmError("timeout", "The search was paused too often.");
+      const content = usable(all.flatMap((m) => m.content));
       const stop = STOPS[message.stop_reason ?? ""] ?? "other";
-      const u = message.usage;
+      const sum = (of: (u: Anthropic.Beta.BetaUsage) => number | null | undefined) => all.reduce((n, m) => n + (of(m.usage) ?? 0), 0);
       return {
-        text: content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
+        text: (search ? afterSearch(content) : content).flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
         toolCalls: stop === "tool" ? content.flatMap((b) => (b.type === "tool_use" ? [{ id: b.id, name: b.name, input: b.input }] : [])) : [],
         stop,
-        tokensIn: u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
-        tokensOut: u.output_tokens,
+        tokensIn: sum((u) => u.input_tokens) + sum((u) => u.cache_creation_input_tokens) + sum((u) => u.cache_read_input_tokens),
+        tokensOut: sum((u) => u.output_tokens),
         model: message.model,
         raw: { from: owner, value: content },
+        ...(search && { searches: sum((u) => u.server_tool_use?.web_search_requests), sources: seen(content) }),
       };
     } catch (e) {
       throw toLlmError(e, t.apiKey, req.signal);

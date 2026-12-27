@@ -109,7 +109,8 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
   const [filling, runFill] = useAction();
   const [drawing, setDrawing] = useState<MediaItem | "new" | null>(null);
   const { data: studio } = useStudio();
-  const [brief, setBrief] = useState("");
+  // The page Competitors brings the idea for a new post along.
+  const [brief, setBrief] = useState(() => (post === null ? ((history.state as { brief?: string } | null)?.brief ?? "") : ""));
   const [tab, setTab] = useState<string>("main");
   /** The channel for which a cover is made, and the video or picture that gets another shape. */
   const [covering, setCovering] = useState<string | null>(null);

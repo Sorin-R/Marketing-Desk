@@ -9,7 +9,7 @@ const name = `marketing-desk-${APP_VERSION}-server`;
 const out = path.join(root, "release", name);
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of ["package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "LICENSE", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "PLAN.md", "NETWORKS.md", "docs", "Dockerfile", ".dockerignore", ".env.example", "docker-compose.yml", "deploy", "src"]) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+for (const f of ["package.json", "package-lock.json", "tsconfig.json", "vite.config.ts", "LICENSE", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "PLAN.md", "NETWORKS.md", "docs", "Dockerfile", ".dockerignore", ".env.example", "docker-compose.yml", "deploy", "src"]) fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true, filter: (from) => !/docs[\\/]video$/.test(from) });
 // A Windows line end would stop these on Linux.
 for (const f of ["deploy/install.sh", "deploy/Caddyfile", "Dockerfile", "docker-compose.yml", ".env.example"]) {
   const file = path.join(out, f);

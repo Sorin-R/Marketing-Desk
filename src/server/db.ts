@@ -312,6 +312,31 @@ export const MIGRATIONS: string[] = [
   -- Who can see a video is a setting of each post now, and is shown with it.
   UPDATE accounts SET meta = json_remove(meta, '$.limits.approve') WHERE network IN ('youtube', 'tiktok');
   `,
+  `
+  -- Other businesses, whose public posts and pages the owner wants to see. Everything here comes from outside, and the app can read it again.
+  CREATE TABLE competitors (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, site TEXT NOT NULL DEFAULT '', about TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+  ) STRICT;
+  -- A channel, a page of their website, or a link to look there. "seen" is the text of a page when the app last looked.
+  CREATE TABLE competitor_places (
+    id INTEGER PRIMARY KEY, competitor_id INTEGER NOT NULL REFERENCES competitors(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, handle TEXT NOT NULL, url TEXT NOT NULL, followers INTEGER, total INTEGER, seen TEXT,
+    read_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0, note TEXT, UNIQUE (competitor_id, kind, handle)
+  ) STRICT;
+  CREATE TABLE competitor_posts (
+    id INTEGER PRIMARY KEY, place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE,
+    remote_id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL, url TEXT, form TEXT NOT NULL, numbers TEXT NOT NULL DEFAULT '{}', read_at INTEGER NOT NULL,
+    UNIQUE (place_id, remote_id)
+  ) STRICT;
+  CREATE INDEX competitor_posts_at ON competitor_posts (at);
+  CREATE TABLE competitor_days (
+    place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE, day TEXT NOT NULL, followers INTEGER NOT NULL, PRIMARY KEY (place_id, day)
+  ) STRICT;
+  CREATE TABLE competitor_changes (
+    id INTEGER PRIMARY KEY, place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE, at INTEGER NOT NULL, gone TEXT NOT NULL, added TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE competitor_summaries (id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, content TEXT NOT NULL, cost REAL) STRICT;
+  `,
 ];
 /** The last step of the time when the app knew only one business. */
 export const ONE_BUSINESS = 15;
@@ -346,6 +371,11 @@ export const SHARED: string[] = [
   -- After everything went back to the computer: the links in letters that were sent from here must go on working.
   CREATE TABLE stop_links (token TEXT PRIMARY KEY, address TEXT NOT NULL, business TEXT NOT NULL) STRICT;
   CREATE TABLE optouts (business TEXT NOT NULL, address TEXT NOT NULL, at INTEGER NOT NULL, source TEXT NOT NULL, PRIMARY KEY (business, address)) STRICT;
+  `,
+  `
+  -- Subscriptions that the owner has signed in to. Several models can use the same one. "client" is the name under which OpenAI knows this sign-in.
+  CREATE TABLE ai_accounts (id INTEGER PRIMARY KEY, who TEXT NOT NULL, subject TEXT NOT NULL, client TEXT NOT NULL UNIQUE, keys TEXT, created_at INTEGER NOT NULL) STRICT;
+  ALTER TABLE llm_connections ADD COLUMN account_id INTEGER REFERENCES ai_accounts(id) DEFERRABLE INITIALLY DEFERRED;
   `,
 ];
 

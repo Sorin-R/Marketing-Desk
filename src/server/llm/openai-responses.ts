@@ -1,14 +1,16 @@
 import OpenAI from "openai";
 import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 import { LlmError } from "./errors.ts";
+import { provider } from "./providers.ts";
 import { answerSchema, jsonSchema } from "./schema.ts";
-import { type LlmReply, type LlmRequest, rawOwner, roomFor, type Target, type Turn } from "./types.ts";
+import { type LlmReply, type LlmRequest, rawOwner, roomFor, type Target, type Turn, type WebSearch } from "./types.ts";
 
+const GROUP = "app";
 type Item = OpenAI.Responses.ResponseInputItem;
 type Output = OpenAI.Responses.ResponseOutputItem;
 
 /** The app keeps the whole conversation itself, so every request carries all of it and OpenAI stores nothing. */
-function toInput(system: string, turns: Turn[], owner: string): Item[] {
+function toInput(system: string, turns: Turn[], owner: string, group?: string): Item[] {
   const out: Item[] = [{ role: "developer", content: system }];
   for (const turn of turns) {
     if (turn.role === "user") {
@@ -28,7 +30,7 @@ function toInput(system: string, turns: Turn[], owner: string): Item[] {
       out.push(...toResponseInputItems(turn.raw.value as Output[]));
     } else {
       if (turn.text) out.push({ role: "assistant", content: turn.text });
-      for (const c of turn.toolCalls) out.push({ type: "function_call", call_id: c.id, name: c.name, arguments: JSON.stringify(c.input) });
+      for (const c of turn.toolCalls) out.push({ type: "function_call", call_id: c.id, name: c.name, arguments: JSON.stringify(c.input), ...(group && { namespace: group }) });
     }
   }
   return out;
@@ -39,25 +41,46 @@ function problem(code: string | null | undefined, message: string): LlmError {
   return new LlmError(/rate_limit/.test(text) ? "rate" : /quota|billing/.test(text) ? "credit" : /^(server_error|error)/.test(text) ? "server" : "request", text);
 }
 
+/** OpenRouter has a search of its own for every model. The engine is named, because the one of Google has rules that this app cannot keep. */
+const searchTool = (provider: string, s: WebSearch): OpenAI.Responses.Tool => provider === "openrouter"
+  ? ({ type: "openrouter:web_search", parameters: { engine: "exa", max_results: 8, max_uses: s.most } } as unknown as OpenAI.Responses.Tool)
+  : { type: "web_search", search_context_size: "low", user_location: { type: "approximate", ...(s.country && { country: s.country }), ...(s.timezone && { timezone: s.timezone }) } };
+
+/** The pages that a search has shown to the model, and how often it searched. */
+function searched(output: Output[], usage: unknown): Pick<LlmReply, "searches" | "sources"> {
+  const own = output.flatMap((o) => (o.type === "web_search_call" && o.action?.type === "search" ? [o.action] : []));
+  const cited = output.flatMap((o) => (o.type === "message" ? o.content : [])).flatMap((c) => (c.type === "output_text" ? c.annotations ?? [] : [])).flatMap((a) => (a.type === "url_citation" ? [a.url] : []));
+  const counted = (usage as { server_tool_use_details?: { web_search_requests?: number } } | null | undefined)?.server_tool_use_details?.web_search_requests;
+  return { searches: counted ?? own.length, sources: [...new Set([...own.flatMap((a) => (a.sources ?? []).flatMap((s) => ("url" in s && typeof s.url === "string" ? [s.url] : []))), ...cited])] };
+}
+
 /**
  * OpenAI's newer way to ask a model. Its newest models refuse tools in the older "chat completions".
  * Errors leave this function as they are. The adapter translates them.
  */
 export async function askByResponses(client: OpenAI, t: Target, req: LlmRequest, effort: string | undefined): Promise<LlmReply> {
   const owner = rawOwner(t);
+  const search = req.search?.most ? req.search : undefined;
+  const { nativeJson, signIn } = provider(t.provider);
+  // With a ChatGPT plan, tools have to come in a group, and the app may not set limits of its own.
+  const plan = signIn === "plan";
+  // Not "strict", because that forbids optional inputs. The app checks every input itself.
+  const own = (req.tools ?? []).map((tool) => ({ type: "function" as const, name: tool.name, description: tool.description, parameters: jsonSchema(tool.schema, "input"), strict: false }));
+  const tools = [
+    ...(plan && own.length ? [{ type: "namespace" as const, name: GROUP, description: "What this app can do.", tools: own }] : own),
+    ...(search ? [searchTool(t.provider, search)] : []),
+  ];
   const stream = await client.responses.create(
     {
       model: t.model,
-      input: toInput(req.system, req.turns, owner),
+      input: toInput(req.system, req.turns, owner, plan ? GROUP : undefined),
       stream: true,
       store: false,
-      max_output_tokens: roomFor(t.provider, req),
+      ...(!plan && { max_output_tokens: roomFor(t.provider, req) }),
       ...(effort && { reasoning: { effort: effort as "high" } }),
-      ...(req.tools?.length && {
-        // Not "strict", because that forbids optional inputs. The app checks every input itself.
-        tools: req.tools.map((tool) => ({ type: "function" as const, name: tool.name, description: tool.description, parameters: jsonSchema(tool.schema, "input"), strict: false })),
-      }),
-      ...(req.json && { text: { format: { type: "json_schema" as const, name: "answer", strict: true, schema: answerSchema(req.json) } } }),
+      ...(tools.length && { tools }),
+      ...(search && t.provider !== "openrouter" && { ...(!plan && { max_tool_calls: search.most }), include: ["web_search_call.action.sources" as const] }),
+      ...(req.json && nativeJson && { text: { format: { type: "json_schema" as const, name: "answer", strict: true, schema: answerSchema(req.json) } } }),
     },
     { signal: req.signal },
   );
@@ -100,5 +123,6 @@ export async function askByResponses(client: OpenAI, t: Target, req: LlmRequest,
     tokensOut: final.usage?.output_tokens ?? 0,
     model: final.model || t.model,
     raw: { from: owner, value: final.output },
+    ...(search && searched(final.output, final.usage)),
   };
 }

@@ -56,7 +56,7 @@ export async function testConnection(ctx: Ctx, llm: Llm, id: number, onCheck: (c
     llm.saveTest(id, caps, report);
     return report;
   };
-  const keyFine = target.apiKey ? "The key is accepted." : "No key is needed.";
+  const keyFine = target.account ? "You are signed in." : target.apiKey ? "The key is accepted." : "No key is needed.";
   const why = (e: unknown) => (e instanceof LlmError ? e.message : "Unexpected problem.");
 
   // 1 to 3. One real question answers three things: is the key accepted, does the model exist, does it reply.
@@ -74,7 +74,7 @@ export async function testConnection(ctx: Ctx, llm: Llm, id: number, onCheck: (c
     }
     const { priceIn, priceOut } = llm.get(id);
     const cost = priceIn != null && priceOut != null ? (reply.tokensIn * priceIn + reply.tokensOut * priceOut) / 1e6 : null;
-    add("answer", "pass", `It answered in ${seconds} seconds. ${cost === null ? (LOCAL.has(target.provider) ? "It runs without a fee per use." : "Add its price to see what it costs.") : `Cost: about $${cost.toFixed(5)}.`}`);
+    add("answer", "pass", `It answered in ${seconds} seconds. ${cost === null ? (target.account ? "It counts towards your ChatGPT plan." : LOCAL.has(target.provider) ? "It runs without a fee per use." : "Add its price to see what it costs.") : `Cost: about $${cost.toFixed(5)}.`}`);
   } catch (e) {
     const kind = e instanceof LlmError ? e.kind : "server";
     const local = LOCAL.has(target.provider);
@@ -82,7 +82,7 @@ export async function testConnection(ctx: Ctx, llm: Llm, id: number, onCheck: (c
     else if (kind === "model" || kind === "access") {
       add("key", "pass", keyFine);
       add("model", "fail", target.provider === "ollama" ? `Ollama does not have this model yet. Run: ollama pull ${target.model}` : why(e));
-    } else if (kind === "credit" || kind === "rate") {
+    } else if (kind === "credit" || kind === "rate" || kind === "limit") {
       add("key", "pass", keyFine);
       add("answer", "fail", why(e));
     } else if (kind === "network" && local) {

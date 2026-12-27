@@ -1,7 +1,7 @@
 /** The backgrounds that come with the app. They are drawn here, so nothing is loaded from the internet. */
-export type WallId = "neural" | "aurora" | "sunset" | "lagoon" | "plain";
+export type WallId = "orbit" | "neural" | "aurora" | "sunset" | "lagoon" | "plain";
 /** `range` is its darkest and its lightest larger area. Text on glass must stay readable on both. */
-interface Side { range: readonly [string, string]; draw: () => string }
+interface Side { range: readonly [string, string]; draw: (glow: string) => string }
 
 const W = 1600, H = 1000;
 const blur = (id: string, by: number) => `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${by}"/></filter>`;
@@ -12,6 +12,13 @@ const full = (fill: string) => `<rect width="${W}" height="${H}" fill="${fill}"/
 function dice(seed: number) {
   return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 }
+
+/** Light in the chosen colour over a grid of points, and the paths of something that goes round. */
+const orbit = (paper: string, glow: string, dot: string, line: string) => {
+  const light = (id: string, x: number, y: number, r: number, strong: number) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${r}"><stop offset="0" stop-color="${glow}" stop-opacity="${strong}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>`;
+  const rings = [170, 290, 430, 590, 780].map((r, i) => `<circle cx="1290" cy="90" r="${r}" stroke-opacity="${(0.9 - i * 0.15).toFixed(2)}"${i % 2 ? ' stroke-dasharray="2 9"' : ""}/>`).join("");
+  return `<defs>${light("a", 1290, 90, 860, 1)}${light("c", 60, 980, 760, 0.8)}<pattern id="p" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="1" fill="${dot}"/></pattern></defs>${full(paper)}${full("url(#a)")}${full("url(#c)")}${full("url(#p)")}<g fill="none" stroke="${line}" stroke-width="1.2">${rings}</g><g fill="${line}"><circle cx="1120" cy="90" r="5"/><circle cx="1085" cy="294" r="6"/><circle cx="700" cy="100" r="5"/></g>`;
+};
 
 function neural(paper: string, line: string, dot: string, light: string): string {
   const next = dice(7);
@@ -36,7 +43,13 @@ const lagoon = (c: [string, string, string, string, string, string]) => full(c[0
   return `<path d="M0 ${y}C200 ${y - 70 * d} 380 ${y + 80 * d} 640 ${y}S1080 ${y - 90 * d} 1290 ${y + 10}S1500 ${y + 60 * d} 1600 ${y - 20}V1000H0z" fill="${fill}"/>`;
 }).join("");
 
-export const WALLS: { id: WallId; name: string; light: Side; dark: Side }[] = [
+/** tinted: its light has the colour that the owner chose, so `range` only knows the paper. */
+export const WALLS: { id: WallId; name: string; tinted?: true; light: Side; dark: Side }[] = [
+  {
+    id: "orbit", name: "Orbit", tinted: true,
+    light: { range: ["#eef2f5", "#f4f7f9"], draw: (glow) => orbit("#f1f5f7", glow, "#c3ced6", "#aab9c4") },
+    dark: { range: ["#06090c", "#0b1014"], draw: (glow) => orbit("#080c0f", glow, "#25323a", "#35505a") },
+  },
   {
     id: "neural", name: "Neural",
     light: { range: ["#c3cfe0", "#f2f5f9"], draw: () => neural("#eef2f7", "#bccadd", "#8ba1c0", "#d58b52") },
@@ -61,8 +74,8 @@ export const WALLS: { id: WallId; name: string; light: Side; dark: Side }[] = [
 ];
 
 /** As a value for CSS. */
-export function wallImage(id: WallId, shade: "light" | "dark"): string {
-  const drawn = WALLS.find((w) => w.id === id)![shade].draw();
+export function wallImage(id: WallId, shade: "light" | "dark", glow: string): string {
+  const drawn = WALLS.find((w) => w.id === id)![shade].draw(glow);
   if (!drawn) return "none";
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${drawn.replaceAll("\n", "")}</svg>`)}")`;
 }

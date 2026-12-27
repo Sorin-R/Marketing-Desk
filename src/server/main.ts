@@ -11,6 +11,7 @@ import { loadEnv } from "./env.ts";
 import { createApp } from "./http.ts";
 import { Moves } from "./move.ts";
 import { readPlace } from "./place.ts";
+import { Wifi } from "./wifi.ts";
 
 const env = loadEnv();
 // Virus scanners and company networks sign secure connections again with their own certificate, which they install in the system.
@@ -22,8 +23,9 @@ const hub = openHub(env);
 const auth = new Auth(hub);
 const desk = new Desk(hub);
 const moves = new Moves(hub, auth, desk);
+const wifi = new Wifi(hub);
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../dist");
-const app = createApp({ hub, auth, desk, moves, webDir });
+const app = createApp({ hub, auth, desk, moves, wifi, webDir });
 
 // A large video over a slow line needs more than the usual five minutes.
 const server = serve({ fetch: app.fetch, port: env.port, hostname: env.host, serverOptions: { requestTimeout: 45 * 60_000 } }, (info) => {
@@ -35,6 +37,7 @@ const server = serve({ fetch: app.fetch, port: env.port, hostname: env.host, ser
   else if (env.mode === "computer") console.log("  Keep this window open. Closing it stops the app and its scheduled posts.\n");
   desk.start();
   moves.start();
+  void wifi.start(app.fetch, info.port).then(() => { for (const a of wifi.look().addresses) console.log(`  In your Wi-Fi:  ${a}\n`); });
   if (process.env.OPEN_BROWSER === "1") openBrowser(url);
 });
 
@@ -60,6 +63,7 @@ async function stop(): Promise<void> {
   if (stopping) return;
   stopping = true;
   server.close();
+  void wifi.stop();
   // Let a post or letter that is being sent finish, so its result is known.
   await Promise.race([Promise.all([desk.stop(), moves.stop()]), new Promise((r) => setTimeout(r, 8_000))]);
   desk.close();

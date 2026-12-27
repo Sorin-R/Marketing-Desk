@@ -1,9 +1,11 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { byAge } from "../../shared/chats.ts";
 import { type ChatEvent, type ChatMessageView, type ChatView, type Effort, EFFORTS, type Picture, type Post, type ShownCards } from "../../shared/types.ts";
+import { Core, IDEAS } from "../agent.tsx";
+import { UsingPlan } from "../ai-signin.tsx";
 import { api, errorText } from "../api.ts";
 import { useApp } from "../app.tsx";
-import { Icon, type IconName } from "../icons.tsx";
+import { Icon } from "../icons.tsx";
 import { Markdown } from "../Markdown.tsx";
 import { PictureSet } from "../pictures.tsx";
 import { PostCard } from "../posts.tsx";
@@ -17,15 +19,6 @@ interface ToolView extends ShownCards { id?: string; name: string; label: string
 type Part = { kind: "text"; text: string } | { kind: "tools"; tools: ToolView[] };
 interface Message { role: "user" | "assistant"; text: string; parts: Part[]; notices?: string[]; error?: string }
 
-const IDEAS: [IconName, string, string][] = [
-  ["plan", "Plan next week", "Plan three posts for next week about our best product"],
-  ["pictures", "Post with a picture", "Write a post about our best product and make a picture for it"],
-  ["videos", "Make a short video", "Make a short video about our best product"],
-  ["metrics", "Look at my results", "Look at my results. What worked, what did not, and what should I post next?"],
-  ["channels", "Find local networks", "Which local networks should we use in Germany?"],
-  ["posts", "Thank our customers", "Write a friendly post that thanks our customers for this year"],
-  ["tools", "Build a tool", "Add a tool to send promotions by email"],
-];
 const EFFORT: Record<Effort, [string, string]> = { auto: ["Automatic", "The model decides"], low: ["Low", "Fast and cheap"], medium: ["Medium", "For most things"], high: ["High", "Thinks longer"], maximum: ["Maximum", "Slowest, costs most"] };
 const PLACE = "chat-effort";
 
@@ -55,7 +48,7 @@ function grow(m: Message, e: ChatEvent): Message {
 }
 
 export function Chat({ id }: { id: number | null }) {
-  const { connections, settings, reload } = useApp();
+  const { connections, settings, reload, lookAgain } = useApp();
   const [chats, setChats] = useState<ChatView[] | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
@@ -156,6 +149,9 @@ export function Chat({ id }: { id: number | null }) {
   };
   const stop = () => { if (id !== null) void api.post(`/chats/${id}/stop`).catch(() => undefined); };
 
+  // The rest of the app shows that the assistant works, also after somebody went to another page.
+  useEffect(() => { const timer = setTimeout(lookAgain, 300); return () => clearTimeout(timer); }, [busy, lookAgain]);
+
   const none = connections.length === 0;
   // Another screen can open the chat with a message. It is used once, so going back does not send it again.
   const first = useRef(send);
@@ -171,7 +167,8 @@ export function Chat({ id }: { id: number | null }) {
   const model = connections.find((c) => c.id === (settings.roles.chat ?? settings.roles.default)) ?? null;
   const chooseEffort = (next: Effort | null) => { setEffort(next); if (next) localStorage.setItem(PLACE, next); else localStorage.removeItem(PLACE); };
   const composer = (
-    <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+    <form className={`composer ${busy ? "busy" : ""}`} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+      {busy && <span className="runner" aria-hidden />}
       <textarea
         ref={box} aria-label="Your message" rows={1} value={text} disabled={none} placeholder={messages.length ? "Reply, or ask for something else" : "Ask for a post, a campaign, advice, or a new tool"} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e: KeyboardEvent) => {
@@ -186,6 +183,7 @@ export function Chat({ id }: { id: number | null }) {
             { title: "How hard it thinks", items: EFFORTS.map((e) => ({ key: e, label: EFFORT[e][0], note: e === model.effort ? `${EFFORT[e][1]}. As in the settings` : EFFORT[e][1], on: e === (effort ?? model.effort), pick: () => chooseEffort(e === model.effort ? null : e) })) },
           ]} />
         )}
+        {model?.account && <UsingPlan />}
         <span className="hint wide-only">{busy ? "Esc stops the answer" : text ? "Enter sends, Shift and Enter makes a new line" : ""}</span>
         {busy && id !== null ? <button type="button" className="send" aria-label="Stop the answer" title="Stop the answer" onClick={stop}><Icon name="stop" /></button> : <button type="submit" className="send" aria-label="Send" title="Send" disabled={none || busy || !text.trim()}><Icon name="send" /></button>}
       </div>
@@ -210,6 +208,7 @@ export function Chat({ id }: { id: number | null }) {
             {!loaded && !error && <Loading />}
             {empty && !none && (
               <div className="welcome">
+                <Core large />
                 <h2>What should we work on?</h2>
                 <p className="muted">Everything the assistant prepares waits for your approval.</p>
               </div>
@@ -316,7 +315,7 @@ function Working({ text }: { text: string }) {
     const from = Date.now(), timer = setInterval(() => setSeconds(Math.floor((Date.now() - from) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <p className="working"><span className="pulse" aria-hidden><i /><i /><i /></span><span>{text}</span>{seconds > 2 && <span className="muted" aria-hidden>{seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</span>}</p>;
+  return <p className="working"><Core working /><span className="shimmer">{text}</span>{seconds > 2 && <span className="muted" aria-hidden>{seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`}</span>}</p>;
 }
 
 export function Copy({ text, children }: { text: string; children?: ReactNode }) {

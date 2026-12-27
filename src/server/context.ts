@@ -1,6 +1,7 @@
 import type { Quality } from "../shared/pictures.ts";
 import { isTimeZone } from "../shared/time.ts";
 import type { EditorId } from "../shared/editor.ts";
+import type { Competitors } from "./competitors.ts";
 import { type Db, one, run } from "./db.ts";
 import type { EditorPlace } from "./editor-kinds.ts";
 import type { Env } from "./env.ts";
@@ -66,6 +67,8 @@ export interface Ctx extends Omit<Hub, "moving" | "hub"> {
   studio?: Studio;
   /** Plans videos. Set once at the start. */
   videos?: Videos;
+  /** Looks at other businesses. Set once at the start. */
+  competitors?: Competitors;
 }
 
 /** The parts that do not depend on where the shared database comes from. */

@@ -17,7 +17,7 @@ fs.mkdirSync(path.join(out, "node"), { recursive: true });
 // Always fresh, so that the package never ships older screens than its server.
 execSync("npm run build", { cwd: root, stdio: "inherit" });
 for (const f of ["package.json", "package-lock.json", "LICENSE", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "PLAN.md", "NETWORKS.md", "docs", "start.cmd", "dist", "src/server", "src/shared"]) {
-  fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true });
+  fs.cpSync(path.join(root, f), path.join(out, f), { recursive: true, filter: (from) => !/docs[\\/]video$/.test(from) });
 }
 fs.copyFileSync(process.execPath, path.join(out, "node/node.exe"));
 // The licence of Node.js asks that its text travels with every copy.

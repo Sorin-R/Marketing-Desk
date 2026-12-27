@@ -1,0 +1,162 @@
+/*
+ * The assistant on the screen. Its light has the chosen colour and the one next to it (--second, see look.ts).
+ * Light moves only while something is being done, and only by turning, sliding or fading, which costs the computer next to nothing.
+ */
+:root, .look-preview {
+  --second: light-dark(#1b7fa0, #7cc8e6);
+  --edge: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.07));
+  --shine: 0 6px 22px -10px color-mix(in oklab, var(--accent) 75%, transparent);
+}
+
+/* Charts stand on the glass, but nothing shines through them. */
+:root[data-panels="glass"] { --paper: light-dark(#fff, color-mix(in oklab, var(--pane) 94%, #fff)); }
+
+/* Its mark: a path with a gap, and something on its way around a light. */
+.core { position: relative; display: inline-block; flex: none; width: 20px; height: 20px; color: var(--accent); }
+.core svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
+.core .full { fill: currentColor; stroke: none; r: 6px; }
+.core i { position: absolute; inset: 33%; border-radius: 50%; background: linear-gradient(135deg, var(--second), var(--accent)); }
+.core.large { width: 68px; height: 68px; }
+.core.large svg { stroke-width: 1.8; }
+.core.large .full { r: 3.6px; }
+.core.large .in { stroke: var(--second); stroke-width: 2.6; }
+.core.large i { inset: 36%; box-shadow: 0 0 26px 5px color-mix(in oklab, var(--accent) 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .core.large .out { animation: spin 40s linear infinite; }
+  .core.large .in { animation: spin 60s linear infinite reverse; }
+  .core.working .out { animation: spin 1.5s linear infinite; }
+  .core.working .in { animation: spin 5s linear infinite reverse; }
+  .core.working i { animation: breathe 1.5s ease-in-out infinite; }
+}
+@keyframes breathe { 50% { scale: 0.72; opacity: 0.65; } }
+
+/* The frame */
+.card, .post-card, .list, .stats > div, .tile, .switcher { box-shadow: var(--edge); }
+.tile[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent), var(--shine); }
+.card.ai { border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); box-shadow: var(--edge), 0 14px 40px -24px var(--accent); }
+/* The other end of the button is further away from the colour of its words, so they stay easy to read. */
+.button.primary, .icon-button.primary, .send:not(:disabled) { background: linear-gradient(light-dark(var(--accent), color-mix(in oklab, var(--accent) 80%, #fff)), light-dark(color-mix(in oklab, var(--accent) 82%, #000), var(--accent))); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--shine); }
+.button.primary:hover { background: color-mix(in oklab, var(--accent) 87%, var(--text)); }
+.button.primary:disabled { box-shadow: none; }
+.pages a { position: relative; }
+.pages a[aria-current="page"] { background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 14%, transparent), color-mix(in oklab, var(--accent) 5%, transparent)); }
+.pages > div > ul > li > a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px; border-radius: 3px; background: linear-gradient(var(--second), var(--accent)); box-shadow: 0 0 10px var(--accent); }
+.slim .side .pages a[aria-current="page"]::before { left: -6px; }
+.topbar .dot { box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 14%, transparent); }
+.topbar:not(.stopped) .dot { box-shadow: 0 0 8px light-dark(#1d9a57, #56c982); }
+
+/* Ask, or open a page */
+.ask-field { display: flex; align-items: center; gap: 9px; flex: 0 1 300px; min-width: 0; min-height: 36px; padding: 5px 7px 5px 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.ask-field:hover { border-color: var(--accent); color: var(--text); }
+.ask-field span:not(.core) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+kbd { flex: none; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--sunken); color: var(--muted); font: 0.78rem/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: nowrap; }
+.doing { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; padding: 5px 9px; border-radius: 9px; color: var(--accent); font-size: 0.94rem; font-weight: 550; text-decoration: none; }
+.doing:hover { background: var(--accent-soft); }
+.doing > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doing .core { width: 18px; height: 18px; }
+.command-field { position: relative; }
+.command-field .core { position: absolute; left: 12px; top: 50%; translate: 0 -50%; }
+.command-field input:not([type="checkbox"]) { min-height: 48px; padding-left: 44px; border-radius: 12px; font-size: 1.05rem; }
+.command-list { list-style: none; padding: 0; display: grid; gap: 1px; }
+.command-list li { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 7px 11px; border-radius: 8px; cursor: pointer; }
+.command-list li > .icon { color: var(--muted); }
+.command-list li[aria-selected="true"] { background: var(--accent-soft); }
+.command-list li[aria-selected="true"] > .icon { color: var(--accent); }
+
+/* Home */
+.hero { display: flex; align-items: center; gap: 20px; padding-top: 4px; }
+.hero h1 { font-size: 2rem; letter-spacing: -0.026em; }
+.hero .lead { margin-top: 4px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ask .composer { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 7px; }
+.ask .composer textarea { font-size: 1.08rem; padding-block: 8px; }
+.ask .send { width: 40px; height: 40px; }
+.ask .ideas { justify-content: flex-start; padding: 0; }
+.idea.other { border-color: transparent; background: none; color: var(--muted); }
+.idea.other:hover { color: var(--text); background: var(--sunken); }
+.jobs { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.jobs li { display: grid; }
+.job { position: relative; overflow: hidden; display: grid; align-content: start; gap: 2px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--edge); color: var(--text); text-decoration: none; }
+.job:hover { border-color: var(--accent); }
+.job-name { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; color: var(--muted); font-size: 0.93rem; }
+.job-name i { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: light-dark(#1d9a57, #56c982); }
+.job strong { font-size: 1.12rem; font-weight: 620; letter-spacing: -0.01em; line-height: 1.3; }
+.job .muted { font-size: 0.9rem; line-height: 1.4; }
+.job.off .job-name i { background: none; box-shadow: inset 0 0 0 1.5px var(--control); }
+.job.calls { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.job.calls .job-name i { background: var(--accent); box-shadow: 0 0 9px var(--accent); }
+.job.busy { border-color: var(--accent); }
+.job.busy .job-name i { background: var(--accent); }
+/* A light runs along the upper edge while the job is being done. */
+.job.busy::before { content: ""; position: absolute; top: 0; left: 0; width: 45%; height: 2px; background: linear-gradient(90deg, transparent, var(--second), var(--accent), transparent); }
+@media (prefers-reduced-motion: no-preference) { .job.busy::before { animation: along 1.8s ease-in-out infinite; } }
+@keyframes along { from { translate: -100% 0; } to { translate: 230% 0; } }
+
+.home-columns { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 22px 30px; align-items: start; }
+/* One card alone takes the whole width. */
+.home-columns .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.needs { list-style: none; padding: 0; display: grid; gap: 8px; }
+.need { display: flex; align-items: center; gap: 13px; padding: 10px 11px 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--edge); }
+.need > .icon { color: var(--accent); }
+.need > p { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.need > p strong { font-weight: 620; }
+.need > .button { flex: none; }
+.need.bad { border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
+.need.bad > .icon { color: var(--bad); }
+/* What comes next hangs on one line, the nearest first. */
+.timeline { list-style: none; padding: 0; display: grid; }
+.timeline li { position: relative; padding-left: 24px; }
+.timeline li::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.timeline li:first-child::before { top: 17px; background: linear-gradient(var(--accent), var(--line)); }
+.timeline li:last-child::before { bottom: auto; height: 17px; }
+.timeline li:only-child::before { display: none; }
+.timeline li::after { content: ""; position: absolute; left: 0; top: 13px; width: 11px; height: 11px; border: 2px solid var(--control); border-radius: 50%; background: var(--solid); }
+.timeline li:first-child::after { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 80%, transparent); }
+.timeline a { display: grid; gap: 1px; padding: 7px 10px; border-radius: 9px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.timeline a:hover { background: var(--sunken); }
+.timeline strong { font-weight: 600; }
+.timeline :is(.when, .muted) { font-size: 0.92rem; }
+
+/* The chat */
+.composer { position: relative; border-color: color-mix(in oklab, var(--control) 70%, transparent); }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent), 0 16px 44px -22px var(--accent); }
+/* The light around the box: a turning fan of colour, of which only the edge can be seen. */
+.runner { position: absolute; inset: -1px; z-index: 1; overflow: hidden; border-radius: inherit; padding: 2px; pointer-events: none; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.runner::before { content: ""; position: absolute; top: 50%; left: 50%; width: 110%; aspect-ratio: 1; margin: -55% 0 0 -55%; background: conic-gradient(transparent 0 52%, var(--second) 78%, var(--accent) 96%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .runner::before { animation: spin 2.6s linear infinite; }
+  .shimmer { color: transparent; background: linear-gradient(90deg, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%) 100% 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: shimmer 2s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .runner::before { background: var(--accent); } }
+@keyframes shimmer { to { background-position: 0 0; } }
+@media (forced-colors: active) { .shimmer { color: CanvasText; background: none; } }
+.welcome .core { margin-bottom: 16px; }
+.idea:hover { border-color: var(--accent); }
+.idea:hover .icon { color: var(--accent); }
+/* The steps of the assistant hang on one line, too. */
+.steps-taken ul li { position: relative; }
+.steps-taken ul li + li::before { content: ""; position: absolute; left: 0.54em; top: -0.62em; height: 0.72em; width: 1px; background: color-mix(in oklab, var(--accent) 55%, transparent); }
+.steps-taken li.done > .icon { color: var(--accent); }
+
+@media (prefers-reduced-transparency: no-preference) { dialog::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); } }
+@media (max-width: 1240px) { .jobs { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); } }
+/* Words in the bar at the top stay on one line. */
+.topbar .state { flex: none; white-space: nowrap; }
+@media (max-width: 1000px) { .home-columns { grid-template-columns: minmax(0, 1fr); } .ask-field { flex: 0 1 auto; padding-right: 12px; } .ask-field kbd { display: none; } }
+/* On a tablet the turning mark alone says it. Its words are the name of the link. */
+@media (max-width: 960px) { .doing > span:last-child { display: none; } .doing { flex: none; padding: 6px; } }
+@media (max-width: 720px) {
+  .hero { gap: 14px; }
+  .hero h1 { font-size: 1.6rem; }
+  .core.large { width: 54px; height: 54px; }
+  .jobs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jobs li:first-child { grid-column: 1 / -1; }
+  .job { padding: 11px 13px; }
+  .need { flex-wrap: wrap; align-items: flex-start; padding: 12px 13px; }
+  .need > .icon { margin-top: 2px; }
+  .need > .button { margin-left: calc(1.25em + 13px); }
+  .doing > span:last-child { display: none; }
+  .doing { padding: 6px; }
+  .phone-bar [aria-current]::before { content: ""; position: absolute; top: -5px; width: 30px; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--second), var(--accent)); box-shadow: 0 0 10px var(--accent); }
+}
+@media print { .ask, .core, .jobs { display: none; } }

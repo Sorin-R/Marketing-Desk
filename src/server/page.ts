@@ -41,7 +41,7 @@ const safeLookup: net.LookupFunction = (hostname, options, callback) => {
 };
 
 /** With `whole: false` only the first line of the answer counts, and the page itself is not loaded. */
-function get(url: URL, allowPrivate: boolean, whole = true): Promise<{ status: number; location?: string; type: string; body: Buffer }> {
+function get(url: URL, allowPrivate: boolean, whole = true, accept = "text/html,application/xhtml+xml,text/plain;q=0.8"): Promise<{ status: number; location?: string; type: string; body: Buffer }> {
   return new Promise((resolve, reject) => {
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (!allowPrivate && net.isIP(host) && !isPublicAddress(host)) return reject(new UserError(REFUSED));
@@ -49,7 +49,7 @@ function get(url: URL, allowPrivate: boolean, whole = true): Promise<{ status: n
       url,
       {
         lookup: allowPrivate ? undefined : safeLookup,
-        headers: { "user-agent": "Mozilla/5.0 (compatible; MarketingDesk/0.1)", accept: "text/html,application/xhtml+xml,text/plain;q=0.8", "accept-encoding": "identity" },
+        headers: { "user-agent": "Mozilla/5.0 (compatible; MarketingDesk/0.1)", accept, "accept-encoding": "identity" },
         signal: AbortSignal.timeout(whole ? 20_000 : 8_000),
       },
       (res) => {
@@ -82,12 +82,14 @@ export interface Page {
   description: string;
   text: string;
   links: { url: string; label: string }[];
+  /** Where a program finds the news of this website. */
+  feeds: string[];
   images: { url: string; hint: string }[];
   colors: string[];
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", euro: "€", pound: "£", copy: "©", reg: "®", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
-const decode = (s: string) =>
+export const decode = (s: string): string =>
   s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code: string) => {
     if (code[0] !== "#") return Object.hasOwn(ENTITIES, code.toLowerCase()) ? ENTITIES[code.toLowerCase()]! : whole;
     const n = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : +code.slice(1);
@@ -159,6 +161,8 @@ export function parsePage(html: string, address: string): Page {
   const images = some(/^<img\b/i, 1_000).map((t) => ({ url: absolute(attr(t, "src")), hint: `${attr(t, "alt")} ${attr(t, "class")} ${attr(t, "id")} ${attr(t, "src")}` }));
   for (const t of some(/^<link\b/i, 500)) if (/apple-touch-icon/i.test(attr(t, "rel"))) images.push({ url: absolute(attr(t, "href")), hint: "logo icon" });
 
+  const feeds = some(/^<link\b/i, 500).filter((t) => /\balternate\b/i.test(attr(t, "rel")) && /^application\/(rss|atom)\+xml/i.test(attr(t, "type"))).map((t) => absolute(attr(t, "href")));
+
   const words: string[] = [];
   const links: Page["links"] = [];
   let link: { href: string; from: number } | null = null;
@@ -182,6 +186,7 @@ export function parsePage(html: string, address: string): Page {
     description: meta("description", "og:description"),
     text,
     links,
+    feeds: [...new Set(feeds.filter((f) => /^https?:/.test(f)))],
     images: images.filter((i) => /^https?:/.test(i.url)),
     colors: [...colors].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c),
   };
@@ -219,7 +224,10 @@ export async function brokenLink(ctx: Ctx, address: string, own: boolean): Promi
   }
 }
 
-export async function readPage(ctx: Ctx, address: string): Promise<Page> {
+export interface Opened { url: string; status: number; type: string; text: string }
+
+/** Opens an address and follows it when it has moved. `before` is asked about every address on the way and can say no with an error. */
+export async function open(ctx: Ctx, address: string, o: { accept?: string; types?: RegExp; before?: (url: URL) => Promise<void> } = {}): Promise<Opened> {
   let url: URL;
   try {
     url = new URL(/^[a-z][a-z\d+.-]*:/i.test(address.trim()) ? address.trim() : `https://${address.trim()}`);
@@ -229,21 +237,27 @@ export async function readPage(ctx: Ctx, address: string): Promise<Page> {
   for (let hop = 0; hop < 6; hop++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new UserError("Only web pages can be opened.");
     if (url.username || url.password) throw new UserError("The web address must not contain login details.");
-    const r = await get(url, !!ctx.allowPrivatePages);
+    await o.before?.(url);
+    const r = await get(url, !!ctx.allowPrivatePages, true, o.accept);
     if (r.status >= 300 && r.status < 400 && r.location) {
       url = new URL(r.location, url);
       continue;
     }
-    if (r.status >= 400) throw new UserError(`The page answered with error ${r.status}.`);
-    if (!/text\/|xml|^$/.test(r.type)) throw new UserError("This address is a file, not a web page.");
+    if (r.status < 400 && !(o.types ?? /text\/|xml|^$/).test(r.type)) throw new UserError("This address is a file, not a web page.");
     const charset = /charset=["']?([\w-]+)/i.exec(r.type)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(r.body.subarray(0, 2048).toString("latin1"))?.[1] ?? "utf-8";
-    let html: string;
+    let text: string;
     try {
-      html = new TextDecoder(charset).decode(r.body);
+      text = new TextDecoder(charset).decode(r.body);
     } catch {
-      html = r.body.toString("utf8");
+      text = r.body.toString("utf8");
     }
-    return parsePage(html, url.href);
+    return { url: url.href, status: r.status, type: r.type, text };
   }
   throw new UserError("The page redirects too many times.");
+}
+
+export async function readPage(ctx: Ctx, address: string, before?: (url: URL) => Promise<void>): Promise<Page> {
+  const r = await open(ctx, address, { before });
+  if (r.status >= 400) throw new UserError(`The page answered with error ${r.status}.`);
+  return parsePage(r.text, r.url);
 }

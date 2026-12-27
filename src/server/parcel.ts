@@ -17,11 +17,11 @@ import type { Vault } from "./vault.ts";
 export const DATA = /^(shared|[a-z0-9]{10})\.db$/;
 const SHARED_PART = "shared.db";
 const partOf = (id: string) => `${id}.db`;
-const AI = ["llm_connections", "llm_usage"];
+const AI = ["llm_connections", "llm_usage", "ai_accounts"];
 /** Everything that is encrypted with the key of one place. */
 type Sealed = readonly (readonly [table: string, column: string])[];
 const OF_BUSINESS: Sealed = [["accounts", "credentials"], ["tools", "settings"], ["phone", "token"], ["editors", "key"]];
-const OF_ALL: Sealed = [["llm_connections", "api_key"]];
+const OF_ALL: Sealed = [["llm_connections", "api_key"], ["ai_accounts", "keys"]];
 
 function lockAnew(db: Db, sealed: Sealed, from: Vault, to: Vault): void {
   for (const [t, column] of sealed) {
@@ -205,7 +205,8 @@ export function contents(hub: Hub, here: Ctx[], known: Record<string, string[]> 
     posts: sum("posts"), channels: sum("accounts"), contacts: sum("contacts"), chats: sum("chats"), pictures: sum("media WHERE version_of IS NULL"),
     models: one<{ n: number }>(hub.db, "SELECT COUNT(*) AS n FROM llm_connections")!.n,
     tools: here.reduce((n, c) => n + all<{ id: string }>(c.db, "SELECT id FROM tools").filter((t) => !known[c.business]?.includes(t.id)).length, 0),
-    business: here.some((c) => !!one(c.db, "SELECT 1 FROM settings WHERE key = 'brain'")),
+    // Whoever wrote down the competitors has begun with this business too.
+    business: here.some((c) => !!one(c.db, "SELECT 1 FROM settings WHERE key = 'brain' UNION ALL SELECT 1 FROM competitors")),
     businesses: here.filter((c) => !known[c.business]).length,
   };
 }

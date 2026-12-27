@@ -92,6 +92,8 @@ export const openai: Adapter = {
   },
 
   async chat(t: Target, req: LlmRequest): Promise<LlmReply> {
+    // OpenRouter describes its search for the newer format.
+    if (req.search?.most) return openaiResponses.chat(t, req);
     const p = provider(t.provider);
     const owner = rawOwner(t);
     const effort = effortWord(t, openai);
