@@ -1,0 +1,39 @@
+# Push a tag such as v0.1.0. This makes the packages and a draft on the page "Releases". Nobody sees it until you publish it there.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # A release is built from fresh parts, without anything that an earlier run left behind.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The tag and the app must name the same version
+        shell: bash
+        run: |
+          app=$(node -p "require('./package.json').version")
+          grep -q "APP_VERSION = \"$app\"" src/shared/app.ts && [ "$GITHUB_REF_NAME" = "v$app" ] || { echo "The tag is $GITHUB_REF_NAME, but the app says $app."; exit 1; }
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run package:windows
+      - run: npm run package:server
+      - name: Make the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.zip *.tar.gz SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --generate-notes

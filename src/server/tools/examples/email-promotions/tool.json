@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "email-promotions",
+  "name": "Email promotions",
+  "description": "Send promotions by email to customers who agreed to receive them, and see who got them.",
+  "kind": "code",
+  "permissions": { "email": true, "ai": true, "business": true },
+  "settings": [
+    { "key": "signature", "label": "Signature", "type": "textarea", "help": "Added at the end of every promotion, for example your name and phone number." }
+  ],
+  "pages": [
+    { "id": "promotions", "title": "Promotions" },
+    { "id": "contacts", "title": "Contacts" },
+    { "id": "edit", "title": "Write a promotion", "hidden": true },
+    { "id": "promotion", "title": "Promotion", "hidden": true }
+  ],
+  "actions": [
+    {
+      "id": "write_with_ai", "title": "Write a draft with AI", "description": "Writes the subject and text of a promotion from a short idea, and saves it as a draft.",
+      "input": [{ "key": "idea", "label": "What is the promotion about?", "type": "textarea", "required": true, "placeholder": "10% off all soups this Friday" }]
+    },
+    {
+      "id": "save_promotion", "title": "Save promotion", "description": "Saves a promotion as a draft. In the text, {{name}} becomes the name of each person.",
+      "input": [
+        { "key": "id", "label": "Promotion", "type": "hidden" },
+        { "key": "subject", "label": "Subject", "type": "text", "required": true },
+        { "key": "text", "label": "Text", "type": "textarea", "required": true, "help": "{{name}} becomes the name of each person." }
+      ]
+    },
+    { "id": "send_test", "title": "Send a test to myself", "description": "Sends one promotion to the owner's own address.", "sends": true, "input": [{ "key": "id", "label": "Promotion", "type": "hidden", "required": true }] },
+    {
+      "id": "send_promotion", "title": "Send promotion", "description": "Sends a promotion to everyone in a group who agreed to receive email.", "sends": true,
+      "input": [{ "key": "id", "label": "Promotion", "type": "hidden", "required": true }, { "key": "group", "label": "Send to", "type": "select", "help": "Only people who agreed to receive your email." }]
+    },
+    { "id": "stop_promotion", "title": "Stop sending", "description": "Cancels the emails of a promotion that are still waiting.", "input": [{ "key": "id", "label": "Promotion", "type": "hidden", "required": true }] },
+    { "id": "delete_promotion", "title": "Delete promotion", "description": "Deletes a draft promotion.", "input": [{ "key": "id", "label": "Promotion", "type": "hidden", "required": true }] },
+    {
+      "id": "add_contact", "title": "Add a contact", "description": "Adds one person who agreed to receive promotions.",
+      "input": [
+        { "key": "email", "label": "Email address", "type": "text", "required": true },
+        { "key": "name", "label": "Name", "type": "text" },
+        { "key": "group", "label": "Group", "type": "text", "placeholder": "Regular customers" },
+        { "key": "source", "label": "How did they agree?", "type": "text", "required": true, "placeholder": "Form in the shop, May 2026" },
+        { "key": "agreed", "label": "This person agreed to receive promotions by email", "type": "checkbox", "required": true }
+      ]
+    },
+    {
+      "id": "import_contacts", "title": "Add many contacts", "description": "Adds a list of people who agreed to receive promotions. One person per line: address, name.",
+      "input": [
+        { "key": "list", "label": "One person per line: address, name", "type": "textarea", "required": true, "placeholder": "ana@example.com, Ana\ndan@example.com, Dan" },
+        { "key": "group", "label": "Group", "type": "text", "placeholder": "Regular customers" },
+        { "key": "source", "label": "How did they agree?", "type": "text", "required": true, "placeholder": "Newsletter form on the website" },
+        { "key": "agreed", "label": "All these people agreed to receive promotions by email", "type": "checkbox", "required": true }
+      ]
+    },
+    { "id": "find_contact", "title": "Search", "description": "Shows the contacts whose name, address or group contains a text.", "input": [{ "key": "search", "label": "Name, address or group", "type": "text" }] },
+    { "id": "delete_contact", "title": "Delete contact", "description": "Deletes one person from the contacts.", "input": [{ "key": "id", "label": "Contact", "type": "hidden", "required": true }] }
+  ],
+  "schedules": []
+}

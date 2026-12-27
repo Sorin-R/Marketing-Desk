@@ -1,0 +1,74 @@
+/* Backgrounds, glass, and the window in which they are chosen. The colours come from look.ts. */
+:root { --pane: light-dark(#f3f5f6, #1d2224); --clear: 18%; --wall: none; }
+/* A place of its own behind everything, so the picture stands still while the page moves. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--wall) center / cover no-repeat; }
+:root:not([data-wall="plain"]) .side { margin: 8px; padding-block: 10px; height: calc(100dvh - 16px); top: 8px; border: 1px solid var(--line); border-radius: 14px; }
+:root:not([data-wall="plain"]) .frame { grid-template-columns: 250px minmax(0, 1fr); }
+:root:not([data-wall="plain"]) .frame.slim { grid-template-columns: 82px minmax(0, 1fr); }
+:root:not([data-wall="plain"]), .look-preview:not([data-wall="plain"]) { --side: var(--sheet); }
+
+[data-panels="glass"] {
+  --sheet: color-mix(in srgb, var(--pane) calc(100% - var(--clear)), transparent);
+  --side: var(--sheet);
+  --surface: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.055));
+  --raised: color-mix(in oklab, var(--pane) 94%, light-dark(#fff, #fff));
+  --solid: color-mix(in oklab, var(--pane) 92%, light-dark(#fff, #fff));
+  --bar: color-mix(in srgb, var(--pane) 86%, transparent);
+  --input: light-dark(rgb(255 255 255 / 0.75), rgb(0 0 0 / 0.22));
+}
+/* Nobody knows how bright a photo is, so behind glass it moves a little towards the colour of the page. */
+:root[data-panels="glass"][data-wall="photo"] body::before { background-image: linear-gradient(light-dark(rgb(255 255 255 / 0.45), rgb(0 0 0 / 0.45)) 0 100%), var(--wall); }
+[data-panels="glass"] :is(.sheet, .side, .phone-bar) { -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25); }
+[data-panels="glass"] .topbar { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+[data-panels="glass"] :is(.sheet, .side) { border-color: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.13)); }
+[data-panels="glass"] :is(dialog, .menu, .businesses) { border-color: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.16)); }
+/* Whoever asked the computer for less glass gets none. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-panels="glass"] { --clear: 0% !important; }
+  [data-panels="glass"] :is(.sheet, .side, .phone-bar, .topbar) { backdrop-filter: none; }
+}
+@media (max-width: 720px) { :root:not([data-wall="plain"]) .frame { display: block; } }
+
+/* The window */
+.appearance { display: grid; gap: 18px; }
+.appearance fieldset { display: grid; gap: 7px; justify-items: start; }
+.appearance .segments { display: inline-flex; }
+.appearance output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.swatch-row { display: flex; flex-wrap: wrap; gap: 9px; }
+.swatch { position: relative; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.swatch i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; color: #fff; box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35); }
+.swatch i .icon { opacity: 0; stroke-width: 2.6; }
+.swatch:has(:checked) i, .swatch.chosen i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch:has(:checked) .icon, .swatch.chosen .icon { opacity: 1; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6)); }
+.swatch:has(:focus-visible) i { outline: 2px solid var(--text); outline-offset: 3px; }
+.own-colour:not(.chosen) i { color: var(--text); background: conic-gradient(#e5484d, #e0a100, #3e9b4f, #0b7ea4, #5b5bd6, #c2339b, #e5484d); }
+.own-colour:not(.chosen) i .icon { opacity: 1; color: #fff; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6)); }
+.walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; width: 100%; }
+.wall-choice { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.wall-choice > span { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--bg) center / cover; box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35); color: #fff; }
+.wall-choice > span .icon { width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--accent); color: var(--accent-text); stroke-width: 2.6; }
+.wall-choice[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.wall-choice[aria-pressed="true"] > span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo-row { margin-top: 4px; }
+@media (max-width: 720px) { .appearance .segments { display: flex; width: 100%; } .appearance .segments .icon { display: none; } }
+.card .actions.sticky { background: none; position: static; margin: 0; padding: 14px 0 0; }
+
+.look-preview { display: grid; grid-template-columns: 27% minmax(0, 1fr); gap: 7px; height: 196px; padding: 9px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; background: var(--wall) center / cover no-repeat, var(--bg); color: var(--text); font-size: 0.8rem; }
+.look-preview[data-panels="glass"][data-wall="photo"] { background: linear-gradient(light-dark(rgb(255 255 255 / 0.45), rgb(0 0 0 / 0.45)) 0 100%), var(--wall) center / cover no-repeat, var(--bg); }
+.look-preview[data-panels="glass"] > * { backdrop-filter: blur(12px) saturate(1.25); }
+.look-preview small { color: var(--muted); font-size: 0.72rem; display: block; line-height: 1.3; }
+.mini-side { background: var(--side); border-radius: 7px; padding: 8px; display: grid; gap: 5px; align-content: start; }
+.mini-side b { width: 16px; height: 16px; border-radius: 4px; background: var(--accent); margin-bottom: 3px; }
+.mini-side span { display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 5px; color: var(--muted); }
+.mini-side span i { width: 7px; height: 7px; border-radius: 2px; background: currentColor; flex: none; }
+.mini-side em { height: 4px; border-radius: 2px; background: currentColor; opacity: 0.6; }
+.mini-side .on { background: var(--accent-soft); color: var(--accent); }
+.mini-sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px; display: grid; gap: 8px; grid-template-rows: auto auto 1fr; min-height: 0; }
+.mini-head { display: flex; justify-content: space-between; align-items: center; }
+.mini-button { background: var(--accent); color: var(--accent-text); border-radius: 5px; padding: 2px 8px; font-weight: 600; font-size: 0.72rem; }
+.mini-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mini-tiles > div, .mini-chart { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; line-height: 1.2; }
+.mini-chart { display: flex; align-items: flex-end; gap: 5px; padding: 8px 8px 0; min-height: 0; }
+.mini-chart i { flex: 1; background: var(--chart); border-radius: 2px 2px 0 0; }
+.look-card { max-width: 620px; }

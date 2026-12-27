@@ -1,0 +1,27 @@
+name: "A network is missing or wrong"
+description: "A local network from your country, or one that should post by itself"
+title: "Network: "
+labels: ["network"]
+body:
+  - type: input
+    id: network
+    attributes:
+      label: "Network and its web address"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: "Where do people use it?"
+  - type: textarea
+    id: way
+    attributes:
+      label: "Does it have an official way for programs to post?"
+      description: "A link to its documentation helps most. “I do not know” is fine too."
+  - type: checkboxes
+    id: help
+    attributes:
+      label: "Could you help?"
+      options:
+        - label: "I have an account and could try it"
+        - label: "I could write the connection"

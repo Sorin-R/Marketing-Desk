@@ -1,0 +1,45 @@
+name: "Something does not work"
+description: "A mistake in the app, or a text that is hard to understand"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please leave out keys, passwords, names of customers and private posts, also in pictures. For a weakness in the safety of the app, use **Security and quality**, **Report a vulnerability** instead."
+  - type: textarea
+    id: happened
+    attributes:
+      label: "What happened?"
+      description: "What did you do, and what did you expect? Copy the message if there was one."
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where does the app run?"
+      options:
+        - "Windows, the ready-made package"
+        - "Windows, from the source code"
+        - "Mac"
+        - "Linux computer"
+        - "Server"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version of the app"
+      description: "It stands at the bottom of the page Settings."
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser"
+      placeholder: "Chrome on Windows 11"
+  - type: textarea
+    id: lines
+    attributes:
+      label: "Lines from the black window"
+      description: "Only if the app stopped or did not start. Look for private data first."
+      render: "text"

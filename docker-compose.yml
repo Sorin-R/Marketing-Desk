@@ -1,0 +1,43 @@
+# Start:   docker compose up -d
+# Update:  git pull && docker compose up -d --build
+name: marketing-desk
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    environment:
+      PUBLIC_URL: ${DOMAIN:+https://${DOMAIN}}
+      TRUST_PROXY: "1"
+      # Lets the app reach Ollama or LM Studio running on the server itself.
+      LOCAL_LLM_HOST: host.docker.internal
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - data:/data
+    ports:
+      # Only the server itself can open this port. Visitors come in through https below.
+      - 127.0.0.1:${PORT:-4600}:4600
+    security_opt:
+      - no-new-privileges:true
+
+  # Gives the app a https address. Switched on by COMPOSE_PROFILES=https in the .env file.
+  https:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+volumes:
+  data:
+  certificates:

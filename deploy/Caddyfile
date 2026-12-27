@@ -1,0 +1,7 @@
+{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:4600 {
+		# Answers from the AI are passed on word by word instead of all at once.
+		flush_interval -1
+	}
+}

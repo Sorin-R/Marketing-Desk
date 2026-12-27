@@ -1,0 +1,51 @@
+name: "I tried a network with my real account"
+description: "It worked, or it did not. Both help a lot."
+title: "Tried: "
+labels: ["tried for real"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you! Please leave out keys, passwords, names of customers and private posts, also in pictures."
+  - type: input
+    id: network
+    attributes:
+      label: "Network"
+      placeholder: "Pinterest"
+    validations:
+      required: true
+  - type: checkboxes
+    id: what
+    attributes:
+      label: "What did you try?"
+      options:
+        - label: "Connecting"
+        - label: "A text"
+        - label: "A picture"
+        - label: "Several pictures"
+        - label: "A video"
+        - label: "A cover, tags, a poll or other settings"
+        - label: "Changing or deleting it afterwards"
+        - label: "Reading numbers or comments"
+  - type: dropdown
+    id: result
+    attributes:
+      label: "Did it work?"
+      options:
+        - "Everything worked"
+        - "Some of it worked"
+        - "It did not work"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: "What happened?"
+      description: "If the app showed a message, please copy it here."
+  - type: input
+    id: version
+    attributes:
+      label: "Version of the app"
+      description: "It stands at the bottom of the page Settings."
+      placeholder: "0.1.0"
+    validations:
+      required: true
