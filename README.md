@@ -66,13 +66,18 @@ The first start needs the internet to fetch the parts it is built from. The same
 
 ### On a server
 
-A server lets planned posts go out while your computer is off, and you can open the app from everywhere. You need an empty Linux server and a web address such as `desk.example.com` that points to it:
+A server lets planned posts go out while your computer is off, and you can open the app from everywhere. You need an empty Linux server and a web address such as `desk.example.com` that points to it. Sign in to the server and copy these lines one after another. The first one finds the number of the newest version:
 
 ```sh
-git clone https://github.com/Sorin-R/Marketing-Desk.git
-cd Marketing-Desk
+version=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/Sorin-R/Marketing-Desk/releases/latest | sed 's#.*/v##')
+curl -fLO "https://github.com/Sorin-R/Marketing-Desk/releases/download/v$version/marketing-desk-$version-server.tar.gz"
+mkdir -p marketing-desk
+tar xzf "marketing-desk-$version-server.tar.gz" -C marketing-desk --strip-components=1
+cd marketing-desk
 sudo sh deploy/install.sh
 ```
+
+Later, the button **Update and restart** in the app brings new versions. It does not work in a copy made with `git clone`: there, run `git pull` and `sudo sh deploy/install.sh`.
 
 [The app on a server](docs/server.md) shows every step, from renting one to moving everything there from your computer.
 

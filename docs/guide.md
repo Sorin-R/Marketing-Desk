@@ -481,7 +481,7 @@ By hand:
 | | Your data is in | Update |
 | --- | --- | --- |
 | **Computer** | the `MarketingDesk` folder in your user folder | Extract the new version and start it. Your data stays. With the source code: `git pull`, then start it again. |
-| **Server** | the Docker volume `marketing-desk_data` | `git pull && sudo sh deploy/install.sh` |
+| **Server** | the Docker volume `marketing-desk_data` | Follow [these steps](server.md#by-hand). In a copy made with Git: `git pull && sudo sh deploy/install.sh` |
 
 To back up a computer, close the app and copy the `MarketingDesk` folder. To back up a server:
 
