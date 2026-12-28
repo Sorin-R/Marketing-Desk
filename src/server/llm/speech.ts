@@ -1,9 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import OpenAI, { toFile } from "openai";
 import { UserError } from "../context.ts";
+import { MOST_SAID } from "../../shared/sound.ts";
 import { LlmError, toLlmError } from "./errors.ts";
+import { provider } from "./providers.ts";
 import type { Llm } from "./service.ts";
 import type { Target } from "./types.ts";
+import { lengthOf, readWav } from "./voice.ts";
 
 /** A spoken message. */
 export interface Recording {
@@ -77,10 +80,27 @@ export function listener(llm: Llm): number | null {
   return (able.find((c) => c.id === writer) ?? able.find((c) => c.lastTest?.ok) ?? able[0])?.id ?? null;
 }
 
+const NO_EAR = "Speaking needs an API key of OpenAI or Google Gemini. A ChatGPT plan cannot do it. Add one in the app, in Settings, AI models, or type your message.";
+/** Who writes down spoken words in the chat, and what a minute costs in US dollars. null: nobody can. */
+export function howItHears(llm: Llm): { name: string; perMinute: number } | null {
+  const id = listener(llm), who = id === null ? null : llm.list().find((c) => c.id === id)!.provider;
+  return who ? { name: provider(who).name, perMinute: EARS[who]!.perMinute } : null;
+}
+
+/** Spoken in the chat. The browser sends it as WAV, so the length that is paid for can be measured here. */
+export async function hearChat(llm: Llm, bytes: Uint8Array, names: string[], stop?: AbortSignal): Promise<string> {
+  if (listener(llm) === null) throw new UserError(NO_EAR, 409);
+  let seconds: number;
+  try { seconds = lengthOf(readWav(Buffer.from(bytes))); } catch { throw new UserError("This is not a recording that the app can read. Record it again."); }
+  if (seconds < 0.2) throw new UserError("Nothing was heard. Check the microphone, and speak closer to it.");
+  if (seconds > MOST_SAID + 1) throw new UserError("This recording is longer than five minutes. Speak in shorter parts.", 413);
+  return hearVoice(llm, { mime: "audio/wav", seconds, bytes }, names, stop);
+}
+
 /** What was said, word for word. `names` helps with words that no dictionary knows, such as the name of the business. */
-export async function hearVoice(llm: Llm, r: Recording, names: string[], stop?: AbortSignal): Promise<string> {
+export async function hearVoice(llm: Llm, r: Recording, names: string[], stop?: AbortSignal, onCost?: (dollars: number) => void): Promise<string> {
   const id = listener(llm);
-  if (id === null) throw new UserError("Voice notes need an AI from OpenAI or Google Gemini. Add one in the app, in Settings, AI models, or type your message.", 409);
+  if (id === null) throw new UserError(NO_EAR, 409);
   const target = llm.target(id);
   const ear = EARS[target.provider]!;
   llm.checkLimit(id, (r.seconds / 60) * ear.perMinute);
@@ -96,5 +116,6 @@ export async function hearVoice(llm: Llm, r: Recording, names: string[], stop?: 
     throw known;
   }
   llm.recordOther(id, "voice", { ...heard, model: ear.model });
+  onCost?.(heard.cost);
   return heard.text.trim();
 }

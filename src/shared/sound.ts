@@ -55,6 +55,9 @@ export function loudnessOf(samples: Float32Array, from = 0, to = samples.length)
   return n ? Math.sqrt(sum / n) : 0;
 }
 
+/** The longest that somebody can speak at once in the chat, in seconds. */
+export const MOST_SAID = 300;
+
 /** Without the silence around the words, and as loud as the other voices. null when nobody spoke. */
 export function cleanVoice(samples: Float32Array, rate: number): Float32Array<ArrayBuffer> | null {
   const step = Math.round(rate * 0.02);

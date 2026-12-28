@@ -120,7 +120,7 @@ export interface OnlinePost {
 /** A public post of another business. */
 export interface TheirSeen { id: string; at: number; text: string; url: string | null; form: Form; numbers: Numbers }
 /** What a network shows to everybody about another business. */
-export interface Look { followers?: number; /** All posts that it ever published. */ total?: number; /** The newest ones. */ posts: TheirSeen[] }
+export interface Look { /** What a channel says about itself. Missing parts are not known, and an empty one is empty. */ profile?: { name?: string; about?: string; link?: string }; followers?: number; /** All posts that it ever published. */ total?: number; /** The newest ones. */ posts: TheirSeen[] }
 
 /** gone: somebody had deleted the post there already. An id: the network keeps the changed post under a new one. */
 export type Changed = "done" | "gone" | { id: string; url: string };
@@ -254,9 +254,15 @@ export interface Connector {
   inbox?: CommentDoor;
   /** Reads the public profile of another business and its newest posts, by the name in `Spot` of shared/competitors.ts. Without `creds` for networks that show it to everybody. */
   look?(ctx: ConnectorCtx, name: string): Promise<Look>;
+  /** Public posts of anybody that contain these words, for each of them the newest first. All in one go, so that one sign-in is enough. */
+  search?(ctx: ConnectorCtx, phrases: string[], since: number): Promise<Found[]>;
   /** Rules that are known without asking the network, for example a time limit. */
   ways?(post: Pick<OnlinePost, "media" | "sentAt" | "options">, state: Record<string, unknown>, now: number): { edit?: Way; remove?: Way };
 }
+
+export interface Said { id: string; at: number; author: string; text: string; url: string | null; /** The text is written like a web page. */ html?: boolean }
+/** whole: false when there were more. Then a post that is missing may still be there. */
+export interface Found { posts: Said[]; whole: boolean; /** What the owner can do so that more is found. */ note?: string }
 
 /**
  * retry:   certainly not posted, a later attempt may work.

@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type AiAccount, type CheckId, type CheckResult, type Connection, type Effort, EFFORTS, type ModelInfo, type PictureModel, type PictureSetup, type ProviderInfo, type TestReport } from "../../shared/types.ts";
 import { SOURCE_URL } from "../../shared/app.ts";
 import { type Quality, QUALITY_NAME } from "../../shared/pictures.ts";
+import { AiAppsSettings } from "../ai-apps.tsx";
 import { api, errorText } from "../api.ts";
 import { ManageUsage, newTab, KeySignIn, PlanAccount, UsingPlan } from "../ai-signin.tsx";
 import { type AppSettings, useApp } from "../app.tsx";
@@ -16,7 +17,7 @@ import type { LinkState } from "./ToolPage.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { WifiSettings } from "../wifi.tsx";
 
-const TABS = [["ai", "AI models"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["activity", "Activity"]] as const;
+const TABS = [["ai", "AI models"], ["apps", "Other AI apps"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["activity", "Activity"]] as const;
 
 export function Settings() {
   const { query } = usePath();
@@ -29,6 +30,7 @@ export function Settings() {
       <h1>Settings</h1>
       <div className="tabs" role="tablist" aria-label="Settings">{tabs.map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={tab === id} onClick={() => go(`/settings?tab=${id}`)}>{id === "server" && state.mode === "server" ? "Your computer" : label}</button>)}</div>
       {tab === "ai" && <Models />}
+      {tab === "apps" && <AiAppsSettings />}
       {tab === "editor" && <EditorSettings />}
       {tab === "look" && <section aria-labelledby="look"><h2 id="look">Appearance</h2><div className="card look-card"><Appearance /></div></section>}
       {tab === "publishing" && <Publishing />}
@@ -186,13 +188,14 @@ function PictureSettings({ onSpent }: { onSpent: () => void }) {
     }
     setTesting(false);
   };
+  const payer = data.connections.find((c) => c.id === s?.connectionId)?.provider;
   const list = models && s && !models.some((m) => m.id === s.model) ? [{ id: s.model, note: "not in the list of your account", qualities: s.qualities }, ...models] : models;
   return (
     <div className="card form-grid">
       <h3 className="wide">Pictures</h3>
       {!s ? <p className="wide">To make pictures, add an AI from OpenAI or Google Gemini above, with an API key. The same key works for text and pictures.{connections.some((c) => c.account) && " A ChatGPT plan cannot make pictures for other apps."}</p> : (
         <>
-          <Field label="Made with">{(p) => <select {...p} value={s.connectionId} disabled={busy} onChange={(e) => choose({ connectionId: +e.target.value })}>{data.connections.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>}</Field>
+          <Field label="Made with" help={payer === "gemini" ? "Uses your Google Gemini API key." : "Uses your OpenAI API key, not your ChatGPT plan."}>{(p) => <select {...p} value={s.connectionId} disabled={busy} onChange={(e) => choose({ connectionId: +e.target.value })}>{data.connections.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>}</Field>
           <Field label="Picture model" help={modelError ? <span className="bad-text">{modelError}</span> : undefined}>{(p) => <select {...p} value={s.model} disabled={busy} onChange={(e) => choose({ model: e.target.value })}>{(list ?? [{ id: s.model, note: "" }]).map((m) => <option key={m.id} value={m.id}>{m.id}{m.note && ` (${m.note})`}</option>)}</select>}</Field>
           <Field label="Usual quality" help="You can choose another one for each picture.">{(p) => <select {...p} value={s.quality} disabled={busy} onChange={(e) => choose({ quality: e.target.value as Quality })}>{s.qualities.map((q) => <option key={q.id} value={q.id}>{QUALITY_NAME[q.id]}, about {cents(q.cost)} each</option>)}</select>}</Field>
           <div className="wide actions start"><Button busy={testing} disabled={busy} onClick={() => void test()}>{testing ? "Making a test picture" : "Test"}</Button><span className="muted">{testing ? "This can take up to two minutes." : `Makes one small picture for about ${cents(s.qualities[0]!.cost)}.`}</span></div>

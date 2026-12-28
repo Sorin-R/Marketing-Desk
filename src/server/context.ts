@@ -46,6 +46,8 @@ export interface Hub {
   fetch: typeof fetch;
   /** Everything is being moved to the server or back at this moment. Nothing may be written then. */
   moving?: boolean;
+  /** Tests only: a pretended downloader for videos, as the words that start it. */
+  helper?: string[];
   /** Tests only: other places for the photo and video editors. */
   editors: Partial<Record<EditorId, EditorPlace>>;
   /** Tests only: lets the page reader open addresses on this machine. */
@@ -78,6 +80,7 @@ export const createHub = (env: Env, db: Db, overrides: Partial<Hub> = {}): Hub =
   now: overrides.now ?? Date.now,
   editors: overrides.editors ?? {},
   allowPrivatePages: overrides.allowPrivatePages,
+  helper: overrides.helper,
   fetch: overrides.fetch ?? ((input, init) => fetch(input, init)),
 });
 

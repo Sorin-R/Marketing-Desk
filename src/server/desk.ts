@@ -10,6 +10,7 @@ import { Checker } from "./check.ts";
 import { Competitors } from "./competitors.ts";
 import { audit, type Ctx, type Hub, UserError } from "./context.ts";
 import { one, transaction } from "./db.ts";
+import { downloaderOf } from "./downloader.ts";
 import { Editor } from "./editor.ts";
 import { FollowUps } from "./followups.ts";
 import { Inbox } from "./inbox.ts";
@@ -225,7 +226,7 @@ export class Desk implements Businesses {
 
   stop(): Promise<unknown> {
     clearTimeout(this.#again);
-    return Promise.all(this.each().map((r) => r.stop()));
+    return Promise.all([downloaderOf(this.hub).stop(), ...this.each().map((r) => r.stop())]);
   }
 
   close(): void {

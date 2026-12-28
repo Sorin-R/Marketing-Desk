@@ -102,6 +102,8 @@ If the network says how a post did, add `numbers`. The app then asks for the pos
 
 If the network lets the app read the public posts of others, add `look`. It gets the name of an account and returns its followers and newest posts for the page Competitors. `src/server/connectors/bluesky.ts` is a short example.
 
+If the network lets the app search the posts of everybody, add `search`. It gets all words at once, so that one sign-in is enough, and returns the public posts for each of them for the part Mentions of the page Competitors. `src/server/connectors/mastodon.ts` is a short example.
+
 `measures` lists what the network can tell about a post, so the Metrics page also shows the numbers that are still unknown. `words` gives a number the name that people know from this network, and `silent` says in one or two sentences what the network keeps to itself.
 
 If the network also tells something about the whole channel, add `account`. The app asks every six hours and keeps one line for each day, so it can show the growth. `now` has the numbers of this moment, `recent` those that the network counted for the last 28 days.

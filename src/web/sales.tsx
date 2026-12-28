@@ -56,7 +56,7 @@ export function Purchases({ list, today, currency, busy, add, remove }: { list: 
         <form onSubmit={save}>
           <div className="form-grid">
             <Field label="Bought on">{(p) => <input {...p} type="date" required max={today} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} />}</Field>
-            <Field label={`Amount in ${currency} (optional)`} error={amount === undefined ? "Write only the amount, for example 25 or 25.50." : undefined} help={amount ? showAmount(amount, currency) : "You can leave it empty."}>{(p) => <input {...p} inputMode="decimal" autoComplete="off" maxLength={20} autoFocus value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />}</Field>
+            <Field label={`Amount in ${currency} (optional)`} error={amount === undefined ? "Write only the amount, for example 25 or 25.50." : undefined} help={amount ? showAmount(amount, currency) : "You can leave it empty."}>{(p) => <input {...p} inputMode="decimal" autoComplete="off" maxLength={20} data-first value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />}</Field>
           </div>
           <div className="actions start"><Button type="submit" kind="primary" busy={busy} disabled={amount === undefined}>Save purchase</Button><Button onClick={() => setForm(null)}>Cancel</Button></div>
         </form>

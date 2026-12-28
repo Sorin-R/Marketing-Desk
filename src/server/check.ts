@@ -6,6 +6,7 @@ import { hasOf, wordsInOptions } from "../shared/options.ts";
 import { utcToLocal } from "../shared/time.ts";
 import type { Post } from "../shared/types.ts";
 import { describeBrain, getBrain } from "./brain.ts";
+import { mentions } from "./cards.ts";
 import { type Ctx, getSettings, UserError } from "./context.ts";
 import { all, one, run } from "./db.ts";
 import { LlmError } from "./llm/errors.ts";
@@ -92,7 +93,17 @@ export class Checker {
 
   /** Changes with everything that the answer depends on. */
   #stamp(c: Content): string {
-    return createHash("sha256").update(JSON.stringify([1, c, this.#moment(c).slice(0, 10), describeBrain(getBrain(this.#ctx)), getSettings(this.#ctx).checkFacts])).digest("base64url");
+    // Only when there are any, so that posts from before this rule do not have to be paid for again.
+    const rivals = this.#rivals(c);
+    return createHash("sha256").update(JSON.stringify([1, c, this.#moment(c).slice(0, 10), describeBrain(getBrain(this.#ctx)), getSettings(this.#ctx).checkFacts, ...rivals])).digest("base64url");
+  }
+
+  /** The competitors that this post names, by their name or their website. */
+  #rivals(c: Content): string[] {
+    const { db } = this.#ctx;
+    const text = [c.title, ...c.texts.map((t) => t.text)].join("\n"), profile = describeBrain(getBrain(this.#ctx));
+    const host = (site: string) => (URL.canParse(site) ? new URL(site).hostname.replace(/^www\./, "") : "");
+    return all<{ name: string; site: string }>(db, "SELECT name, site FROM competitors ORDER BY id").filter((r) => mentions(text, [r.name], profile).length || (host(r.site) && text.toLowerCase().includes(host(r.site)))).map((r) => r.name);
   }
 
   /** What was found about exactly this version of the post, or null when it was not checked yet. */
@@ -154,7 +165,8 @@ export class Checker {
       const why = await this.tryLink(ctx, link, site !== null && own.includes(site));
       return why ? [{ kind: "link", about: link, say: `${link.length > 90 ? `${link.slice(0, 90)}…` : link} ${why}` }] : [];
     }));
-    return arrangeWarnings([...texts.flatMap((t) => looksWrong(t, day, profile)), ...broken.flat()]);
+    const rivals = this.#rivals(c).slice(0, 2).map((name): Warning => ({ kind: "claim", about: name, say: `You name your competitor “${name}”. A comparison must be fair, about things that people can check, and you need the proof.` }));
+    return arrangeWarnings([...texts.flatMap((t) => looksWrong(t, day, profile)), ...rivals, ...broken.flat()]);
   }
 
   async #facts(c: Content, said: string, free: Warning[]): Promise<Outcome> {

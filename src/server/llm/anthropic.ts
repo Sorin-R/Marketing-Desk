@@ -33,6 +33,7 @@ function toMessages(turns: Turn[], owner: string): Beta[] {
       return {
         role: "user",
         content: [
+          ...(turn.papers ?? []).map((p) => ({ type: "document" as const, title: p.name, source: { type: "base64" as const, media_type: "application/pdf" as const, data: p.base64 } })),
           ...(turn.images ?? []).map((i) => ({
             type: "image" as const,
             source: { type: "base64" as const, media_type: i.mime as "image/png", data: i.base64 },

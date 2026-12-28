@@ -1,5 +1,5 @@
 /** Records the owner's voice, or takes it from a sound file, and makes it ready for a scene. Nothing leaves the computer but the finished sound. */
-import { cleanVoice, wavOf } from "../../shared/sound.ts";
+import { cleanVoice, MOST_SAID, wavOf } from "../../shared/sound.ts";
 import { MOST_SPOKEN } from "../../shared/videos.ts";
 
 const RATE = 48_000;
@@ -23,7 +23,9 @@ export async function startRecording(): Promise<Recording> {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (e) {
-    throw new Error(REFUSED[(e as DOMException).name] ?? "The microphone could not be opened. You can also choose a sound file.");
+    // The name stays, so that another page can say it in its own words.
+    const { name } = e as DOMException;
+    throw Object.assign(new Error(REFUSED[name] ?? "The microphone could not be opened. You can also choose a sound file."), { name });
   }
   const room = new AudioContext();
   const ear = room.createAnalyser();
@@ -59,18 +61,28 @@ export async function startRecording(): Promise<Recording> {
 
 /** Without the silence around the words, without the rumble of the table, and as loud as the other voices. */
 export async function toVoice(from: Blob): Promise<Blob> {
-  const sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await from.arrayBuffer()).catch(() => null);
+  const clean = await cleaned(from, RATE);
+  if (clean.length > MOST_SPOKEN * RATE) throw new Error(`A scene can have at most ${MOST_SPOKEN} seconds of your voice. Record each scene on its own.`);
+  return new Blob([wavOf(clean, RATE)], { type: "audio/wav" });
+}
+/** Only for an AI that writes it down: small, and without the silence, which would cost money and make some models invent words. */
+export async function toSpeech(from: Blob, most = MOST_SAID): Promise<Blob> {
+  const rate = 16_000;
+  return new Blob([wavOf((await cleaned(from, rate)).subarray(0, most * rate), rate)], { type: "audio/wav" });
+}
+
+async function cleaned(from: Blob, rate: number): Promise<Float32Array<ArrayBuffer>> {
+  const sound = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await from.arrayBuffer()).catch(() => null);
   if (!sound) throw new Error("This browser cannot play this file. Use MP3, M4A or WAV.");
   if (sound.duration > 600) throw new Error("This recording is very long. Record each scene on its own.");
-  const room = new OfflineAudioContext(1, sound.length, RATE);
+  const room = new OfflineAudioContext(1, sound.length, rate);
   const node = room.createBufferSource(), low = room.createBiquadFilter();
   node.buffer = sound;
   low.type = "highpass";
   low.frequency.value = 80;
   node.connect(low).connect(room.destination);
   node.start();
-  const clean = cleanVoice((await room.startRendering()).getChannelData(0), RATE);
+  const clean = cleanVoice((await room.startRendering()).getChannelData(0), rate);
   if (!clean) throw new Error("Nothing was heard. Check the microphone, and speak closer to it.");
-  if (clean.length > MOST_SPOKEN * RATE) throw new Error(`A scene can have at most ${MOST_SPOKEN} seconds of your voice. Record each scene on its own.`);
-  return new Blob([wavOf(clean, RATE)], { type: "audio/wav" });
+  return clean;
 }

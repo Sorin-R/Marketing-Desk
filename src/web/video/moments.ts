@@ -7,7 +7,12 @@ export interface Moments { seconds: number; width: number; height: number; at: (
 export async function openMoments(item: MediaItem): Promise<Moments> {
   const response = await fetch(mediaUrl(item));
   if (!response.ok) throw new Error(`The video ${item.name} could not be opened.`);
-  const url = URL.createObjectURL(new Blob([await response.blob()], { type: "video/mp4" }));
+  return momentsOf(await response.blob());
+}
+/** Of a video on this computer. It is not sent anywhere. */
+export async function momentsOf(file: Blob): Promise<Moments> {
+  // A browser that can play an MOV file still refuses its name.
+  const url = URL.createObjectURL(new Blob([file], { type: /webm|ogg/.test(file.type) ? file.type : "video/mp4" }));
   const film = document.createElement("video");
   Object.assign(film, { muted: true, playsInline: true, preload: "auto" });
   const next = (event: string) => new Promise<void>((done, failed) => {

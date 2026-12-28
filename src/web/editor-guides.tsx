@@ -2,15 +2,17 @@
 import type { ReactNode } from "react";
 import { EDITORS, type EditorId } from "../shared/editor.ts";
 
-export interface EditorGuide { needs: string; steps: (address: ReactNode) => ReactNode[]; sent: ReactNode[]; usage: string; whenRemoved: string; otherAddress: string }
+export interface EditorGuide { needs: string; steps: (address: ReactNode) => ReactNode[]; sent: ReactNode[]; usage: string; whenRemoved: string;
+  /** What to do when the key belongs to another address than the one it needs. */
+  otherAddress: { steps: (address: ReactNode, known: string) => ReactNode[]; both: ReactNode } }
 
 export const GUIDES: Record<EditorId, EditorGuide> = {
   qboboo: {
     needs: "You need a free account and a key of your own. That takes about five minutes:",
     steps: (address) => [
-      <>Open <a href={EDITORS.qboboo.dashboard} target="_blank" rel="noreferrer">the dashboard of Qboboo</a> and fill in <strong>Create your account</strong>.</>,
-      <>As <strong>Website origin</strong>, enter exactly this address: {address}</>,
-      <>Under <strong>API keys</strong>, press <strong>New key</strong>, then <strong>Create key</strong>. Copy it right away, because it is shown only once.</>,
+      <>Open <a href={EDITORS.qboboo.dashboard} target="_blank" rel="noreferrer">the dashboard of Qboboo</a> and create an account, or sign in. It may send you a code by email first.</>,
+      <>Under <strong>API keys</strong>, press <strong>New key</strong>. As <strong>Website origin</strong>, enter exactly this address: {address}</>,
+      <>Press <strong>Create key</strong>, and copy the key right away, because it is shown only once.</>,
       <>Paste it here.</>,
     ],
     sent: [
@@ -22,6 +24,14 @@ export const GUIDES: Record<EditorId, EditorGuide> = {
     ],
     usage: "Photos do not count as finished videos. All plans of Qboboo are free, and you choose a larger one in its dashboard, under Subscription.",
     whenRemoved: "Your drafts stay at Qboboo, and are here again when you connect the same account.",
-    otherAddress: "An account works with one address only. For this address, make another free account and put its key here.",
+    otherAddress: {
+      steps: (address, known) => [
+        <>Open <a href={EDITORS.qboboo.dashboard} target="_blank" rel="noreferrer">the dashboard of Qboboo</a> and go to <strong>API keys</strong>.</>,
+        <>Find the key with <strong>{known}</strong>, and press <strong>Edit website</strong>.</>,
+        <>Enter exactly this address: {address} Then press <strong>Save website</strong>.</>,
+        <>Come back here and press <strong>Test</strong>. The key stays the same, so you do not need to paste it again.</>,
+      ],
+      both: <>Do you edit at the other address too? Then leave that key as it is. Press <strong>New key</strong> there for this address, and put the new one here with <strong>Use another key</strong>. Drafts stay with the address where you began them.</>,
+    },
   },
 };

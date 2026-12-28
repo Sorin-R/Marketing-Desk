@@ -16,6 +16,7 @@ import { LlmError } from "./llm/errors.ts";
 import type { Llm } from "./llm/service.ts";
 import { findNetwork } from "./networks.ts";
 import { channelKey } from "./results.ts";
+import { fence } from "./write.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -351,8 +352,9 @@ export class Inbox {
         conversation: (comments.get(t.id) ?? []).slice(-8).map((c) => ({ from: who(c), text: c.text ? short(c.text, 1_000) : "(only a picture, a video or a sticker)", ...(c.refused && { nobody_sees_it: c.refused }) })),
       };
     });
+    const compares = ctx.competitors?.cards.repliesFor(talks.flatMap((t) => (comments.get(t.id) ?? []).filter((c) => !c.own).slice(-8).map((c) => c.text))) ?? [];
     const { conversations } = await this.#llm.json("writing", judged, {
-      system: `${RULES}\n\n<business_profile>\n${describeBrain(getBrain(ctx))}\n</business_profile>`,
+      system: `${RULES}\n\n<business_profile>\n${describeBrain(getBrain(ctx))}\n</business_profile>${compares.length ? `\n\nSomebody may compare the business with another one. Then stay friendly, never name the other one, never say anything bad about it, and use what fits from these prepared answers:\n${fence("prepared_answers", JSON.stringify(compares))}` : ""}`,
       // Nobody can close the tag from inside a comment.
       turns: [{ role: "user", text: `<conversations>\n${JSON.stringify(material, null, 1).replaceAll("<", "\\u003c")}\n</conversations>` }],
       signal, onCost,

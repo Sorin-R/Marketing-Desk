@@ -119,7 +119,7 @@ test("in the chat, settings are named, used and checked", async () => {
   const ctx = testApp();
   const youtube = channel(ctx, "youtube");
   const x = channel(ctx, "x");
-  const use = (name: string, input: object) => TOOLS.find((t) => t.name === name)!.run(input as never, ctx, new AbortController().signal) as Promise<{ content: any }>;
+  const use = (name: string, input: object) => { const t = TOOLS.find((x) => x.name === name)!; return t.run(t.schema.parse(input) as never, ctx, new AbortController().signal, 0) as Promise<{ content: any }>; };
   const { content } = await use("list_channel_settings", { networks: ["youtube", "facebook"] });
   expect(content.networks.map((n: any) => n.network)).toEqual(["youtube"]);
   expect(Object.keys(content.networks[0].settings)).toEqual(expect.arrayContaining(["privacy", "tags", "language"]));

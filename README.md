@@ -17,7 +17,7 @@
 - **An inbox for comments and reviews,** with suggested answers. People who may want to buy come first.
 - **Numbers you can use.** Charts for all channels, best times, what works, and which posts brought customers. Everything can be downloaded.
 - **It builds its own tools.** Write “Add a tool to send promotions by email” in the chat. The assistant builds it, tests it in a locked area, and lets you try it first.
-- **Competitors.** See what others in your trade post, what works for them, and what none of them talks about.
+- **Competitors.** Hear what matters about others in your trade, with proof: a new price, an offer, a new page, a post that took off. And what you could do about it, up to a finished campaign that waits for your yes. Also: what works in your trade, who is talked about, and whom AI assistants name.
 - **Contacts** who agreed to get emails, with welcome and “we miss you” letters. They wait for your yes too, unless you allow them to go out by themselves.
 - **Several businesses,** each with its own channels, posts and customers, strictly apart.
 - **Your data stays with you.** No account with us, no tracking, and no cloud service in between.
@@ -28,7 +28,7 @@
 | **Inbox** | **Metrics** |
 | ![A comment with an answer that the AI suggests](docs/pictures/inbox.png) | ![Charts with views, responses and followers of all channels](docs/pictures/metrics.png) |
 | **Chat** | **Competitors** |
-| ![The assistant answers with a plan for next week](docs/pictures/chat.png) | ![What three competitors did, and two topics that none of them talks about](docs/pictures/competitors.png) |
+| ![The assistant answers with a plan for next week](docs/pictures/chat.png) | ![What matters now about three competitors, with the proof and what you could do](docs/pictures/competitors.png) |
 
 The business in the video and in the pictures is invented.
 

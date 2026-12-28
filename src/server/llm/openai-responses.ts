@@ -16,9 +16,10 @@ function toInput(system: string, turns: Turn[], owner: string, group?: string): 
     if (turn.role === "user") {
       out.push({
         role: "user",
-        content: turn.images?.length
+        content: turn.images?.length || turn.papers?.length
           ? [
-              ...turn.images.map((i) => ({ type: "input_image" as const, detail: "auto" as const, image_url: `data:${i.mime};base64,${i.base64}` })),
+              ...(turn.papers ?? []).map((p) => ({ type: "input_file" as const, filename: p.name, file_data: `data:application/pdf;base64,${p.base64}` })),
+              ...(turn.images ?? []).map((i) => ({ type: "input_image" as const, detail: "auto" as const, image_url: `data:${i.mime};base64,${i.base64}` })),
               { type: "input_text" as const, text: turn.text },
             ]
           : turn.text,
@@ -35,6 +36,10 @@ function toInput(system: string, turns: Turn[], owner: string, group?: string): 
   }
   return out;
 }
+
+const isJson = (text: string): boolean => {
+  try { return typeof JSON.parse(text) === "object"; } catch { return false; }
+};
 
 function problem(code: string | null | undefined, message: string): LlmError {
   const text = `${code ?? "error"}: ${message}`;
@@ -87,24 +92,30 @@ export async function askByResponses(client: OpenAI, t: Target, req: LlmRequest,
 
   let final: OpenAI.Responses.Response | null = null;
   let message = "";
+  // The last event should hold everything. In case it does not, the pieces are kept as they come.
+  const items = new Map<number, Output>(), written = new Map<string, string>();
   for await (const e of stream) {
     if (e.type === "response.output_text.delta") {
       // A model can write a remark, use a tool, and then write the answer. These are separate paragraphs.
       if (message && message !== e.item_id) req.onText?.("\n\n");
       message = e.item_id;
+      written.set(e.item_id, (written.get(e.item_id) ?? "") + e.delta);
       req.onText?.(e.delta);
-    } else if (e.type === "response.completed" || e.type === "response.incomplete") final = e.response;
+    } else if (e.type === "response.output_item.done") items.set(e.output_index, e.item);
+    else if (e.type === "response.completed" || e.type === "response.incomplete") final = e.response;
     else if (e.type === "response.failed") throw problem(e.response.error?.code, e.response.error?.message ?? "The answer failed.");
     else if (e.type === "error") throw problem(e.code, e.message);
   }
   if (!final) throw new LlmError("network", "The answer ended before it was complete.");
 
-  const parts = final.output.flatMap((o) => (o.type === "message" ? [o.content] : []));
+  const output = final.output.length >= items.size ? final.output : [...items].toSorted(([a], [b]) => a - b).map(([, item]) => item);
+  const parts = output.flatMap((o) => (o.type === "message" ? [o.content] : []));
   const texts = parts.map((content) => content.flatMap((c) => (c.type === "output_text" ? [c.text] : [])).join("")).filter(Boolean);
+  if (!texts.length) texts.push(...[...written.values()].filter(Boolean));
   const refusal = parts.flat().flatMap((c) => (c.type === "refusal" ? [c.refusal] : [])).join("");
   const why = final.status === "incomplete" ? final.incomplete_details?.reason : null;
   const toolCalls = final.status === "completed"
-    ? final.output.flatMap((o) => {
+    ? output.flatMap((o) => {
         if (o.type !== "function_call") return [];
         let input: unknown;
         try {
@@ -116,13 +127,14 @@ export async function askByResponses(client: OpenAI, t: Target, req: LlmRequest,
       })
     : [];
   return {
-    text: (req.json ? texts.at(-1) : texts.join("\n\n")) || refusal,
+    // With a search, a remark can come after the answer as well as before it.
+    text: (req.json ? texts.findLast(isJson) ?? texts.at(-1) : texts.join("\n\n")) || refusal,
     toolCalls,
     stop: refusal || why === "content_filter" ? "refusal" : why === "max_output_tokens" ? "length" : toolCalls.length ? "tool" : final.status === "completed" ? "end" : "other",
     tokensIn: final.usage?.input_tokens ?? 0,
     tokensOut: final.usage?.output_tokens ?? 0,
     model: final.model || t.model,
-    raw: { from: owner, value: final.output },
-    ...(search && searched(final.output, final.usage)),
+    raw: { from: owner, value: output },
+    ...(search && searched(output, final.usage)),
   };
 }

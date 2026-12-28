@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { saveAccount } from "../src/server/accounts.ts";
 import { saveBrain } from "../src/server/brain.ts";
-import { Competitors, competitorsForAi, inOwnWords } from "../src/server/competitors.ts";
+import { Competitors, competitorsForAi } from "../src/server/competitors.ts";
+import { inOwnWords } from "../src/server/own-words.ts";
 import { connector } from "../src/server/connectors/index.ts";
 import { type Ctx, saveSettings } from "../src/server/context.ts";
 import { all, one, run } from "../src/server/db.ts";
@@ -63,7 +64,7 @@ test("addresses: every way to write a profile leads to the same place, and other
   expect(maybeMastodon("https://social.example/@soup")).toEqual({ kind: "mastodon", handle: "soup@social.example", url: "https://social.example/@soup" });
   expect(maybeMastodon("https://medium.com/@soup")).toBeNull();
   expect(maybeMastodon("https://social.example/@soup/123")).toBeNull();
-  expect(adLinks({ name: "Soup & Co", site: "https://www.soup.example" }).map((l) => l.url)).toEqual([expect.stringMatching(/^https:\/\/www\.facebook\.com\/ads\/library\/\?.*q=Soup\+%26\+Co$/), "https://adstransparency.google.com/?region=anywhere&domain=soup.example"]);
+  expect(adLinks({ name: "Soup & Co", site: "https://www.soup.example" }).map((l) => l.url)).toEqual([expect.stringMatching(/^https:\/\/www\.facebook\.com\/ads\/library\/\?.*q=Soup\+%26\+Co$/), "https://adstransparency.google.com/?region=anywhere&domain=soup.example", "https://library.tiktok.com/ads?region=all&adv_name=Soup+%26+Co&query_type=1", "https://www.linkedin.com/ad-library/search?accountOwner=Soup+%26+Co"]);
 });
 
 test("better than usual: each channel is measured by itself, with the post in the middle, and only when there is enough", () => {
@@ -143,16 +144,16 @@ test("adding: the app finds the channels on the website, and only what the owner
   const found = await c.find(web.url);
   expect(found).toEqual({
     name: expect.any(String), site: web.url, about: "Soups to take away", note: null,
-    spots: [expect.objectContaining({ kind: "instagram", handle: "souphouse" }), expect.objectContaining({ kind: "feed", url: `${web.url}/feed/` }), expect.objectContaining({ kind: "facebook", handle: "souphouse" })],
+    spots: [expect.objectContaining({ kind: "instagram", handle: "souphouse" }), expect.objectContaining({ kind: "feed", url: `${web.url}/feed/` }), { kind: "site", handle: web.url, url: `${web.url}/` }, expect.objectContaining({ kind: "facebook", handle: "souphouse" })],
     pages: [{ url: `${web.url}/prices`, label: "Prices" }, { url: `${web.url}/menu`, label: "Our menu" }],
   });
   // Looking for the channels saves nothing.
   expect(c.view().competitors).toEqual([]);
-  const id = await c.add({ name: " Soup House ", site: `${web.url}/start?x=1`, about: "Soups", places: [...found.spots.map((s) => ({ address: s.url, ...(s.kind === "feed" && { as: "feed" as const }) })), { address: `${web.url}/menu`, as: "page" }] });
+  const id = await c.add({ name: " Soup House ", site: `${web.url}/start?x=1`, about: "Soups", places: [...found.spots.map((s) => ({ address: s.url, ...((s.kind === "feed" || s.kind === "site") && { as: s.kind as "feed" | "site" }) })), { address: `${web.url}/menu`, as: "page" }] });
   await c.idle();
   const { competitor, posts } = c.viewOne(id);
   expect(competitor).toMatchObject({ name: "Soup House", site: web.url, about: "Soups" });
-  expect(competitor.places.map((p) => [p.kind, p.followers, p.note, p.readAt])).toEqual([["instagram", 900, null, NOW], ["feed", null, null, NOW], ["facebook", null, null, null], ["page", null, null, NOW]]);
+  expect(competitor.places.map((p) => [p.kind, p.followers, p.note, p.readAt])).toEqual([["instagram", 900, null, NOW], ["feed", null, null, NOW], ["site", null, expect.stringMatching(/keeps no list of its pages/), null], ["facebook", null, null, null], ["page", null, null, NOW]]);
   expect(competitor.places[0]).toMatchObject({ usual: 11.5, total: 6, gained: null });
   expect(competitor.places[0]!.perWeek).toBeCloseTo(2.33, 1);
   expect(posts[0]).toMatchObject({ kind: "feed", form: "article", text: "New winter soups\nThree of them", times: null, best: false });
@@ -249,7 +250,7 @@ test("Instagram: only with the own connection, and what they delete is deleted h
   expect(posts.at(-1)!.numbers).toEqual({ comments: 0 });
   // The own channel stands beside theirs.
   expect(c.view().comparisons).toEqual([{ kind: "instagram", name: "Instagram", sides: [
-    { competitorId: null, name: "@cornerkitchen", followers: null, gained: null, perWeek: 0, usual: null }, expect.objectContaining({ competitorId: id, name: "Soup", followers: 130 }),
+    { competitorId: null, name: "@cornerkitchen", place: expect.any(String), followers: null, gained: null, perWeek: 0, usual: null }, expect.objectContaining({ competitorId: id, name: "Soup", followers: 130 }),
   ] }]);
   // A key that Meta no longer takes is told in words, and the last numbers stay.
   net.onRequest = () => Response.json({ error: { message: "Error validating access token", code: 190 } }, { status: 401 });

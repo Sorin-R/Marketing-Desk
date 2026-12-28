@@ -170,7 +170,7 @@ export function writeWav({ rate, bytes }: Pcm): Buffer {
   head.writeUInt32LE(bytes.length, 40);
   return Buffer.concat([head, bytes]);
 }
-const lengthOf = (p: Pcm) => p.bytes.length / 2 / p.rate;
+export const lengthOf = (p: Pcm) => p.bytes.length / 2 / p.rate;
 
 /** Without the silence before and after the words, so that the picture does not wait for nothing. */
 export function trim(p: Pcm): Pcm {

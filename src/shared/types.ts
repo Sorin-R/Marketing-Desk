@@ -1,4 +1,5 @@
 /** Shapes shared by the server and the web interface. */
+import type { Attached } from "./attach.ts";
 import type { Hint, Options } from "./options.ts";
 import type { Look, Quality } from "./pictures.ts";
 import type { PostNumbers } from "./results.ts";
@@ -73,6 +74,8 @@ export interface Usage { business: string | null; cost: number; tokens: number }
 
 export interface Connection {
   id: number;
+  /** Its models can open PDF files. */
+  readsPdf: boolean;
   provider: string;
   label: string;
   baseUrl: string;
@@ -362,6 +365,8 @@ export interface ShownCards {
   requests?: number[];
   pictures?: number[];
   videos?: number[];
+  /** Suggestions for skills. */
+  skills?: number[];
 }
 
 export type ChatEvent =
@@ -381,6 +386,8 @@ export interface ChatMessageView {
   role: "user" | "assistant";
   text: string;
   tools: ({ name: string; label: string; error: boolean } & ShownCards)[];
+  /** What the owner added to the message. */
+  attached?: Attached[];
   /** The same text and tools in the order in which they came. Only for answers. */
   steps?: { text: string; tools: ChatMessageView["tools"] }[];
 }

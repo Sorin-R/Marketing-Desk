@@ -17,7 +17,7 @@ function toContents(turns: Turn[], owner: string): Content[] {
     if (turn.role === "user") {
       return {
         role: "user",
-        parts: [...(turn.images ?? []).map((i): Part => ({ inlineData: { mimeType: i.mime, data: i.base64 } })), { text: turn.text }],
+        parts: [...(turn.papers ?? []).map((p): Part => ({ inlineData: { mimeType: "application/pdf", data: p.base64 } })), ...(turn.images ?? []).map((i): Part => ({ inlineData: { mimeType: i.mime, data: i.base64 } })), { text: turn.text }],
       };
     }
     if (turn.role === "tool") {

@@ -1,7 +1,7 @@
 import type { Limits } from "../../shared/types.ts";
 import { chosen, names, words } from "./beside.ts";
 import { base, filePart, safeHost } from "./http.ts";
-import { type Connector, type ConnectorCtx, PublishError } from "./types.ts";
+import { type Connector, type ConnectorCtx, type Found, PublishError } from "./types.ts";
 
 const auth = (ctx: ConnectorCtx) => ({ authorization: `Bearer ${ctx.creds.token}` });
 
@@ -108,7 +108,10 @@ function mastodonApi(options: Pick<Connector, "network" | "name" | "description"
   };
 }
 
-export const mastodon = mastodonApi({
+interface Toot { id: string; uri?: string; created_at?: string; content?: string; url?: string | null; account?: { acct?: string } }
+const MOST = 40;
+
+export const mastodon: Connector = { ...mastodonApi({
   network: "mastodon",
   name: "Mastodon",
   measures: { post: ["likes", "comments", "shares", "reposts", "quotes"], words: { likes: "Favourites", comments: "Replies", reposts: "Boosts" }, silent: "Mastodon does not count views." },
@@ -116,11 +119,33 @@ export const mastodon = mastodonApi({
   example: "https://mastodon.social",
   guide: [
     "On your Mastodon server, open Preferences, then Development, then New application.",
-    "Give it a name. Keep the permissions read:accounts, read:statuses, write:media and write:statuses.",
+    "Give it a name. Keep the permissions read:accounts, read:search, read:statuses, write:media and write:statuses.",
     "Open the new application and copy Your access token.",
   ],
   limits: { text: 500, count: "graphemes", linkLength: 23, media: 4, mediaTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4"], mediaSize: 16_000_000 },
-});
+}),
+  /** Hashtags are open to everybody. Other words are found only with a key that may search, and only in posts whose writers allow it. */
+  async search(ctx, phrases) {
+    const site = base(ctx.creds.server!), out: Found[] = [];
+    let may = true;
+    for (const phrase of phrases) {
+      const tag = encodeURIComponent(phrase.normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase());
+      const tagged = (await ctx.http(`${site}/api/v1/timelines/tag/${tag}?limit=${MOST}`, { headers: auth(ctx) })).json<Toot[]>();
+      let said: Toot[] = [];
+      if (may) {
+        const reply = await ctx.http(`${site}/api/v2/search?${new URLSearchParams({ q: `"${phrase.replaceAll('"', " ").trim()}"`, type: "statuses", limit: String(MOST) })}`, { headers: auth(ctx), accept: [403] });
+        if (reply.status === 403) may = false;
+        else said = reply.json<{ statuses?: Toot[] }>().statuses ?? [];
+      }
+      out.push({
+        whole: tagged.length < MOST && said.length < MOST,
+        posts: [...new Map([...tagged, ...said].map((t) => [t.uri ?? t.id, t])).entries()].map(([id, t]) => ({ id, at: Date.parse(t.created_at ?? ""), author: t.account?.acct ?? "", text: t.content ?? "", url: t.url ?? null, html: true })),
+        ...(!may && { note: "Your Mastodon key may not search, so the app finds only hashtags there. Create a new key with the permission read:search and connect again." }),
+      });
+    }
+    return out;
+  },
+};
 
 export const pixelfed = mastodonApi({
   network: "pixelfed",

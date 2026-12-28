@@ -480,6 +480,10 @@ export class Phone {
       }
     }
     if (tell.online) await this.#locked((row) => this.#online(row));
+    // The owner switches this on for itself, on the page Competitors.
+    for (const m of this.#ctx.competitors?.forPhone(this.#row()?.since ?? 0) ?? []) {
+      await this.#once(m.about, () => "told", async (row) => this.#save({ about: m.about, stamp: "told", message: await this.#send(row, m.text.slice(0, LONGEST), this.#link("/competitors"), this.#night()), text: "", state: "told" }));
+    }
   }
 
   /** What is found goes into the message. It never keeps a post back, so a mistake in here is only written down. Buttons work in the meantime. */
@@ -665,6 +669,11 @@ export class Phone {
     const n = this.#note(about);
     const [kind, id] = about.split(":") as [string, string];
     if (!n || kind === "online") return;
+    if (kind === "rivals") {
+      // Kept only so that nothing is told twice.
+      if (n.at < ctx.now() - 60 * DAY) this.#forget(about);
+      return;
+    }
     if (kind === "account") {
       if (this.#brokenChannels().find((a) => a.about === about)?.stamp !== n.stamp) this.#forget(about);
       return;

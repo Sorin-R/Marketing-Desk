@@ -81,8 +81,19 @@ export class Editor {
   /** `address`: the page that will hold the editor. The browser names it itself, and the app has already refused every other website. */
   async open(id: EditorId, address: string | undefined): Promise<EditorPass> {
     if (!address) throw new UserError("Your browser did not say which page this is. Please load the page again.");
-    const { key, person } = this.#connected(id);
-    return this.#kinds[id]!.open(this.#call(id, key), address, person);
+    const { key, person, checked } = this.#connected(id);
+    let pass: EditorPass;
+    try {
+      pass = await this.#kinds[id]!.open(this.#call(id, key), address, person);
+    } catch (e) {
+      // The key may have got another address since the last test. Then the settings say so, and how to change it.
+      if (e instanceof UserError && e.status === 409) await this.test(id).catch(() => undefined);
+      throw e;
+    }
+    const last = checked ? (JSON.parse(checked) as NonNullable<EditorState["checked"]>) : null;
+    // It opened, so the key belongs to this address now, whatever the last test said.
+    if (last?.address && last.address !== address) run(this.#ctx.db, "UPDATE editors SET checked = ? WHERE id = ?", JSON.stringify({ ...last, address }), id);
+    return pass;
   }
 
   /** Remembers what a draft began with, so that a result from it is described and marked like the original. */

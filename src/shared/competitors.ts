@@ -1,18 +1,22 @@
+import type { CardsView } from "./cards.ts";
+import type { EventView, MarketView, WatchView } from "./events.ts";
 import { ENOUGH_POSTS, type Numbers, responses } from "./results.ts";
 
 /** Other businesses whose public posts and pages the owner wants to see. Shared by the server and the web interface. */
 
 const INFO = {
   // The app reads these.
-  instagram: "Instagram", youtube: "YouTube", bluesky: "Bluesky", mastodon: "Mastodon", feed: "News on the website", page: "Page on the website",
+  instagram: "Instagram", youtube: "YouTube", bluesky: "Bluesky", mastodon: "Mastodon", feed: "News on the website", page: "Page on the website", site: "New pages on the website",
   // These do not let an app read the posts of others. The page has a link, and the owner looks there.
-  facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn", x: "X", threads: "Threads", pinterest: "Pinterest", telegram: "Telegram",
+  facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn", x: "X", threads: "Threads", pinterest: "Pinterest", snapchat: "Snapchat", telegram: "Telegram",
+  // No place of theirs, and never on the screen. The prices and offers of what the owner added hang on it, so that they stand beside those of their pages.
+  found: "What you added",
 } as const;
 export type PlaceKind = keyof typeof INFO;
 export const PLACE_NAMES: Record<PlaceKind, string> = INFO;
 export const PLACE_KINDS = Object.keys(INFO) as PlaceKind[];
 
-const READ: readonly PlaceKind[] = ["instagram", "youtube", "bluesky", "mastodon", "feed", "page"];
+const READ: readonly PlaceKind[] = ["instagram", "youtube", "bluesky", "mastodon", "feed", "page", "site"];
 export const isRead = (kind: PlaceKind): boolean => READ.includes(kind);
 /** The app may compare the numbers of these. YouTube allows apps to show its numbers, but not to calculate with them. */
 const COMPARED: readonly PlaceKind[] = ["instagram", "bluesky", "mastodon"];
@@ -20,7 +24,11 @@ export const isCompared = (kind: PlaceKind): boolean => COMPARED.includes(kind);
 /** The app reads them with the owner's own connection to the same network. */
 export const NEEDS_OWN: readonly PlaceKind[] = ["instagram", "youtube"];
 
-export const MOST_COMPETITORS = 10;
+/** On these the AI can look for profiles of competitors, as far as search engines know them. */
+export const PROFILE_KINDS = ["instagram", "facebook", "tiktok", "x", "snapchat", "linkedin", "threads", "pinterest"] as const satisfies readonly PlaceKind[];
+export type ProfileKind = (typeof PROFILE_KINDS)[number];
+
+export const MOST_COMPETITORS = 30;
 export const MOST_PLACES = 12;
 /** Pages of their website. Each one is one more visit a day. */
 export const MOST_PAGES = 5;
@@ -42,7 +50,7 @@ export function spotFrom(address: string): Spot | null {
   const full = /^https?:\/\//i.test(text) ? text : `https://${text}`;
   if (!URL.canParse(full)) return null;
   const url = new URL(full);
-  const host = url.hostname.toLowerCase().replace(/^(www|m|mobile|web|[a-z]{2}-[a-z]{2}|[a-z]{2})\.(?=(instagram|facebook|youtube|tiktok|linkedin|twitter|x|threads|pinterest)\.)/, "");
+  const host = url.hostname.toLowerCase().replace(/^(www|m|mobile|web|[a-z]{2}-[a-z]{2}|[a-z]{2})\.(?=(instagram|facebook|youtube|tiktok|linkedin|twitter|x|threads|pinterest|snapchat)\.)/, "");
   const parts = url.pathname.split("/").filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
   const [first = "", second = ""] = parts;
   const name = first.replace(/^@/, "");
@@ -58,6 +66,9 @@ export function spotFrom(address: string): Spot | null {
   if (host === "bsky.app") return first === "profile" && /^(did:[a-z]+:[\w.:-]+|[a-z\d.-]+)$/i.test(second) ? spot("bluesky", second.toLowerCase(), `https://bsky.app/profile/${second.toLowerCase()}`) : null;
   if (host === "facebook.com" || host === "fb.com") {
     if (first === "profile.php" && /^\d+$/.test(url.searchParams.get("id") ?? "")) return spot("facebook", url.searchParams.get("id")!, `https://www.facebook.com/profile.php?id=${url.searchParams.get("id")}`);
+    // The newer form for pages without a name of their own: /p/The-Ladle-61550000000000
+    const numbered = first === "p" && /-(\d{6,})$/.exec(second)?.[1];
+    if (numbered) return spot("facebook", numbered, `https://www.facebook.com/p/${encodeURIComponent(second)}/`);
     const page = first === "pages" || first === "people" ? parts[2] : name;
     return page && (usable(page) || /^\d+$/.test(page)) ? spot("facebook", page, `https://www.facebook.com/${encodeURIComponent(page)}`) : null;
   }
@@ -66,8 +77,20 @@ export function spotFrom(address: string): Spot | null {
   if (host === "x.com" || host === "twitter.com") return /^\w{1,15}$/.test(name) && usable(name) ? spot("x", name, `https://x.com/${name}`) : null;
   if (host === "threads.com" || host === "threads.net") return first.startsWith("@") && usable(name) ? spot("threads", name, `https://www.threads.com/@${name}`) : null;
   if (/^pinterest\.[a-z.]{2,6}$/.test(host)) return usable(name) ? spot("pinterest", name, `https://www.pinterest.com/${encodeURIComponent(name)}/`) : null;
+  if (host === "snapchat.com" || host === "story.snapchat.com") {
+    const who = first === "add" || first === "s" ? second : first.startsWith("@") ? name : "";
+    return /^[a-z][\w.-]{1,30}$/i.test(who) ? spot("snapchat", who.toLowerCase(), `https://www.snapchat.com/add/${who.toLowerCase()}`) : null;
+  }
   if (host === "t.me" || host === "telegram.me") return usable(name) ? spot("telegram", name, `https://t.me/${name}`) : null;
   return null;
+}
+
+/** One name for a website or a profile, however its address is written. */
+export function sameKey(address: string): string {
+  const s = spotFrom(address);
+  if (s) return `${s.kind}:${s.handle.toLowerCase()}`;
+  const full = /^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`;
+  return address.trim() && URL.canParse(full) ? new URL(full).hostname.toLowerCase().replace(/^www\./, "") : "";
 }
 
 /** An address such as https://some.server/@name is how Mastodon writes a profile. Others do too, so the app still has to ask that server. */
@@ -150,7 +173,7 @@ export interface TheirPost {
 export interface TheirChange { id: number; competitorId: number; competitor: string; url: string; at: number; gone: string[]; added: string[] }
 
 /** One line of the comparison in one network. */
-export interface Side { competitorId: number | null; name: string; followers: number | null; gained: number | null; perWeek: number | null; usual: number | null }
+export interface Side { competitorId: number | null; name: string; /** The channel, as the numbers of the trade know it. */ place: string; followers: number | null; gained: number | null; perWeek: number | null; usual: number | null }
 export interface Comparison { kind: PlaceKind; name: string; sides: Side[] }
 
 export interface Gap { topic: string; why: string; brief: string }
@@ -164,13 +187,16 @@ export type SummaryNeed = "ai" | "business" | "posts";
 
 /** A business that the AI found in the web. The app has opened its website itself. */
 export interface Suggestion {
+  /** The website. Without one, the address of the first profile. */
   site: string; name: string;
+  /** Found by its profiles on social networks. */
+  spots?: Spot[];
   /** What the website says about itself, if it does. */
   about: string;
   why: string;
   /** The page on which the search found it. */
   source: string | null;
-  /** The website is there, but it turns programs away. */
+  /** The website is there, but it turns programs away. Or: the search did not show the profile itself. */
   unread: boolean;
 }
 export type FinderNeed = "ai" | "search" | "business";
@@ -180,7 +206,7 @@ export interface FinderView {
   problem: string | null;
   needs: FinderNeed[];
   /** What the last search found and nobody has decided about yet. */
-  found: { at: number; /** Dollars. null: not known. */ cost: number | null; /** Paid with a subscription. */ plan: boolean; wish: string; dropped: number; list: Suggestion[] } | null;
+  found: { at: number; /** Dollars. null: not known. */ cost: number | null; /** Paid with a subscription. */ plan: boolean; wish: string; /** The networks, when it looked for profiles. */ on: ProfileKind[]; dropped: number; list: Suggestion[] } | null;
   /** The AI that searches. */
   by: { label: string; model: string; plan: boolean; most: number; /** Dollars, from and to. null: the price of the model is not known. */ rough: [number, number] | null } | null;
   /** So many competitors can still be added. */
@@ -188,7 +214,10 @@ export interface FinderView {
 }
 
 export interface CompetitorsPage {
+  /** What the owner added, and how many of these wait for an answer whose they are. */
+  finds: { count: number; asks: number };
   finder: FinderView;
+  watch: WatchView;
   competitors: CompetitorView[];
   comparisons: Comparison[];
   /** Posts that did much better than usual, the best first. */
@@ -196,6 +225,8 @@ export interface CompetitorsPage {
   newest: TheirPost[];
   changes: TheirChange[];
   summary: Summary | null;
+  /** People speak much more than usual of the own business. */
+  talk: { week: number; usual: number } | null;
   weekly: { on: boolean; weekday: number; at: string; next: string | null };
   /** What the app is doing for the summary right now. */
   writing: string | null;
@@ -204,7 +235,7 @@ export interface CompetitorsPage {
   /** The app is looking at the channels right now. */
   reading: boolean;
 }
-export interface CompetitorPage { competitor: CompetitorView; posts: TheirPost[]; changes: TheirChange[]; reading: boolean }
+export interface CompetitorPage { competitor: CompetitorView; posts: TheirPost[]; changes: TheirChange[]; /** The newest first, within one year. */ events: EventView[]; market: MarketView; cards: CardsView; reading: boolean }
 
 /** What the app found on a website, before the owner says which of it is right. */
 export interface FoundCompetitor {
@@ -219,4 +250,6 @@ export interface FoundCompetitor {
 export const adLinks = (c: { name: string; site: string }): { name: string; url: string }[] => [
   { name: "Ads on Facebook and Instagram", url: `https://www.facebook.com/ads/library/?${new URLSearchParams({ active_status: "active", ad_type: "all", country: "ALL", search_type: "keyword_unordered", q: c.name })}` },
   ...(URL.canParse(c.site) ? [{ name: "Ads on Google", url: `https://adstransparency.google.com/?${new URLSearchParams({ region: "anywhere", domain: new URL(c.site).hostname.replace(/^www\./, "") })}` }] : []),
+  { name: "Ads on TikTok", url: `https://library.tiktok.com/ads?${new URLSearchParams({ region: "all", adv_name: c.name, query_type: "1" })}` },
+  { name: "Ads on LinkedIn", url: `https://www.linkedin.com/ad-library/search?${new URLSearchParams({ accountOwner: c.name })}` },
 ];

@@ -68,13 +68,30 @@ code.wrap { overflow-wrap: anywhere; }
 .composer:focus-within { border-color: var(--accent); }
 .composer textarea, .composer textarea:hover { min-height: 40px; max-height: 38dvh; padding: 9px 11px 5px; border: 0; background: none; outline: none; resize: none; field-sizing: content; font-size: 1.03rem; }
 .composer-bar { display: flex; align-items: center; gap: 8px; padding: 0 2px 2px 3px; min-width: 0; }
-.composer .hint { margin-left: auto; color: var(--muted); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A line of its own, because the buttons need the whole width. */
+.composer-bar:has(.using-plan) { flex-wrap: wrap; }
+.composer-bar .using-plan { order: 1; flex: 1 0 100%; padding: 0 8px 5px; }
+.composer .hint { flex: 1 1 0; min-width: 0; text-align: right; color: var(--muted); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip-button { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 30px; padding: 3px 6px 3px 9px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.92rem; cursor: pointer; }
 .chip-button:hover { background: var(--sunken); }
 .chip-button .model { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-button .icon { width: 1em; height: 1em; color: var(--muted); }
 .send { display: grid; place-items: center; flex: none; margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); font: inherit; cursor: pointer; }
-.hint + .send { margin-left: 0; }
+.composer-end { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
+.composer-end .send { margin-left: 4px; }
+.mic { width: 34px; height: 34px; }
+.mic.on { background: var(--accent-soft); color: var(--accent); }
+.speaking { display: flex; align-items: center; gap: 9px; min-width: 0; padding-left: 9px; }
+.speaking meter { min-width: 0; }
+.speaking .dot { flex: none; }
+.speech-trouble { display: flex; align-items: center; gap: 8px; padding: 0 5px 4px 11px; }
+.speech-trouble > span { flex: 1; }
+.save-skill { padding-inline: 8px; }
+.save-skill .icon, .skills-button > .icon:first-child { width: 1.25em; height: 1.25em; }
+.chip-button:disabled { opacity: 0.5; cursor: default; }
+.chip-button:disabled:hover { background: none; }
+.chip-button:has(+ :popover-open) { background: var(--sunken); }
+.skills-on { min-width: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-size: 0.78rem; font-weight: 700; line-height: 18px; text-align: center; }
 .send .icon { stroke-width: 2.1; }
 .send:disabled { background: var(--sunken); color: var(--muted); cursor: default; }
 .to-end { position: absolute; top: -46px; left: 50%; translate: -50% 0; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--text); box-shadow: var(--lift); cursor: pointer; }
@@ -105,11 +122,92 @@ code.wrap { overflow-wrap: anywhere; }
   .dock { padding: 0 10px 10px; }
   .composer textarea { min-height: 44px; }
   /* The names of the models need the line for themselves. */
-  .composer-bar:has(.using-plan) { flex-wrap: wrap; }
-  .composer-bar .using-plan { order: 1; flex: 1 0 100%; padding: 0 8px 5px; }
-  .send, .hint + .send { width: 40px; height: 40px; margin-left: auto; }
+  .send, .mic { width: 40px; height: 40px; }
+  .composer-bar { gap: 2px; }
+  .composer-end { gap: 0; }
   .chip-button { min-height: 40px; }
+  .save-skill { min-width: 40px; justify-content: center; }
+  .speaking meter { width: 70px; }
+  .skills-button > .icon:last-child { display: none; }
   .chat-groups a { padding-block: 11px; }
   .welcome h2 { font-size: 1.45rem; }
   .idea { min-height: 42px; }
+}
+
+/* What is added to a message: tiles above the words, and the same in the thread after it was sent. */
+.added { display: grid; gap: 6px; padding: 5px 5px 2px; }
+.ask .added { grid-column: 1 / -1; padding: 0 2px 6px; }
+.things { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.thing { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; max-width: min(100%, 270px); padding: 5px 11px 5px 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 0.92rem; line-height: 1.3; }
+.thing:has(.thing-off) { padding-right: 5px; }
+.thing.bad { max-width: 100%; border-color: var(--bad); }
+.thing.bad .thing-small { color: var(--bad); white-space: normal; }
+.thing-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); overflow: hidden; }
+.thing-face :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.thing-words { display: grid; min-width: 0; }
+.thing-name, .thing-small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thing-name { font-weight: 550; }
+.thing-small { color: var(--muted); font-size: 0.86rem; }
+.thing-small .spinner { width: 0.8em; height: 0.8em; margin-right: 6px; }
+.thing-off { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.thing-off:hover { background: var(--sunken); color: var(--text); }
+.thing-off .icon { width: 1em; height: 1em; }
+.things.sent { justify-content: flex-end; max-width: min(85%, 62ch); padding-bottom: 3px; }
+.sent-media { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--sunken); }
+.sent-media a { display: block; position: relative; }
+.sent-media :is(img, video) { display: block; width: auto; height: auto; max-width: min(100%, 300px); max-height: 210px; }
+.sent.several .sent-media :is(img, video) { height: 132px; max-width: 200px; object-fit: cover; }
+.sent-play { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 7px; background: rgb(8 12 11 / 0.72); color: #fff; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.sent-play .icon { width: 1.15em; height: 1.15em; }
+
+.add-things { width: 32px; height: 32px; }
+.add-things:has(+ :popover-open) { background: var(--sunken); color: var(--text); }
+.ask .add-things { width: 40px; height: 40px; }
+.ask .composer:has(.add-things) { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+.drop-here { position: absolute; inset: 8px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 9px; border: 2px dashed var(--accent); border-radius: 14px; background: color-mix(in oklab, var(--sheet) 88%, var(--accent)); color: var(--accent); font-weight: 600; pointer-events: none; }
+.ask .drop-here { inset: 0; }
+
+/* A message that begins with "/" */
+.slash.slash { grid-template-columns: minmax(0, 1fr); position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4; padding: 6px; max-height: min(340px, 45dvh); overflow-y: auto; border: 1px solid var(--line); border-radius: 13px; background: var(--raised); box-shadow: var(--lift); }
+.empty .slash, .ask .slash { bottom: auto; top: calc(100% + 8px); }
+.slash-name { flex: none; max-width: 60%; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slash-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Skills: the list beside the model, the labels above the words, and what the assistant suggests */
+.cut { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-choice { display: grid; grid-template-columns: minmax(0, 1fr); width: min(340px, calc(100vw - 30px)); }
+.skill-choice .find { position: sticky; top: -6px; z-index: 1; margin: -6px -6px 4px; padding: 6px 6px 4px; background: var(--raised); }
+.skill-choice .find .icon { left: 16px; }
+.menu-row { display: flex; align-items: center; min-width: 0; }
+.menu-row .menu-item { flex: 1; min-width: 0; }
+.menu-row .menu-item .grow { min-width: 0; }
+.menu-row .of { font-size: 0.86rem; }
+.menu-row .icon-button { flex: none; width: 30px; height: 30px; color: var(--muted); }
+.menu-row .icon-button .icon { width: 1.05em; height: 1.05em; }
+.menu-end { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
+.skill-none { display: grid; gap: 4px; padding: 9px 10px; line-height: 1.45; }
+.skill-none + .menu-end { margin-top: 0; }
+.skill-labels { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 5px 0; }
+.skill-labels li { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 1px 2px 1px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 0.88rem; font-weight: 550; }
+.skill-labels li > .icon { flex: none; width: 1.15em; height: 1.15em; }
+.skill-labels .thing-off { width: 24px; height: 24px; border-radius: 50%; color: inherit; }
+.skill-idea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.skill-idea header { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.skill-idea header > .icon { color: var(--accent); }
+.skill-idea h3 { min-width: 0; overflow-wrap: anywhere; }
+.marked { max-height: min(420px, 55dvh); overflow-y: auto; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.55; }
+.marks ins, .marked-key ins { background: var(--good-soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: 3px; }
+.marks del + ins { margin-left: 4px; }
+.marks del, .marked-key del { background: var(--bad-soft); text-decoration: line-through; text-decoration-thickness: 1px; border-radius: 3px; }
+.marked-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.marked-key :is(ins, del) { padding: 0 6px; }
+
+@media (max-width: 720px) {
+  .add-things { width: 40px; height: 40px; }
+  .thing { max-width: 100%; }
+  .thing-off { width: 36px; height: 36px; }
+  .skill-labels .thing-off { width: 32px; height: 32px; }
+  .menu-row .icon-button { width: 42px; height: 42px; }
+  .things.sent { max-width: 92%; }
 }

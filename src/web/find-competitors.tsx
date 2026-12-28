@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { type CompetitorsPage, type FinderNeed, type FinderView, MOST_COMPETITORS, type Suggestion } from "../shared/competitors.ts";
+import { type CompetitorsPage, type FinderNeed, type FinderView, MOST_COMPETITORS, PLACE_NAMES, spotFrom, type Suggestion } from "../shared/competitors.ts";
 import { ManageUsage } from "./ai-signin.tsx";
 import { api } from "./api.ts";
 import { showMoment, showMoney } from "./format.ts";
@@ -15,7 +15,7 @@ const NEED: Record<FinderNeed, ReactNode> = {
 const hostOf = (site: string) => (URL.canParse(site) ? new URL(site).hostname.replace(/^www\./, "") : site);
 
 /** What it will cost, as well as anybody can know before. */
-function Cost({ by, last }: { by: NonNullable<FinderView["by"]>; last: number | null }) {
+export function Cost({ by, last }: { by: NonNullable<FinderView["by"]>; last: number | null }) {
   return (
     <p className="help">
       {by.label} ({by.model}) does this, with up to {by.most} searches.{" "}
@@ -54,7 +54,7 @@ export function FindCompetitors({ finder, set, onClose, title }: { finder: Finde
       )}
       {asking && (
         <>
-          {found && !list.length && !problem && <p>{found.dropped > 0 ? "The last search found nobody new. All the websites it suggested were closed, or you know them already." : "The last search found nobody new."} Try other words below, for example your town or what you sell most.</p>}
+          {found && !list.length && !problem && <p>{found.on.length ? "The last search found no new profiles." : found.dropped > 0 ? "The last search found nobody new. All the websites it suggested were closed, or you know them already." : "The last search found nobody new."} Try other words below, for example your town or what you sell most.</p>}
           {!found && <p>Your AI reads your Business page and searches the web for businesses that want the same customers. The app then opens every website itself, so that closed and invented ones drop out. You choose who is right.</p>}
           {needs.length > 0 ? <><p><strong>Before the app can find competitors for you:</strong></p><ul className="plain-list">{needs.map((n) => <li key={n}>{NEED[n]}</li>)}</ul></> : (
             <form className="stack" onSubmit={(e) => { e.preventDefault(); search(); }}>
@@ -89,11 +89,12 @@ function One({ s, on, busy, toggle, away }: { s: Suggestion; on: boolean; busy: 
         <span><strong>{s.name}</strong>{s.unread && <> <Badge tone="plain">Not checked</Badge></>}{s.about && <span className="of">{s.about}</span>}{s.why && <span className="of muted">{s.why}</span>}</span>
       </label>
       <p className="links">
-        <a href={s.site} target="_blank" rel="noreferrer noopener">{hostOf(s.site)}</a>
+        {!spotFrom(s.site) && <a href={s.site} target="_blank" rel="noreferrer noopener">{hostOf(s.site)}</a>}
+        {s.spots?.map((x) => <a key={x.url} href={x.url} target="_blank" rel="noreferrer noopener">{PLACE_NAMES[x.kind]}<span className="sr"> of {s.name}</span></a>)}
         {s.source && <a href={s.source} target="_blank" rel="noreferrer noopener">Found on {hostOf(s.source)}</a>}
         <button type="button" className="link" disabled={busy} aria-label={`${s.name} is no competitor`} onClick={away}>No competitor</button>
       </p>
-      {s.unread && <p className="help">This website turns programs away, so look at it yourself first.</p>}
+      {s.unread && <p className="help">{s.spots ? "The search did not show this profile itself. Open it before you add it." : "This website turns programs away, so look at it yourself first."}</p>}
     </li>
   );
 }

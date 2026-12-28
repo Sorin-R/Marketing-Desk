@@ -32,7 +32,7 @@ function sheetXml({ head, rows }: Sheet): string {
 }
 
 /** A zip file, which is what a workbook is inside. */
-function zip(files: [string, string][]): Buffer {
+export function zip(files: [string, string][]): Buffer {
   const parts: Buffer[] = [], list: Buffer[] = [];
   let at = 0;
   for (const [name, text] of files) {

@@ -56,7 +56,9 @@ const USED_UP: Record<string, string> = {
 };
 function problem(status: number, answer: { code?: unknown; metric?: unknown } | null, address?: string): string {
   if (status === 401) return "Qboboo does not accept this key. Copy it once more, or make a new one in its dashboard.";
-  if (status === 403 || status === 400) return address ? `Qboboo does not know the address ${address}. In its dashboard, the website origin must be exactly this one.` : "Qboboo refuses this account. Look in its dashboard whether the account is active.";
+  if (status === 400 && address) return `Qboboo does not take the address ${address}. It must begin with https, or be the computer itself, like http://localhost:4600.`;
+  if (status === 403 && address) return `Your key of Qboboo does not belong to ${address}. In the dashboard of Qboboo, under API keys, press “Edit website” beside your key and enter exactly this address. If it is there already, look whether your account is active.`;
+  if (status === 403 || status === 400) return "Qboboo refuses this account. Look in its dashboard whether the account is active.";
   if (status === 429 && answer?.code === "plan_limit") return `${USED_UP[String(answer.metric)] ?? "Your Qboboo plan is used up."} The dashboard has larger plans, and the count begins again on the first day of the month.`;
   if (status === 429) return "Too much is going on at Qboboo right now. Try again in a few minutes.";
   return `Qboboo has a problem at the moment (${status}). Try again later.`;

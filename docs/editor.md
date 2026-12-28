@@ -7,11 +7,16 @@ Qboboo is a service of another company. You need a free account and a key of you
 ## Connect it, about five minutes
 
 1. Open **Settings, Photo and video editor**, and choose **Qboboo**. The page shows the address of your app, for example `http://localhost:4600`.
-2. Open [the dashboard of Qboboo](https://sdk.qboboo.com/) and fill in **Create your account**. As **Website origin**, enter exactly the address from step 1. Do not add anything after it.
-3. Under **API keys**, press **New key**, then **Create key**. Copy the key right away, because it is shown only once.
-4. Paste it in the app and press **Save and test**.
+2. Open [the dashboard of Qboboo](https://sdk.qboboo.com/) and create an account, or sign in. It may send you a code by email first.
+3. Under **API keys**, press **New key**. As **Website origin**, enter exactly the address from step 1. Do not add anything after it.
+4. Press **Create key**, and copy the key right away, because it is shown only once.
+5. Paste it in the app and press **Save and test**.
 
-The test is free. It shows how much of your plan is used, and warns you when the address does not match.
+The test is free. It shows how much of your plan is used, and warns you when the key belongs to another address.
+
+**Each key works with one address.** One account can have many keys, so you need only one account, also when you use the app at two addresses. You can change the address of a key later: in the dashboard under **API keys**, press **Edit website** beside it.
+
+**The editor opens on the computer where the app runs, or on a server with https.** It does not open at the address in your Wi-Fi, such as `http://192.168.1.20:4600`. So on the computer, always use `http://localhost:4600`, for the key too.
 
 Each business chooses and connects its editor by itself. You can use the same key in all of them. The drafts of each business stay apart.
 
@@ -53,12 +58,13 @@ The key is stored locked and never leaves the part of the app that runs on your 
 
 | What you see | What to do |
 | --- | --- |
-| Qboboo does not know the address | The website origin in your Qboboo account must be exactly the address in **Settings, Photo and video editor**. `localhost` and `127.0.0.1` count as two different addresses |
+| Your key belongs to another address | In the dashboard, under **API keys**, press **Edit website** beside your key. Enter exactly the address that the app shows in **Settings, Photo and video editor**, and press **Save website**. The key stays the same. `localhost` and `127.0.0.1` count as two different addresses |
+| The editor opens only on the computer | You have the app open on another device. Open it on the computer where it runs |
 | Qboboo does not accept this key | Make a new key in the dashboard, and paste it under **Use another key** |
 | The editor could not be loaded | Check the internet connection. A program that blocks ads can also be the reason |
 | Your plan is used up | Choose a larger free plan in the dashboard, or wait until the first day of the next month |
 
-**After a move to a server**, the app has a new address, and an account of Qboboo works with one address only. Make a second free account with the new address, and paste its key on the server. Drafts stay in the first account, so finish them before you move.
+**After a move to a server**, the app has a new address. In the same account of Qboboo, make a second key with the new address, and paste it on the server. Drafts stay with the address where you began them, so finish them before you move.
 
 ## For developers: add another editor
 

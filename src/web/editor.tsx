@@ -3,6 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { canEdit, EDITOR_IDS, EDITORS, type EditorId, type EditorPass, type EditorView, kindOf, needsMp4 } from "../shared/editor.ts";
 import type { MediaItem } from "../shared/types.ts";
 import { api, errorText } from "./api.ts";
+import { useApp } from "./app.tsx";
+import { whyNotHere } from "./editor-address.ts";
 import { type Draft, type Handle, type Job, OPEN } from "./editor-kinds.ts";
 import { showMoment, showSize } from "./format.ts";
 import { Icon } from "./icons.tsx";
@@ -42,6 +44,7 @@ export interface EditorProps {
 /** Fills the whole screen, because every editor needs room. */
 function EditorWindow({ editor, item, onSaved, use, onClose }: EditorProps) {
   const { name: maker, mostBytes, mostMinutes } = EDITORS[editor];
+  const elsewhere = whyNotHere(useApp().state.mode);
   const window_ = useRef<HTMLDialogElement>(null);
   const place = useRef<HTMLDivElement>(null);
   const handle = useRef<Handle | null>(null);
@@ -77,6 +80,7 @@ function EditorWindow({ editor, item, onSaved, use, onClose }: EditorProps) {
       setProblem(null);
       setStep("Opening the editor…");
       try {
+        if (elsewhere) throw new Error(elsewhere);
         let start = item;
         if (start?.seconds && start.seconds > mostMinutes * 60) throw new Error(`The editor takes videos of up to ${mostMinutes} minutes. Press “Start a video with it” instead, or cut it shorter on your phone first.`);
         if (start && needsMp4(start, mostBytes)) start = await readyForPost(start, setStep, stop);

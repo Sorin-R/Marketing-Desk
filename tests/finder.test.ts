@@ -3,13 +3,13 @@ import { z } from "zod";
 import { saveBrain } from "../src/server/brain.ts";
 import { Competitors } from "../src/server/competitors.ts";
 import { saveSettings } from "../src/server/context.ts";
-import { one } from "../src/server/db.ts";
+import { all, one } from "../src/server/db.ts";
 import { countryCode, hostOf, siteOf } from "../src/server/finder.ts";
 import { Llm } from "../src/server/llm/service.ts";
 import type { Turn } from "../src/server/llm/types.ts";
 import type { Page } from "../src/server/page.ts";
 import { NotRead } from "../src/server/sources.ts";
-import { MOST_COMPETITORS, type Suggestion } from "../src/shared/competitors.ts";
+import { MOST_COMPETITORS, spotFrom, type Suggestion } from "../src/shared/competitors.ts";
 import { EMPTY_BRAIN } from "../src/shared/types.ts";
 import { later, testApp } from "./helpers/app.ts";
 import { fakeNetworks } from "./helpers/fake-competitors.ts";
@@ -118,7 +118,7 @@ test("the owner chooses: the right ones are added with their channels, the other
   await s.c.idle();
   const [ladle] = s.c.view().competitors;
   expect(ladle).toMatchObject({ name: "The Ladle", site: "https://ladle.example" });
-  expect(ladle!.places.map((p) => p.kind).sort()).toEqual(["instagram", "page"]);
+  expect(ladle!.places.map((p) => p.kind).sort()).toEqual(["instagram", "page", "site"]);
   expect(s.c.finder.view().found!.list.map((x) => x.name)).toEqual(["Green Bowl", "Old Pot"]);
 
   s.c.finder.dismiss(["https://oldpot.example"]);
@@ -130,7 +130,63 @@ test("the owner chooses: the right ones are added with their channels, the other
   expect(new Competitors(s.ctx, s.llm).finder.view().found!.list).toEqual(v.found!.list);
 });
 
-test("ten are the most, and it says how many fit", async () => {
+test("profiles: only those that the search showed or the own website links to, and also without a website", async () => {
+  const s = await setup();
+  s.add();
+  s.describe();
+  const one = (name: string, profiles: string[], more: object = {}) => ({ name, profiles, site: "", what: `${name} sells soup.`, why: "The same guests.", source: "", ...more });
+  s.state.searches = [["https://www.instagram.com/theladle/?utm_source=openai", "https://www.tiktok.com/@soupvan/video/123", "https://list.example/soups"]];
+  s.state.answer = () => [
+    one("The Ladle", ["https://instagram.com/TheLadle", "https://www.facebook.com/guessed-ladle"]),
+    one("Soup Van", ["https://www.tiktok.com/@soupvan", "https://www.youtube.com/@soupvan"], { site: "https://linktr.ee/soupvan" }),
+    one("Pot", ["https://www.snapchat.com/add/potsoup"], { site: "https://pot.example" }),
+    one("Named in a list", ["https://x.com/namedsoup"], { source: "https://list.example/soups" }),
+    one("Invented", ["https://www.instagram.com/invented.soup/"], { source: "https://nowhere.example/" }),
+    one("No profile", ["https://www.instagram.com/p/abc/"]),
+  ] as any;
+  s.web["pot.example"] = page("https://pot.example", "Pot", { links: [{ url: "https://www.snapchat.com/add/potsoup", label: "Snapchat" }] });
+  s.c.finder.search("", "soup. Place: Bath", ["instagram", "tiktok", "x", "snapchat", "facebook"]);
+  await s.c.finder.idle();
+  const v = s.c.finder.view();
+  expect(v.problem).toBeNull();
+  expect(v.found).toMatchObject({ wish: "soup. Place: Bath", on: ["instagram", "tiktok", "x", "snapchat", "facebook"], dropped: 2 });
+  expect(v.found!.list.map((x) => [x.name, x.site, x.spots!.map((p) => p.kind).join(), x.unread])).toEqual([
+    ["The Ladle", "https://www.instagram.com/theladle/", "instagram", false],
+    ["Soup Van", "https://www.tiktok.com/@soupvan", "tiktok", false],
+    ["Pot", "https://pot.example", "snapchat", false],
+    ["Named in a list", "https://x.com/namedsoup", "x", true],
+  ]);
+  // The app never opened a social network, nor the page of links.
+  expect(s.opened).toEqual(["https://pot.example"]);
+  expect(JSON.stringify(s.state.bodies[0])).toContain("Instagram, TikTok, X, Snapchat, Facebook");
+
+  s.c.finder.choose(["https://www.tiktok.com/@soupvan", "https://pot.example"]);
+  await s.c.finder.idle();
+  await s.c.idle();
+  expect(s.c.finder.view().problem).toBeNull();
+  const place = (name: string) => all<{ kind: string }>(s.ctx.db, "SELECT p.kind FROM competitor_places p JOIN competitors c ON c.id = p.competitor_id WHERE c.name = ?", name).map((p) => p.kind);
+  expect(place("Soup Van")).toEqual(["tiktok"]);
+  expect(place("Pot").filter((k) => k === "snapchat")).toHaveLength(1);
+  // Whoever was sent away or is on the list does not come back.
+  s.c.finder.dismiss(["https://www.instagram.com/theladle/"]);
+  s.c.finder.search("", "soup", ["instagram", "tiktok", "snapchat"]);
+  await s.c.finder.idle();
+  expect(s.c.finder.view().found!.list.map((x) => x.name)).toEqual(["Named in a list"]);
+  // A search for websites afterwards is not told about profiles.
+  await s.search();
+  const asked = JSON.stringify(s.state.bodies.at(-1));
+  expect(asked).toContain("pot.example");
+  expect(asked).not.toMatch(/instagram:|tiktok:|snapchat:/);
+});
+
+test("Snapchat, and Facebook pages without a name of their own, are known by their addresses", () => {
+  for (const [address, wanted] of [
+    ["https://www.snapchat.com/add/The.Ladle", "snapchat the.ladle"], ["https://www.snapchat.com/@ladle?x=1", "snapchat ladle"], ["https://story.snapchat.com/@ladle", "snapchat ladle"], ["https://www.snapchat.com/", null], ["https://www.snapchat.com/spotlight/abc", null], ["https://www.snapchat.com/discover", null],
+    ["https://www.facebook.com/p/The-Ladle-61550123456789/", "facebook 61550123456789"], ["https://www.facebook.com/p/nothing", null],
+  ] as const) { const x = spotFrom(address); expect(x && `${x.kind} ${x.handle}`, address).toBe(wanted); }
+});
+
+test("there is a most, and it says how many fit", async () => {
   const s = await setup();
   s.add();
   s.describe();
@@ -138,12 +194,49 @@ test("ten are the most, and it says how many fit", async () => {
   for (const n of names) s.web[`${n}.example`] = page(`https://${n}.example`, n);
   s.state.answer = () => names.map((n) => found(n, `https://${n}.example`));
   await s.search();
-  for (const n of names.slice(0, 9)) await s.c.add({ name: n, site: `https://${n}.example`, about: "", places: [] });
-  expect(() => s.c.finder.choose(["https://shop9.example", "https://shop10.example"])).toThrow(/room for 1 more/);
-  s.c.finder.choose(["https://shop9.example"]);
+  for (let i = 1; i < MOST_COMPETITORS; i++) await s.c.add({ name: `old${i}`, site: `https://old${i}.example`, about: "", places: [] });
+  expect(() => s.c.finder.choose(["https://shop1.example", "https://shop2.example"])).toThrow(/room for 1 more/);
+  s.c.finder.choose(["https://shop1.example"]);
   await s.c.idle();
   expect(s.c.finder.view()).toMatchObject({ room: 0, problem: null });
-  expect(() => s.c.finder.search("")).toThrow(/10 competitors are the most/);
+  expect(() => s.c.finder.search("")).toThrow(`${MOST_COMPETITORS} competitors are the most`);
+});
+
+test("an answer without a list is never taken for \"nobody found\"", async () => {
+  const ctx = testApp({ fetch: fakeNetworks().fetch, allowPrivatePages: true }), llm = new Llm(ctx), bodies: any[] = [];
+  const said = ["I am done.", 'Here it is: {"list":[{"name":"The Ladle"}]}'];
+  const server = await serve(likeOpenAi((req, res) => { bodies.push(JSON.parse(req.body)); return streamAnswer(res, { text: said[bodies.length - 1] ?? "Nothing.", searches: [["https://ladle.example/"]] }); }));
+  later(server.close);
+  llm.create({ provider: "openai", baseUrl: `${server.url}/v1`, apiKey: "sk-x", model: "fake-1", effort: "auto" });
+  const ask = () => llm.json("writing", z.object({ list: z.array(z.object({ name: z.string() })) }), { system: "s", turns: [{ role: "user", text: "Look" }], search: { most: 3 } });
+  expect(await ask()).toEqual({ list: [{ name: "The Ladle" }] });
+  // It searched again, and without the fixed format.
+  expect(bodies.map((b) => [b.tools?.length ?? 0, b.text !== undefined])).toEqual([[1, true], [1, false]]);
+  said.length = 0;
+  await expect(ask()).rejects.toThrow("It said: “Nothing.”");
+  expect(bodies).toHaveLength(5);
+  // Whole sentences become a list without a second search.
+  bodies.length = 0;
+  said.push("I found one business that sells soup to the same people in the same part of the town, and its name is The Ladle. It is open every day.", '{"list":[{"name":"The Ladle"}]}');
+  expect(await ask()).toEqual({ list: [{ name: "The Ladle" }] });
+  expect(bodies.map((b) => b.tools?.length ?? 0)).toEqual([1, 0]);
+});
+
+test("the answer is read from its pieces when the last event does not hold it", async () => {
+  const llm = new Llm(testApp()), answer = '{"names":["The Ladle"]}';
+  let whole = true;
+  const server = await serve((_, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const send = (type: string, body: object) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, sequence_number: 0, ...body })}\n\n`);
+    send("response.output_text.delta", { item_id: "m", output_index: 1, content_index: 0, delta: answer, logprobs: [] });
+    if (whole) send("response.output_item.done", { output_index: 1, item: { type: "message", id: "m", role: "assistant", status: "completed", content: [{ type: "output_text", text: answer, annotations: [] }] } });
+    send("response.completed", { response: { id: "r", object: "response", status: "completed", model: "fake-1", output: [], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } });
+    res.end();
+  });
+  later(server.close);
+  llm.create({ provider: "openai", baseUrl: `${server.url}/v1`, apiKey: "sk-x", model: "fake-1", effort: "auto" });
+  for (whole of [true, false]) expect(await llm.json("writing", shape, { system: "s", turns: hello, search: { most: 1 } })).toEqual({ names: ["The Ladle"] });
+  expect(server.requests).toHaveLength(2);
 });
 
 test("a problem is said, Cancel costs nothing more, and closing the app in the middle is noticed", async () => {
@@ -174,9 +267,10 @@ test("a problem is said, Cancel costs nothing more, and closing the app in the m
 test("over the web address: only signed in, and with sensible input", async () => {
   const s = site();
   await s.login();
-  expect((await s.call("GET", "/api/competitors")).json.finder).toMatchObject({ needs: ["ai", "business"], room: 10 });
+  expect((await s.call("GET", "/api/competitors")).json.finder).toMatchObject({ needs: ["ai", "business"], room: MOST_COMPETITORS });
   expect((await s.call("POST", "/api/competitors/search", {})).status).toBe(409);
   expect((await s.call("POST", "/api/competitors/search", { wish: "x".repeat(301) })).status).toBe(400);
+  expect((await s.call("POST", "/api/competitors/search", { words: "soup", networks: ["myspace"] })).status).toBe(400);
   expect((await s.call("POST", "/api/competitors/search/add", { sites: [] })).status).toBe(400);
   expect((await s.call("POST", "/api/competitors/search/stop")).status).toBe(200);
   expect((await s.call("POST", "/api/competitors/search/dismiss", { sites: ["https://a.example"] })).status).toBe(200);
@@ -247,7 +341,7 @@ test("Claude: searches without a fixed format, goes on after a pause, and counts
 
 test("OpenRouter: its own search, never the one of Google, and the newer format only for that", async () => {
   const bodies: { path: string; body: any }[] = [];
-  const answers = ["sorry", `{"names":["The Ladle"]}`];
+  const answers = [`These are the names that I found for you: {"names": ["The Ladle", which is a small soup kitchen beside the station, open since 1950, and the closest of all}`, `{"names":["The Ladle"]}`];
   const server = await serve(likeOpenAi((req, res) => {
     bodies.push({ path: req.path, body: JSON.parse(req.body) });
     return streamAnswer(res, { text: answers.shift()! });

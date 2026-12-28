@@ -16,6 +16,40 @@ How to work with Marketing Desk, page by page. To install it, see the [README](.
 
 On a computer, **Ctrl K** (on a Mac **⌘ K**) opens a small window on every page. Type a few letters of a page to go there, or a question for the assistant. While the app works on something, the bar at the top says so, also on other pages.
 
+## Chat
+
+Ask for a post, a campaign, a picture, a video, advice or a new tool. Everything that the assistant prepares waits for your approval.
+
+**Add things to a message** with **+** beside the text field. You can also drop files on the chat, or paste a picture. The box on Home can do the same.
+
+| What | How the assistant uses it |
+| --- | --- |
+| **Files** | It reads PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), CSV, saved e-mails (.eml), web pages and text files, up to 10 MB each. Only the words of Word, Excel and PowerPoint files are read, not the pictures in them |
+| **Pictures and videos** | It looks at a small copy of a picture, and at up to six moments of a video. It cannot hear the sound. It can put them into a post or a video. They are also on the pages **Pictures** and **Videos** |
+
+A message can have 10 things. To look at pictures, your model must pass that part of the **Test** in **Settings, AI models**. PDF files need a model from Claude, OpenAI, Gemini or OpenRouter, or your ChatGPT plan. The chat tells you when the chosen model cannot open something.
+
+What you add goes to the AI service that you chose, together with your message, and again with later questions in the same chat. That makes these questions cost a little more, so start a new chat for a new subject. Files are deleted together with their chat.
+
+### Speaking instead of typing
+
+Press the microphone, speak, and press it again. Your words appear in the text field, where you can correct them. Nothing is sent before you press Send. A recording can have five minutes. **Cancel** or the key Esc throws it away.
+
+This needs an API key of OpenAI or Google Gemini in **Settings, AI models**. A ChatGPT plan cannot do it. Your recording goes to that service to be written down, and the app does not keep it. With OpenAI, 10 minutes cost about 5 US cents, and they count towards your monthly limit.
+
+Browsers allow the microphone only on the computer where the app runs, or through https. When you open the app on a phone over your Wi-Fi, use the microphone on the phone's own keyboard instead.
+
+### Skills
+
+A skill is your own instruction for one kind of job, such as “Weekly offer”. The list is empty at the beginning, because every business works in its own way.
+
+- **Skills**, beside the model, shows all your skills with a search. Press one to switch it on. It counts for every message in this chat until you switch it off, and its name stands above the text field. A chat can have five. Typing **/** at the beginning of a message does the same.
+- **New skill** in that list opens an empty form. You can also fill it from a file: a text, or a skill made for Claude or Codex, as SKILL.md or ZIP.
+- **Save as skill**, beside Send, is for the end of a chat that went well. The assistant looks back and writes down what worked: your corrections, your style, what to avoid and a good example. Choose a new skill, or one of yours to make it better. Then the notes are worked into its text, and you see what is new and what is gone. Nothing is saved before you press **Save**, and **Go back to the previous version** undoes it.
+- **The pen** in the list changes a skill. Its last ten versions are under **Earlier versions**.
+
+The assistant also opens a skill by itself when it fits. Read a skill that somebody else wrote before you save it. The app never runs programs that come with a skill, and a skill cannot publish anything or approve a post. Each business has its own skills.
+
 ## Weekly plan
 
 **Weekly plan** looks back and prepares the next days. Press **Make my first plan**, or let the app make one every week at the day and time you choose. This is off until you switch it on. If the computer was off then, the app makes the plan when you open it again.
@@ -83,18 +117,77 @@ Where a network tells nothing, copy the numbers from it with **Enter the numbers
 
 ## Competitors
 
-**Competitors** shows what up to ten other businesses do in public, and what works for them. Nothing is sent to them, and they are not told.
+**Competitors** tells you what matters about up to 30 other businesses, always with the proof, and what you could do about it. It reads only what everybody can see. Nothing is sent to them, and they are not told.
 
 1. Type the website of a competitor and press **Find their channels**. The app reads the first page and lists the channels that are linked there, its news, and pages with prices or offers.
 2. Tick what you want to follow. You can also add a channel or a page by its address, also later.
-3. From then on the app looks once a day. **Look now** does it at once.
+3. From then on the app looks at their channels every six hours and at their websites once a day. **Look now** does it at once. The first look only remembers what is there. News begins with the second.
 
 **Find competitors for me** does the first step for you. Your AI reads your Business page and searches the web for businesses that want the same customers. The app then opens every website itself, so that closed and invented ones drop out. You see what each one does, why it could be a competitor and where it was found, and tick the right ones. Those you turn down do not come back.
 
 - You can add a wish, such as “only in my town, no big chains”.
 - It needs a model from OpenAI, Claude or OpenRouter, or your ChatGPT plan. Each run searches the web up to eight times, for about 1 cent each. The text that the AI reads there usually costs more than that, and it depends on your model: from a few cents to about a dollar with a large one. The page shows a rough guess before and the real cost after. With a ChatGPT plan it counts towards the plan.
-- Very small businesses without a website are not found. Add them by hand.
+- This search finds only businesses with a website. For the others, look for their profiles, as described below, or add them by hand.
 - Your business profile goes to the AI provider, which searches with it.
+
+### Find competitors by keywords
+
+The part **Search** is for the words that your customers would type. Write up to five keywords with a comma between them, and a place if you like.
+
+- **Search YouTube** costs nothing and needs no key. You see who makes videos about these words, and which videos people watch most. **Add as a competitor** puts a channel on your list, and the app reads its videos from then on. **Read this video** lets your AI take one apart. **No competitor** hides a channel for good.
+- **Search the web with your AI** finds businesses with a website by the same words. It is the same paid search as above.
+- Not everybody who makes videos about a topic is a business near you. Look before you add somebody.
+- **Find profiles with your AI** looks for competitors on Instagram, Facebook, TikTok, X, Snapchat, LinkedIn, Threads and Pinterest, also for those without a website. Tick the networks first. It uses your AI like the search above, and you choose from the list before anybody is added.
+- The app never signs in to these networks and does not open them. Your AI finds only the profiles that search engines know, so small and new ones can be missing. **Not checked** means that the search did not show the profile itself: open it before you add it.
+- Of these networks, the app reads new posts by itself only on Instagram. For the others it keeps the link. Paste the link of a single video, and your AI reads it.
+
+### What matters now
+
+The page begins with at most eight points: a new price, an offer, a new page for a service or a town, a post that did far better than usual, a channel that went silent, many new followers, or a new text in a profile. Each point shows what stood there before and what stands there now, the date, a link, why it can matter, and one thing you could do.
+
+- **Make a post** gives the topic, never their words or prices, to your AI. It finds what your business can say about it from your Business page, and the idea stands in a new post, where you can change it.
+- **Put it in the weekly plan** keeps it for your next [weekly plan](#weekly-plan), which begins with the first three.
+- **Not important** takes it away. After three times for the same kind of news from the same competitor, the app no longer puts it in front. Very important things still come through. Under **Settings** on this page you see what the app learned and can take it back.
+
+**Also seen** lists everything else of the last four weeks, so that nothing is hidden from you.
+
+Simple rules sort all this, free and without AI. If you want more, switch on **Let my AI judge what is new** under **Settings** on this page. Once a day at most, and only when there is something new, your AI leaves out what does not matter to your business and says why the rest does. You can tell it in your own words what you want to hear. For changed words on a page it must give the exact words as proof, and the app drops what does not stand there. You set the most it may cost in one month, two dollars at the beginning.
+
+If Telegram is connected in the settings of the app, under **Your phone**, the points can come to your phone once a week, and very important ones at once.
+
+### Things that you saw yourself
+
+You see a lot that the app does not find by itself, in the networks, in ads and on paper. Put it on the page:
+
+- **The link of a video:** press **Paste a link**, or paste it anywhere on the page. It works with TikTok, Instagram, YouTube, Facebook, X and many others, as long as everybody can see the video. The app gets it, and also reads the text, the date and the numbers beside it.
+- **A file:** drop it on the page, paste it, or press **Choose files**. It can be a screenshot, a photo of a leaflet or a price list, a newsletter, a PDF, or a video.
+
+Your AI says what it is and what it means for you, and files it under the right competitor. If it cannot tell whose it is, it asks you. For a link, the app looks at the channel, and you can add that channel as a competitor with one press. Everything stands in the part **Added**, with the picture as proof:
+
+- **Prices and offers** go into the part **Prices** beside yours. The next leaflet shows what has changed. Prices from things older than three months stay out of the table.
+- **A video** is taken apart: its first three seconds, how it is built, the words on the screen, what is said, and why it may work. **Make my own video about this** takes the topic and the way it is built, never their words or pictures, and puts an idea for you into **Videos**.
+- **Make a post** and **Put it in the weekly plan** work as they do for the points above.
+
+Good to know:
+
+- The app reads nothing before you press **Read it**, and then shows what it cost. Writing down what is said in a video costs about half a cent a minute more, and needs an API key of OpenAI or Google Gemini. A ChatGPT plan cannot listen.
+- To look at pictures, your model must pass that part of the **Test**. PDF files need a model from Claude, OpenAI, Gemini or OpenRouter, or your ChatGPT plan.
+- A video can be ten minutes long. The video itself does not go to the AI, which gets still pictures of it and the sound. The app deletes a video from a link as soon as it has been read.
+- The AI is told to leave out names of private people, and the app takes them out of its text. If somebody can be recognised, the app keeps no picture. An AI can miss something, so look at it yourself.
+- Links and the search on YouTube need the free program [yt-dlp](https://github.com/yt-dlp/yt-dlp). The app asks you once, gets it from its official page on GitHub, checks that it is exactly the right file, and keeps it in the data folder. It has 25 to 45 MB. When a network changes something, the app gets a newer version by itself.
+- A link does not always work. A network may turn your computer away for some hours, or show a video only to people who are signed in. The app never signs in and does not get around such a block. It tells you why, and you can add the video as a file instead.
+- Most networks do not want programs to fetch videos, and the videos belong to those who made them. Use this for yourself, to learn from. The app publishes nothing of it.
+- An AI can misread a photo. Compare important prices with the picture.
+
+### Prices, offers and new pages
+
+The part **Prices** reads the pages that you ticked and shows their prices in one table, with your own from your Business page beside them, and how each one moved. The app looks for the product of yours with a similar name. If it is wrong, choose another one or **None of mine**. A "from" price, another currency and another unit are not compared.
+
+Below it you see their offers with their end, if the page tells it, and new pages of their websites. For those the app reads the list of pages that most websites keep for search engines. Prices are kept for one year.
+
+The app is honest about what it cannot read. Some websites turn programs away, and some pages are so mixed that nobody can tell which price belongs to what. On such a page you can let your AI read. Every price it gives must stand on the page, or the app does not take it.
+
+### Their posts
 
 **You and them** puts your own channel beside theirs, one network at a time. For you, the app counts only the posts that went out with it.
 
@@ -102,19 +195,87 @@ Where a network tells nothing, copy the numbers from it with **Enter the numbers
 
 **Make my own post about this** gives the topic, never the text, to your AI. It finds what your business can say about it from your Business page. The idea then stands in a new post, where you can change it. The app leaves out sentences that repeat their words or name them, but read the result yourself too.
 
-**Changed on their websites** shows the lines that are new or gone since the last visit. The first visit only remembers the page.
+**Every changed line on their pages** shows the lines that are new or gone since the last visit.
 
-**The summary** is written by your AI: what they did, what worked, and what none of them talks about. That costs a little at your AI provider, so it is written only when you press the button, or every week if you switch that on at the end of the page.
+**The summary** is written by your AI: what they did, what worked, and what none of them talks about. That costs a little at your AI provider, so it is written only when you press the button, or every week if you switch that on under **Settings** on this page.
 
 | Where | What the app reads | What it needs |
 | --- | --- | --- |
-| Instagram | Posts, likes, comments, views of videos, followers. Only of business and creator accounts | Your own Instagram, connected, with `instagram_manage_insights` |
-| Bluesky, Mastodon | Posts, likes, answers, shares, followers | Nothing |
-| YouTube | Videos and their numbers, shown as they are. YouTube allows no comparing, and nothing of it goes to the AI. Numbers that could not be read again for 29 days are deleted | Your own YouTube, connected |
-| Websites | News, and up to five pages that you choose | Nothing. If a website asks programs to stay away (in its `robots.txt`), the app does |
-| Facebook, TikTok, LinkedIn, X, Threads, Pinterest, Telegram | Nothing. The app keeps a link, so that you can look yourself | Nothing |
+| Instagram | Posts, likes, comments, views of videos, followers, the text and link of the profile. Only of business and creator accounts | Your own Instagram, connected, with `instagram_manage_insights` |
+| Bluesky, Mastodon | Posts, likes, answers, shares, followers, the text and link of the profile | Nothing |
+| YouTube | Videos and their numbers, shown as they are. YouTube allows no comparing, so nothing of it becomes a point or goes to the AI. Numbers that could not be read again for 29 days are deleted | Your own YouTube, connected |
+| Websites | News, the list of all pages, and up to five pages with prices or offers that you choose | Nothing. If a website asks programs to stay away (in its `robots.txt`), the app does |
+| Facebook, TikTok, LinkedIn, X, Threads, Pinterest, Snapchat, Telegram | Nothing by itself. The app keeps a link, so that you can look yourself, and gets a single video when you paste its link | Nothing |
 
-At each competitor you also find links to the ads that it runs on Facebook, Instagram and Google.
+### A card for each competitor
+
+The part **Cards** puts you and all of them into one table. Open a business to read its card: who they are, what they sell, their promise, strong and weak points, their prices beside yours, and what you can answer when a customer says "they are cheaper".
+
+- Your AI writes a card from their pages, posts and prices when you press the button. Every fact names its source and its date. The app looks for each one word for word in the source and leaves out what does not stand there.
+- **Write down what you know about them** adds your own notes, and they stay when the card is written again.
+- If your AI may judge what is new, it also writes a card again after something has changed, at most once a week.
+- **Print or PDF** makes a clean page of a card, or of the table.
+- The assistant in the chat and the suggestions in the Inbox use the cards when a customer compares.
+- When a post of yours names a competitor, the check before publishing reminds you that a comparison must be fair and that you must be able to prove it.
+
+### What works in your trade
+
+The part **What works** compares the posts of all your competitors with each other and with yours, for 28 days, 90 days or a year.
+
+- **Usual in your trade:** the business in the middle of all your competitors, so that you know whether 30 likes is good or bad.
+- **Topics:** your AI sorts the posts by topic, for some cents. You see which topics do better than usual, and which ones you have not touched. Rename them, or add your own. **Put it into the weekly plan** keeps the idea with its reason.
+- Form, length, hashtags, days and hours of the posts that did well, and every channel in a table that you can sort and download for Excel.
+- **Maybe paid for** marks posts with far more views than usual but hardly more likes. That is a guess.
+
+Numbers of others are kept for a year. YouTube is left out, because its rules allow no comparing.
+
+### Their ads
+
+At each competitor you find links to its ads on Facebook, Instagram, Google, TikTok and LinkedIn. Everybody can open these libraries.
+
+The app can also read the ads on Facebook and Instagram by itself, once a day: new ones, ones that end, and ones that run for months. Nobody pays for months for an ad that brings nothing, so those are marked **Probably works**. For this, Meta wants to know who you are:
+
+1. Open the part **Settings** on this page and press **Connect the ad library**. The window leads you through it.
+2. Confirm your identity at [facebook.com/ID](https://www.facebook.com/ID). Meta asks for an official document, and it can take a few days. The app does not see it.
+3. Create a free Meta app, or use the one that you already have, and copy its App ID, App secret and an access token into the window. The app keeps one key, encrypted, which can only read.
+4. Open a competitor and choose which page is theirs. Many businesses have the same name, so the app does not guess.
+
+Good to know:
+
+- The key ends after about 60 days. The app tells you a week before, and you connect again.
+- For businesses outside the European Union, Meta may show the app only ads about politics. Its own pages do not agree about the United Kingdom. If the app finds nothing, look at the first link yourself once.
+- TikTok lets apps use its ad data only for research into risky ads, not for business. LinkedIn and Google have no such door for everybody. So for these three there are only the links.
+
+### What AI assistants answer
+
+More and more people ask an AI where to buy something. In the part **AI answers** you write up to 12 questions that a customer would ask who does not know you yet. Your own AI answers each one up to five times with a search in the web, and the app counts who is named, and which websites the AI read. Those are the places where you should be listed.
+
+- No two answers are the same. "Named in 6 of 10 answers" is honest, a position in a list is not.
+- Before each run you see a rough guess of the cost, and after it the real one. It depends much on your model. You can stop in the middle, and the answers that are here are kept.
+- It can run again by itself every 30 days, within your monthly limit.
+- It needs a model from OpenAI, Claude or OpenRouter, or your ChatGPT plan. The ChatGPT app or Google can answer a little differently.
+
+### Who is talked about
+
+In the part **Mentions**, press **Start counting**. From then on the app counts every six hours how often people mention you and each competitor. If it is suddenly much more than in a usual week (at least five times, and three times the usual), it tells you.
+
+| Where | What the app finds |
+| --- | --- |
+| Bluesky | Public posts with the name. It needs your own Bluesky, connected under **Channels** |
+| Mastodon | Without your own account only hashtags, such as `#cornerkitchen`. With your own, connected with the permission `read:search`, also the name in the text, where the writer and the server allow it |
+| News | Articles from up to 20 news lists (RSS) that you add, such as your local paper |
+
+- It is free and uses no AI. What people wrote stays for 90 days, and after that only the number.
+- What a business writes about itself does not count.
+- Under **Names that count** you can use other names, for example with the town. A short everyday word finds others too. **Not about them** or **Not about you** beside a mention removes a wrong one.
+- For a small local business this may find very little. Google reviews, Facebook groups and Instagram do not let apps look, and Google does not let programs read the lists of Google Alerts.
+
+### Ask, report and answer
+
+- **Ask in the chat:** "What did they change in November?", "Who is cheapest for a big bowl?", "Make a plan for January against them".
+- **The report** in the part **Report** shows one month on one page, with charts, for you to print or save as a PDF. It costs nothing.
+- **Answer with a campaign** at a point turns it into two to five posts, and an email if you like. The posts show your own strong sides and never name the competitor. Each one waits for your yes.
+- **Use it from other AI apps:** under **Settings**, **Other AI apps**, you make a key, and Claude, Claude Code, the ChatGPT app on your computer or another app that understands MCP can ask about this business. They can only read: no posts are written, approved or published that way, and they never see your keys, messages, customers or other businesses.
 
 ## Pictures
 

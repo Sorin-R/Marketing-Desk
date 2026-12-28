@@ -20,7 +20,7 @@ const partOf = (id: string) => `${id}.db`;
 const AI = ["llm_connections", "llm_usage", "ai_accounts"];
 /** Everything that is encrypted with the key of one place. */
 type Sealed = readonly (readonly [table: string, column: string])[];
-const OF_BUSINESS: Sealed = [["accounts", "credentials"], ["tools", "settings"], ["phone", "token"], ["editors", "key"]];
+const OF_BUSINESS: Sealed = [["accounts", "credentials"], ["tools", "settings"], ["phone", "token"], ["editors", "key"], ["ad_library", "key"]];
 const OF_ALL: Sealed = [["llm_connections", "api_key"], ["ai_accounts", "keys"]];
 
 function lockAnew(db: Db, sealed: Sealed, from: Vault, to: Vault): void {

@@ -27,6 +27,10 @@ function matches(rule: string, path: string): boolean {
   return end ? path.length - last.length >= at && path.endsWith(last) : path.indexOf(last, at) >= 0;
 }
 
+/** Where a robots.txt says that the list of all pages is. */
+export const sitemapsIn = (text: string): string[] =>
+  text.slice(0, 500_000).split(/\r\n|\r|\n/).flatMap((l) => { const at = l.indexOf(":"); return at > 0 && l.slice(0, at).trim().toLowerCase() === "sitemap" && URL.canParse(l.slice(at + 1).trim()) ? [l.slice(at + 1).trim()] : []; }).slice(0, 20);
+
 /** Reads a robots.txt as the standard (RFC 9309) says. The answer tells whether the app may open a path of that website. */
 export function robots(text: string): (path: string) => boolean {
   const mine: Rule[] = [], others: Rule[] = [];

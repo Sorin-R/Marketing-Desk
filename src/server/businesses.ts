@@ -136,7 +136,7 @@ export function sweep(hub: Hub): void {
       // The business from before the app knew several shares its folder with the login and the key file.
       if (folder === "") {
         removeDb(path.join(at, DB_FILE));
-        fs.rmSync(path.join(at, "media"), { recursive: true, force: true });
+        for (const name of ["media", "fetched"]) fs.rmSync(path.join(at, name), { recursive: true, force: true });
       } else if (/^businesses\/[a-z0-9]{10}-[0-9a-f]{8}$/.test(folder)) fs.rmSync(at, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
       run(hub.db, "DELETE FROM leftovers WHERE folder = ?", folder);
     } catch (e) {

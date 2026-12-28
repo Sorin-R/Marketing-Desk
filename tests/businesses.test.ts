@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, vi } from "vitest";
 import { accountCredentials, connectAccount, listAccounts } from "../src/server/accounts.ts";
+import { addFile } from "../src/server/attachments.ts";
+import { saveSkill } from "../src/server/skills.ts";
 import { getBrain, saveBrain } from "../src/server/brain.ts";
 import { DB_FILE, openBusiness, openHub, rows, SHARED_FILE } from "../src/server/businesses.ts";
 import { createContact, exportContacts } from "../src/server/contacts.ts";
@@ -72,6 +74,8 @@ test("a new business is empty, and no address of it shows anything of another on
   createContact(a.ctx, person("zebra@x.example"));
   addOptOut(a.ctx, "stop-zebra@x.example", "person");
   saveSettings(a.ctx, { paused: true, lateMinutes: 77, checkFacts: false, sites: ["zebra.example"], currency: "GBP" });
+  saveSkill(a.ctx, null, { name: "Zebra skill", about: "Zebra", text: "Zebra" });
+  addFile(a.ctx, "zebra.txt", Buffer.from("Zebra"));
   expect((await a.tools.install(small({ id: "zebra-tool" }), "Zebra note", {})).ok).toBe(true);
   const chat = (await asA("POST", "/api/chats")).json.id as number;
   run(a.ctx.db, "UPDATE chats SET title = 'Zebra chat' WHERE id = ?", chat);
@@ -95,7 +99,7 @@ test("a new business is empty, and no address of it shows anything of another on
     // Something of the other one either does not exist here, or it is an empty list.
     if (/\/(zebra-tool|\d+)(\/|$)/.test(p) && answer !== "[]") expect(second.status, p).toBe(404);
   }
-  expect(marked).toEqual(expect.arrayContaining(["/api/accounts", "/api/posts", `/api/posts/${id}`, "/api/chats", "/api/brain", "/api/optouts", "/api/tools", "/api/contacts"]));
+  expect(marked).toEqual(expect.arrayContaining(["/api/accounts", "/api/posts", `/api/posts/${id}`, "/api/chats", "/api/brain", "/api/optouts", "/api/tools", "/api/contacts", "/api/skills"]));
 
   // What belongs to it from the start: its name, its time zone, and the usual settings.
   expect((await asB("GET", "/api/brain")).json).toEqual({ ...EMPTY_BRAIN, name: "Beta" });
@@ -132,7 +136,7 @@ test("no part of one business knows the shared database, apart from the few that
   const root = path.resolve("src/server");
   const files = fs.readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => f.replaceAll("\\", "/"));
   const touching = files.filter((f) => /\bhub\.|\bdesk\./.test(fs.readFileSync(path.join(root, f), "utf8"))).sort();
-  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "http.ts", "llm/chatgpt-account.ts", "llm/service.ts", "llm/signin.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts", "wifi.ts"]);
+  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "downloader.ts", "http.ts", "llm/chatgpt-account.ts", "llm/service.ts", "llm/signin.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts", "wifi.ts"]);
 });
 
 test("all businesses work at the same time, each with its own channels and its own stop button", async () => {
@@ -304,7 +308,8 @@ function before(dir: string, fill: (db: ReturnType<typeof openDb>) => void = () 
 }
 const place = () => {
   const dir = fs.mkdtempSync(path.join(fs.realpathSync(process.env.TEMP ?? "/tmp"), "marketing-desk-test-"));
-  later(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  // On Windows, a virus scanner may hold a new file for a moment.
+  later(() => fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
   return { dir, env: loadEnv({ DATA_DIR: dir }) };
 };
 const NOW = { now: () => Date.parse("2026-12-26T10:00:00Z") };

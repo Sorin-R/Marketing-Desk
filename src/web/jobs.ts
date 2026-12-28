@@ -41,6 +41,7 @@ export function wordsFor(job: Job, now: number, paused: boolean): JobWords {
     case "results":
       return last === null ? { state: "off", big: "No numbers yet", small: "They come after the first post" } : { state: "on", big: many(count, "post", "posts"), small: `Numbers read ${ago(last, now)}` };
     case "competitors":
-      return on ? { state: "on", big: `${count.toLocaleString()} watched`, small: looked || "The first look comes soon" } : { state: "off", big: "None yet", small: "The app can find some" };
+      if (count) return { state: "calls", big: many(count, "thing to know", "things to know"), small: looked };
+      return on ? { state: "on", big: "Nothing important", small: looked || "The first look comes soon" } : { state: "off", big: "None yet", small: "The app can find some" };
   }
 }

@@ -46,9 +46,22 @@ export function WeeklyPlan() {
       {making && <div className="card" role="status"><div className="row between"><span><span className="spinner" aria-hidden /> <strong>{making}</strong></span><Button kind="quiet" busy={busy} onClick={() => void run(async () => set(await api.post<PlanPage>("/plan/stop")))}>Cancel</Button></div><p className="muted">This can take a few minutes. You can leave this page. The plan is here when it is ready.</p></div>}
       {problem && <Notice kind="bad" title="The plan could not be made"><p>{problem}</p>{!needs.length && <button type="button" className="link" disabled={busy} onClick={make}>Try again now</button>}</Notice>}
       {plan ? <Ready plan={plan} studio={studio} onChange={() => void reload()} set={set} /> : !making && <First needs={needs} times={data.takesVideos && data.weekly.videos ? "five" : "four"} busy={busy} make={make} />}
+      {data.wishes.length > 0 && <Wishes list={data.wishes} onChange={() => void reload()} />}
       {earlier.length > 0 && <Earlier ideas={earlier} />}
       <Schedule key={JSON.stringify(data.weekly)} weekly={data.weekly} takesVideos={data.takesVideos} set={set} />
     </>
+  );
+}
+
+/** What the owner put here on the page Competitors. The next plan begins with it. */
+function Wishes({ list, onChange }: { list: PlanPage["wishes"]; onChange: () => void }) {
+  const [busy, run] = useAction();
+  return (
+    <section className="card" aria-labelledby="wishes">
+      <h2 id="wishes">For the next plan</h2>
+      <p className="muted">You put these here on the page <Link to="/competitors">Competitors</Link>. The next plan begins with the first three.</p>
+      <ul className="plain-list">{list.map((w) => <li key={w.id} className="row between"><span>{w.topic}{w.why !== w.topic && <span className="of muted">{w.why}</span>}</span><Button kind="quiet" busy={busy} aria-label={`Take out: ${w.topic}`} onClick={() => void run(async () => { await api.delete(`/competitors/wishes/${w.id}`); onChange(); })}>Take it out</Button></li>)}</ul>
+    </section>
   );
 }
 
@@ -80,7 +93,7 @@ function First({ needs, times, busy, make }: { needs: PlanNeed[]; times: string;
 
 function Ready({ plan, studio, onChange, set }: { plan: Plan; studio: StudioState | null; onChange: () => void; set: (p: PlanPage) => void }) {
   const { week } = plan;
-  const good = plan.findings.filter((f) => f.good);
+  const good = plan.findings.filter((f) => f.good && !f.trade), trade = plan.findings.filter((f) => f.trade);
   const bad = plan.findings.filter((f) => !f.good);
   const numbers = [week.responses !== null && count(week.responses, "response", "responses"), week.views !== null && count(week.views, "view", "views")].filter(Boolean).join(" and ");
   return (
@@ -101,6 +114,7 @@ function Ready({ plan, studio, onChange, set }: { plan: Plan; studio: StudioStat
         {plan.findings.length > 0 && <div className="works">
           <div className="card"><h3>What worked</h3><Findings list={good} none="No post stands out yet." /></div>
           <div className="card"><h3>What did not</h3><Findings list={bad} none="Nothing went badly." /></div>
+          {trade.length > 0 && <div className="card"><h3>What works for your competitors</h3><Findings list={trade} none="" /></div>}
         </div>}
         <p className="help">The app counts this itself. No AI takes part in it. <Link to="/metrics">See all numbers</Link></p>
       </section>

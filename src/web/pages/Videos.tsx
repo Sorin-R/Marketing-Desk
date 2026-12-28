@@ -16,7 +16,8 @@ export function Videos() {
   const { connections } = useApp();
   const { data, error, reload } = useLoad(() => api.get<{ videos: VideoCard[]; clips: Upload[] }>("/videos"), []);
   const { data: voices } = useLoad(() => api.get<VoiceSetup[]>("/videos/voices"), []);
-  const [idea, setIdea] = useState("");
+  // Also from the page Competitors.
+  const [idea, setIdea] = useState(() => (history.state as { idea?: string } | null)?.idea ?? "");
   const [length, setLength] = useState(LENGTHS[0]!.scenes);
   const [voice, setVoice] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -42,7 +43,7 @@ export function Videos() {
         {connections.length > 0 ? (
           <form onSubmit={(e) => { e.preventDefault(); plan(); }}>
             <Field label="What is the video about?" help="The AI plans the scenes and chooses from your pictures and videos. You can change everything afterwards.">
-              {(p) => <textarea {...p} rows={2} maxLength={4000} value={idea} disabled={busy} onChange={(e) => setIdea(e.target.value)} placeholder="Three reasons to try our winter soups" />}
+              {(p) => <textarea {...p} rows={Math.min(8, Math.max(2, Math.ceil(idea.length / 90)))} maxLength={4000} value={idea} disabled={busy} onChange={(e) => setIdea(e.target.value)} placeholder="Three reasons to try our winter soups" />}
             </Field>
             <div className="row bottom">
               <Field label="Length">{(p) => <select {...p} value={length} disabled={busy} onChange={(e) => setLength(+e.target.value)}>{LENGTHS.map((l) => <option key={l.scenes} value={l.scenes}>{l.name}</option>)}</select>}</Field>

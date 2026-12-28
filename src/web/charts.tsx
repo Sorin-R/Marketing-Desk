@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { DAY_PARTS, scale, type TimeCell } from "../shared/board.ts";
+import type { WorksGroup } from "../shared/results.ts";
 import { showNumber } from "./format.ts";
 import { Icon } from "./icons.tsx";
 
@@ -162,3 +163,19 @@ export function Times({ cells }: { cells: TimeCell[] }) {
   );
 }
 export const timesTable = (cells: TimeCell[]): TableOf => ({ head: ["", ...Array.from({ length: 7 }, (_, d) => weekday(d, "short"))], rows: DAY_PARTS.map((_, part) => [partName(part), ...cells.slice(part * 7, part * 7 + 7).map((c) => (c.change === null ? null : nextToUsual(c.change)))]) });
+
+/** Groups of posts next to what is usual. */
+export function Works({ groups }: { groups: WorksGroup[] }) {
+  const most = Math.max(0.2, ...groups.flatMap((g) => g.items.map((i) => Math.abs(i.change))));
+  return (
+    <div className="works">
+      <p className="ends" aria-hidden><span>Weaker</span><span>Usual</span><span>Stronger</span></p>
+      {groups.map((g) => (
+        <section key={g.title} aria-label={g.title}>
+          <h3>{g.title}</h3>
+          <ul>{g.items.map((i) => <li key={i.label}><span>{i.label}<span className="muted"> {i.posts} {i.posts === 1 ? "post" : "posts"}</span></span><span className="both-ways" aria-hidden><i className={i.change < 0 ? "less" : ""} style={{ width: `${(Math.abs(i.change) / most) * 50}%` }} /></span><b>{nextToUsual(i.change)}</b></li>)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}

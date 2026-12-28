@@ -13,15 +13,15 @@ import { Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLo
 import { lookInto } from "./video/clips.ts";
 import { makeReady } from "./video/ready.ts";
 
-const PHOTOS = "image/jpeg,image/png,image/webp";
-const FILMS = "video/mp4,video/quicktime,.mp4,.mov,.m4v";
+export const PHOTOS = "image/jpeg,image/png,image/webp";
+export const FILMS = "video/mp4,video/quicktime,.mp4,.mov,.m4v";
 export const POST_FILES = `${PHOTOS},image/gif,${FILMS}`;
 
 /** "0:07" */
 export const showLength = (seconds: number) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 const percent = (part: number) => `${Math.round(part * 100)} %`;
-const isFilm = (m: { mime: string }) => m.mime.startsWith("video/");
-const looksLikeFilm = (f: File) => f.type.startsWith("video/") || /\.(mp4|mov|m4v)$/i.test(f.name);
+export const isFilm = (m: { mime: string }) => m.mime.startsWith("video/");
+export const looksLikeFilm = (f: File) => f.type.startsWith("video/") || /\.(mp4|mov|m4v)$/i.test(f.name);
 
 /** force: does not ask about changes on this page, because the owner was asked already. */
 export const useInNewPost = (item: MediaItem, title = "", force = false) => go("/posts/new", { force, state: { copy: { title, campaign: "", text: "", media: [item], targets: [], scheduledLocal: null } } });
@@ -60,7 +60,7 @@ export async function readyForPost(item: MediaItem, say: Say, stop: AbortSignal)
 }
 
 /** Adds files one after the other. What has arrived stays, even if the next one does not work. */
-export async function addFiles(files: FileList | null, say: Say, forPost: boolean, arrived: (m: MediaItem, say: Say) => void | Promise<void>): Promise<void> {
+export async function addFiles(files: Iterable<File> | null, say: Say, forPost: boolean, arrived: (m: MediaItem, say: Say) => void | Promise<void>): Promise<void> {
   // The field is emptied right after, and its list with it.
   const list = [...(files ?? [])];
   for (const [i, file] of list.entries()) {
@@ -173,15 +173,15 @@ function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }
   );
 }
 
-const TITLES = { scenes: "Choose pictures or videos", scene: "Choose a picture or a video", logo: "Choose a picture", post: "Choose from your pictures and videos", photo: "Which photo do you want to edit?", film: "Which video do you want to edit?" };
+const TITLES = { scenes: "Choose pictures or videos", scene: "Choose a picture or a video", logo: "Choose a picture", post: "Choose from your pictures and videos", chat: "Choose from your pictures and videos", photo: "Which photo do you want to edit?", film: "Which video do you want to edit?" };
 /** All pictures and videos of the business, and a way to add new ones. */
-export function PicturePicker({ use, without = [], onUse, onAdded, onClose }: { use: keyof typeof TITLES; /** Those that are there already. */ without?: number[]; /** For "film", an empty list means that the owner starts without one. */ onUse: (list: MediaItem[]) => void; /** A new file is in the app now, whatever the owner does next. */ onAdded?: () => void; onClose: () => void }) {
-  const post = use === "post", edit = use === "photo" || use === "film", still = use === "logo" || use === "photo", many = post || use === "scenes";
+export function PicturePicker({ use, without = [], most: limit, onUse, onAdded, onClose }: { use: keyof typeof TITLES; /** Those that are there already. */ without?: number[]; /** So many at once. */ most?: number; /** For "film", an empty list means that the owner starts without one. */ onUse: (list: MediaItem[]) => void; /** A new file is in the app now, whatever the owner does next. */ onAdded?: () => void; onClose: () => void }) {
+  const chat = use === "chat", post = use === "post" || chat, edit = use === "photo" || use === "film", still = use === "logo" || use === "photo", many = post || use === "scenes";
   const { data: all, error, set } = useLoad(() => api.get<MediaItem[]>(post || edit ? "/media" : "/videos/pictures"), []);
   const [chosen, setChosen] = useState<MediaItem[]>([]);
   const [busy, run] = useAction();
   const [step, setStep] = useState("");
-  const most = post ? 20 - without.length : 11;
+  const most = limit ?? (post ? 20 - without.length : 11);
   const data = all?.filter((m) => !(still && isFilm(m)) && !(use === "film" && !isFilm(m)) && !(edit && !canEdit(m)) && !without.includes(m.id));
   const pick = (m: MediaItem) => (many ? setChosen((c) => (c.some((x) => x.id === m.id) ? c.filter((x) => x.id !== m.id) : [...c, m].slice(0, most))) : onUse([m]));
   const upload = (files: FileList | null) => {
@@ -199,7 +199,8 @@ export function PicturePicker({ use, without = [], onUse, onAdded, onClose }: { 
       {!data ? <Loading error={error} /> : (
         <>
           {use === "scenes" && <p className="help">Each picture or video becomes a scene, in the order in which you choose them. At most eleven. Of a long video, you choose the part afterwards.</p>}
-          {post && <p className="help">They appear in the post in the order in which you choose them. Many networks take only one video, without pictures beside it.</p>}
+          {chat && <p className="help">The assistant can look at them, and put them into a post or a video for you.</p>}
+          {post && !chat && <p className="help">They appear in the post in the order in which you choose them. Many networks take only one video, without pictures beside it.</p>}
           {!data.length && <Notice>There is nothing {without.length ? "else " : ""}here yet. {use === "film" ? "Add a video from this device." : <>Add photos{!still && " or videos"} from this device, or make pictures on the page Pictures.</>}</Notice>}
           <div className="pick">
             {data.map((m) => {
@@ -217,7 +218,7 @@ export function PicturePicker({ use, without = [], onUse, onAdded, onClose }: { 
       <div className="actions">
         <UploadButton busy={busy} step={step} many={many} disabled={!data} accept={still ? PHOTOS : use === "film" ? FILMS : post ? POST_FILES : `${PHOTOS},${FILMS}`} onFiles={upload}>{use === "film" ? "Add a video from this device" : still ? "Add a picture from this device" : "Add pictures or videos from this device"}</UploadButton>
         {use === "film" && <Button disabled={busy} onClick={() => onUse([])}>Start with an empty video</Button>}
-        {many && <Button kind="primary" disabled={!chosen.length || busy} onClick={() => onUse(chosen)}>{post ? (chosen.length ? `Put ${chosen.length} in the post` : "Put in the post") : chosen.length ? `Start with ${chosen.length} ${chosen.length === 1 ? "scene" : "scenes"}` : "Start"}</Button>}
+        {many && <Button kind="primary" disabled={!chosen.length || busy} onClick={() => onUse(chosen)}>{chat ? (chosen.length ? `Add ${chosen.length} to the message` : "Add to the message") : post ? (chosen.length ? `Put ${chosen.length} in the post` : "Put in the post") : chosen.length ? `Start with ${chosen.length} ${chosen.length === 1 ? "scene" : "scenes"}` : "Start"}</Button>}
       </div>
     </Dialog>
   );

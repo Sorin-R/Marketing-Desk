@@ -7,6 +7,8 @@ interface Provider extends ProviderInfo {
   maxTokensField?: "max_completion_tokens";
   /** The provider enforces a JSON shape by itself. Others get the shape in the prompt. */
   nativeJson?: boolean;
+  /** Its models read PDF files as they are, with pictures and tables. */
+  readsPdf?: boolean;
   /** The provider has no model list, so the user types the model name. */
   noModelList?: boolean;
   /**
@@ -27,17 +29,17 @@ const local = "Free, on your own computer";
 const here = process.env.LOCAL_LLM_HOST ?? "127.0.0.1";
 
 export const PROVIDERS: Provider[] = [
-  { id: "anthropic", name: "Anthropic (Claude)", group: main, adapter: "anthropic", baseUrl: "https://api.anthropic.com", needsKey: true, keyUrl: "https://platform.claude.com/settings/keys", nativeJson: true, search: 0.01 },
-  { id: "openai", name: "OpenAI", group: main, adapter: "openai-responses", baseUrl: "https://api.openai.com/v1", needsKey: true, keyUrl: "https://platform.openai.com/api-keys", nativeJson: true, search: 0.01 },
-  { id: "chatgpt", name: "ChatGPT plan", group: main, adapter: "chatgpt", baseUrl: "https://api.openai.com/v1", needsKey: false, signIn: "plan", nativeJson: true, search: 0, note: "Your ChatGPT Plus or Pro subscription pays, so you need no API key. It writes, chats and searches the web. Pictures and voices still need an API key from OpenAI or Google." },
-  { id: "gemini", name: "Google Gemini", group: main, adapter: "gemini", baseUrl: "https://generativelanguage.googleapis.com", needsKey: true, keyUrl: "https://aistudio.google.com/apikey", nativeJson: true },
+  { id: "anthropic", name: "Anthropic (Claude)", group: main, adapter: "anthropic", baseUrl: "https://api.anthropic.com", needsKey: true, keyUrl: "https://platform.claude.com/settings/keys", nativeJson: true, readsPdf: true, search: 0.01 },
+  { id: "openai", name: "OpenAI", group: main, adapter: "openai-responses", baseUrl: "https://api.openai.com/v1", needsKey: true, keyUrl: "https://platform.openai.com/api-keys", nativeJson: true, readsPdf: true, search: 0.01 },
+  { id: "chatgpt", name: "ChatGPT plan", group: main, adapter: "chatgpt", baseUrl: "https://api.openai.com/v1", needsKey: false, signIn: "plan", nativeJson: true, readsPdf: true, search: 0, note: "Your ChatGPT Plus or Pro subscription pays, so you need no API key. It writes, chats and searches the web. Pictures and voices still need an API key from OpenAI or Google." },
+  { id: "gemini", name: "Google Gemini", group: main, adapter: "gemini", baseUrl: "https://generativelanguage.googleapis.com", needsKey: true, keyUrl: "https://aistudio.google.com/apikey", nativeJson: true, readsPdf: true },
   { id: "xai", name: "xAI (Grok)", group: main, adapter: "openai", baseUrl: "https://api.x.ai/v1", needsKey: true, keyUrl: "https://console.x.ai" },
   { id: "mistral", name: "Mistral", group: main, adapter: "openai", baseUrl: "https://api.mistral.ai/v1", needsKey: true, keyUrl: "https://console.mistral.ai/api-keys" },
   { id: "deepseek", name: "DeepSeek", group: main, adapter: "openai", baseUrl: "https://api.deepseek.com/v1", needsKey: true, keyUrl: "https://platform.deepseek.com/api_keys" },
   { id: "cohere", name: "Cohere", group: main, adapter: "openai", baseUrl: "https://api.cohere.ai/compatibility/v1", needsKey: true, keyUrl: "https://dashboard.cohere.com/api-keys" },
   { id: "perplexity", name: "Perplexity", group: main, adapter: "openai", baseUrl: "https://api.perplexity.ai", needsKey: true, keyUrl: "https://www.perplexity.ai/settings/api", noModelList: true },
 
-  { id: "openrouter", name: "OpenRouter", group: hosts, adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", needsKey: true, keyUrl: "https://openrouter.ai/keys", note: "One account for hundreds of models, some of them free.", signIn: "key", search: 0.007 },
+  { id: "openrouter", name: "OpenRouter", group: hosts, adapter: "openai", baseUrl: "https://openrouter.ai/api/v1", needsKey: true, keyUrl: "https://openrouter.ai/keys", note: "One account for hundreds of models, some of them free.", signIn: "key", readsPdf: true, search: 0.007 },
   { id: "groq", name: "Groq", group: hosts, adapter: "openai", baseUrl: "https://api.groq.com/openai/v1", needsKey: true, keyUrl: "https://console.groq.com/keys" },
   { id: "cerebras", name: "Cerebras", group: hosts, adapter: "openai", baseUrl: "https://api.cerebras.ai/v1", needsKey: true, keyUrl: "https://cloud.cerebras.ai" },
   { id: "together", name: "Together AI", group: hosts, adapter: "openai", baseUrl: "https://api.together.xyz/v1", needsKey: true, keyUrl: "https://api.together.ai/settings/api-keys" },
@@ -47,7 +49,7 @@ export const PROVIDERS: Provider[] = [
 
   { id: "bedrock", name: "AWS Bedrock", group: cloud, adapter: "openai", baseUrl: "https://bedrock-mantle.us-east-1.api.aws/v1", needsKey: true, editUrl: true, note: "Use a Bedrock API key, and change us-east-1 to your region." },
   { id: "azure", name: "Azure OpenAI", group: cloud, adapter: "openai", baseUrl: "https://YOUR-RESOURCE.openai.azure.com/openai/v1", needsKey: true, editUrl: true, maxTokensField: "max_completion_tokens", nativeJson: true, note: "Replace YOUR-RESOURCE. The model is your deployment name." },
-  { id: "vertex", name: "Google Vertex AI", group: cloud, adapter: "gemini", baseUrl: "https://aiplatform.googleapis.com", needsKey: true, nativeJson: true, noModelList: true, note: "Use a Vertex AI API key." },
+  { id: "vertex", name: "Google Vertex AI", group: cloud, adapter: "gemini", baseUrl: "https://aiplatform.googleapis.com", needsKey: true, nativeJson: true, readsPdf: true, noModelList: true, note: "Use a Vertex AI API key." },
 
   { id: "qwen", name: "Alibaba Qwen", group: asia, adapter: "openai", baseUrl: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", needsKey: true, editUrl: true, note: "This is the international address. Accounts in mainland China use dashscope.aliyuncs.com." },
   { id: "moonshot", name: "Moonshot (Kimi)", group: asia, adapter: "openai", baseUrl: "https://api.moonshot.ai/v1", needsKey: true, editUrl: true, note: "Accounts in mainland China use api.moonshot.cn." },

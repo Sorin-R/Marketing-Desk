@@ -94,7 +94,8 @@ test("the words on the tiles fit the state", () => {
   expect(of("inbox", { on: true, last: now })).toMatchObject({ state: "on", big: "All answered" });
   expect(of("inbox")).toMatchObject({ state: "off" });
   expect(of("results", { on: true })).toMatchObject({ state: "off", big: "No numbers yet" });
-  expect(of("competitors", { on: true, count: 3 })).toMatchObject({ state: "on", big: "3 watched" });
+  expect(of("competitors", { on: true, count: 3 })).toMatchObject({ state: "calls", big: "3 things to know" });
+  expect(of("competitors", { on: true })).toMatchObject({ state: "on", big: "Nothing important" });
   // Work goes before everything else.
   for (const id of ["publish", "plan", "inbox", "results", "competitors"] as const) expect(of(id, { busy: "Doing it", count: 2 })).toEqual({ state: "busy", big: "Working", small: "Doing it" });
 });

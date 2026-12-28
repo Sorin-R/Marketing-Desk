@@ -12,7 +12,7 @@ import { gemini } from "./gemini.ts";
 import { openai, openaiResponses } from "./openai.ts";
 import { PROVIDERS, provider } from "./providers.ts";
 import { jsonSchema } from "./schema.ts";
-import type { Adapter, LlmReply, LlmRequest, Target } from "./types.ts";
+import type { Adapter, LlmReply, LlmRequest, Target, Turn } from "./types.ts";
 
 const ADAPTERS: Record<string, Adapter> = { anthropic, openai, "openai-responses": openaiResponses, gemini, chatgpt };
 export const adapterFor = (providerId: string): Adapter => ADAPTERS[provider(providerId).adapter]!;
@@ -60,6 +60,8 @@ function cleanUrl(value: string): string {
   return url.href.replace(/\/+$/, "");
 }
 
+export interface Searcher { id: number; provider: string; label: string; model: string; /** Dollars for one search. */ price: number; priceIn: number | null; priceOut: number | null; /** Paid with a subscription. */ plan: boolean }
+
 export class Llm {
   #ctx: Ctx;
   constructor(ctx: Ctx) {
@@ -93,6 +95,7 @@ export class Llm {
       keyHint: key ? (key.length > 12 ? key.slice(-4) : "set") : null, account: row.account_id === null ? null : accounts(this.#ctx.hub).find((a) => a.id === row.account_id) ?? null,
       model: row.model, effort: row.effort, monthlyLimit: row.monthly_limit, priceIn: row.price_in, priceOut: row.price_out,
       backupId: row.backup_id, capabilities: JSON.parse(row.capabilities) as Capabilities,
+      readsPdf: provider(row.provider).readsPdf === true,
       lastTest: row.last_test ? (JSON.parse(row.last_test) as TestReport) : null,
       spentThisMonth: usage.cost, tokensThisMonth: usage.tokens,
     };
@@ -228,13 +231,19 @@ export class Llm {
     return id;
   }
 
-  /** The model of this job if its provider can search the web. Otherwise any other one that can. null: none. */
-  searcher(role: Role): { id: number; provider: string; label: string; model: string; /** Dollars for one search. */ price: number; priceIn: number | null; priceOut: number | null; /** Paid with a subscription. */ plan: boolean } | null {
-    const { roles } = getSettings(this.#ctx);
-    const rows = all<Row>(this.#ctx.hub.db, "SELECT * FROM llm_connections ORDER BY id");
-    const row = [roles[role], roles.default, roles.chat, ...rows.map((r) => r.id)].flatMap((id) => rows.find((r) => r.id === id) ?? []).find((r) => provider(r.provider).search !== undefined);
-    return row ? { id: row.id, provider: row.provider, label: row.label, model: row.model, price: provider(row.provider).search!, priceIn: row.price_in, priceOut: row.price_out, plan: row.account_id !== null } : null;
+  /** Every model whose provider can search the web. */
+  searchers(): Searcher[] {
+    return all<Row>(this.#ctx.hub.db, "SELECT * FROM llm_connections ORDER BY id").filter((r) => provider(r.provider).search !== undefined)
+      .map((r) => ({ id: r.id, provider: r.provider, label: r.label, model: r.model, price: provider(r.provider).search!, priceIn: r.price_in, priceOut: r.price_out, plan: r.account_id !== null }));
   }
+  /** The model of this job if its provider can search the web. Otherwise any other one that can. null: none. */
+  searcher(role: Role): Searcher | null {
+    const { roles } = getSettings(this.#ctx), list = this.searchers();
+    return [roles[role], roles.default, roles.chat].flatMap((id) => list.find((s) => s.id === id) ?? [])[0] ?? list[0] ?? null;
+  }
+
+  /** Asks exactly this model, and no backup in its place. */
+  ask = (id: number, purpose: string, req: LlmRequest): Promise<LlmReply> => this.#once(id, purpose, req);
 
   /** Whether the model of this job can look at pictures. The Test button finds out. */
   sees(role: Role): boolean {
@@ -266,7 +275,9 @@ export class Llm {
     const row = this.#row(id);
     if (row.monthly_limit != null && this.#usage(id).cost >= row.monthly_limit) throw new LlmError("limit");
     const signal = AbortSignal.any([AbortSignal.timeout(300_000), ...(req.signal ? [req.signal] : [])]);
-    const reply = await this.#withEffort(id, { ...req, signal }, signal);
+    const { vision } = JSON.parse(row.capabilities) as Capabilities;
+    const turns = fit(req.turns, vision === true, provider(row.provider).readsPdf === true);
+    const reply = await this.#withEffort(id, { ...req, turns, signal }, signal);
     const cost = this.record(id, purpose, reply);
     req.onCost?.(cost);
     return reply;
@@ -313,18 +324,40 @@ export class Llm {
   async json<T>(role: Role, schema: z.ZodType<T>, req: Omit<LlmRequest, "json" | "tools" | "onText">, onReply?: (reply: LlmReply) => void): Promise<T> {
     const system = `${req.system}\n\nReply with one JSON object and nothing else. It must match this JSON Schema:\n${JSON.stringify(jsonSchema(schema))}`;
     const turns = [...req.turns];
+    let lost = false;
     for (let attempt = 0; ; attempt++) {
-      // What it has found is in its first answer already. A second search would cost the same again.
-      const reply = await this.chat(role, { ...req, system, turns, json: schema, ...(req.search && attempt > 0 && { search: { ...req.search, most: 0 } }) });
+      // What it has found is in its first answer already, and a second search would cost the same again. Only when that answer holds nothing
+      // does it search once more, and without the fixed format, in case that was what stopped it.
+      const reply = await this.chat(role, { ...req, system, turns, ...(!lost && { json: schema }), ...(req.search && attempt > 0 && !lost && { search: { ...req.search, most: 0 } }) });
       onReply?.(reply);
       if (reply.stop === "refusal") throw new LlmError("output", reply.text, "The model declined this request. Try different wording.");
       const parsed = readJson(reply.text, schema);
       if (parsed.ok) return parsed.value;
-      if (attempt === 1) throw new LlmError("output", parsed.problem);
+      const said = reply.text.trim();
+      if (attempt === (req.search ? 2 : 1)) throw new LlmError("output", parsed.problem, req.search && `The AI searched, but gave no list that the app can use. ${said ? `It said: “${said.slice(0, 300)}”` : "Its answer was empty."}`);
+      // Whole sentences can still become a list, without another search.
+      if (req.search && attempt === 0 && said.length < 120) {
+        lost = true;
+        continue;
+      }
+      lost = false;
       turns.push({ role: "assistant", text: reply.text || "(empty)", toolCalls: [] });
       turns.push({ role: "user", text: `That could not be used: ${parsed.problem}\nSend the corrected JSON object only.` });
     }
   }
+}
+
+/** Most services refuse a whole message because of one thing that their model cannot open. So that is left out, and the model hears about it. */
+function fit(turns: Turn[], sees: boolean, readsPdf: boolean): Turn[] {
+  return turns.map((t): Turn => {
+    if (t.role !== "user" || !((t.images?.length && !sees) || (t.papers?.length && !readsPdf))) return t;
+    const { images = [], papers = [], ...rest } = t;
+    const gone = [
+      !sees && images.length > 0 && "You do not get the pictures of this message, because the AI model chosen here cannot look at pictures, or was not tested yet. Tell the owner, and that they can choose another model below the box to write in, or press Test in Settings, AI models.",
+      !readsPdf && papers.length > 0 && `You do not get ${papers.map((p) => JSON.stringify(p.name)).join(", ")}, because the AI model chosen here cannot open PDF files. Tell the owner, and that they can choose another model, or add the file as Word or text.`,
+    ].filter(Boolean).join("\n");
+    return { ...rest, text: `${gone}\n\n${rest.text}`, ...(sees && images.length && { images }), ...(readsPdf && papers.length && { papers }) };
+  });
 }
 
 export function readJson<T>(text: string, schema: z.ZodType<T>): { ok: true; value: T } | { ok: false; problem: string } {

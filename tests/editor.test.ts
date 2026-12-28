@@ -74,7 +74,8 @@ test("what goes wrong at Qboboo is said in plain words", async () => {
   const no = (status: number, more: object = {}) => Response.json({ success: false, error: "inner words", ...more }, { status });
   expect(await why(new Error("no internet"))).toMatch(/does not answer/);
   expect(await why(no(401))).toMatch(/does not accept this key/);
-  expect(await why(no(403))).toBe(`Qboboo does not know the address ${HERE}. In its dashboard, the website origin must be exactly this one.`);
+  expect(await why(no(403))).toContain(`does not belong to ${HERE}. In the dashboard of Qboboo, under API keys, press “Edit website”`);
+  expect(await why(no(400))).toMatch(/must begin with https, or be the computer itself/);
   expect(await why(no(429, { code: "plan_limit", metric: "sessions" }))).toMatch(/as often as your Qboboo plan allows/);
   expect(await why(no(429, { code: "plan_limit", metric: "storage" }))).toMatch(/storage at Qboboo is full/);
   expect(await why(no(429, { code: "plan_limit", metric: "something new" }))).toMatch(/plan is used up/);
@@ -87,6 +88,33 @@ test("what goes wrong at Qboboo is said in plain words", async () => {
   // An answer in another shape does not break the test. It only shows less.
   qboboo.onRequest = () => Response.json({ success: true, account: { plan: 3 }, limits: null, usage: { sessions: "many" } });
   expect((await from("POST", "/api/editor/test", ONE)).json.editors.qboboo.checked).toMatchObject({ plan: null, address: null, openings: null, videos: null, storage: null });
+});
+
+test("a key for another address is found out, and the warning goes away when it is corrected", async () => {
+  const { qboboo, from, connect } = await open();
+  const known = async () => (await from("GET", "/api/editor")).json.editors.qboboo.checked.address;
+  // The key itself is good, so it is saved. The page compares the addresses and says what to do.
+  qboboo.origin = "https://192.168.1.20:4600";
+  expect((await connect()).status).toBe(200);
+  expect(await known()).toBe("https://192.168.1.20:4600");
+  const r = await from("POST", "/api/editor/open", ONE);
+  expect(r.status).toBe(409);
+  expect(r.json.error).toContain(`does not belong to ${HERE}`);
+  expect(qboboo.usage.sessions).toBe(0);
+
+  // Corrected in the dashboard, "Try again" is enough.
+  qboboo.origin = HERE;
+  expect((await from("POST", "/api/editor/open", ONE)).status).toBe(200);
+  expect(await known()).toBe(HERE);
+
+  // The other way round: it worked, and then the address of the key was changed.
+  qboboo.origin = "https://desk.example.com";
+  expect((await from("POST", "/api/editor/open", ONE)).status).toBe(409);
+  expect(await known()).toBe("https://desk.example.com");
+  // Without an answer, the last known one stays.
+  qboboo.onRequest = () => new Error("no internet");
+  expect((await from("POST", "/api/editor/open", ONE)).status).toBe(502);
+  expect(await known()).toBe("https://desk.example.com");
 });
 
 test("a changed photo is a new file with the same description, and what an AI made keeps its mark", async () => {

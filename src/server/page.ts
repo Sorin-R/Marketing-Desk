@@ -86,12 +86,16 @@ export interface Page {
   feeds: string[];
   images: { url: string; hint: string }[];
   colors: string[];
+  /** What the page tells search engines in a fixed form (JSON-LD), such as its products. Nobody has looked into it yet. */
+  data: string[];
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", euro: "€", pound: "£", copy: "©", reg: "®", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
+/** Letters with a sign on them, as older websites write them. Here a big letter is another one. */
+const LETTERS: Record<string, string> = Object.fromEntries(("auml ä ouml ö uuml ü Auml Ä Ouml Ö Uuml Ü szlig ß eacute é Eacute É egrave è ecirc ê euml ë agrave à Agrave À aacute á acirc â Acirc Â atilde ã aring å Aring Å aelig æ oslash ø Oslash Ø ccedil ç Ccedil Ç iacute í icirc î Icirc Î iuml ï ntilde ñ oacute ó ocirc ô otilde õ uacute ú ugrave ù ucirc û abreve ă Abreve Ă scedil ş tcedil ţ lstrok ł zdot ż eogon ę aogon ą sacute ś cacute ć nacute ń ccaron č scaron š zcaron ž rcaron ř ecaron ě deg ° middot · bull • times × frac12 ½ sup2 ² laquo « raquo » sbquo ‚ bdquo „ thinsp   ensp   emsp  ".match(/\w+ \S?/g) ?? []).map((p) => { const [k, v] = p.split(" "); return [k!, v || " "]; }));
 export const decode = (s: string): string =>
   s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code: string) => {
-    if (code[0] !== "#") return Object.hasOwn(ENTITIES, code.toLowerCase()) ? ENTITIES[code.toLowerCase()]! : whole;
+    if (code[0] !== "#") return Object.hasOwn(LETTERS, code) ? LETTERS[code]! : Object.hasOwn(ENTITIES, code.toLowerCase()) ? ENTITIES[code.toLowerCase()]! : whole;
     const n = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : +code.slice(1);
     // The numbers in between are halves of a letter.
     return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "";
@@ -133,6 +137,24 @@ function without(html: string, parts: RegExp): string {
     at = end.lastIndex;
   }
   return out + html.slice(at);
+}
+
+/** The parts that are written for search engines. */
+function dataOf(html: string): string[] {
+  const found: string[] = [];
+  const open = /<script\b/gi, close = /<\/script\s*>/gi;
+  for (let at = 0; found.length < 30; ) {
+    open.lastIndex = at;
+    const from = open.exec(html)?.index ?? -1;
+    const start = from < 0 ? -1 : html.indexOf(">", from) + 1;
+    if (start < 1) break;
+    close.lastIndex = start;
+    const end = close.exec(html);
+    if (!end) break;
+    if (/ld\+json/i.test(html.slice(from, Math.min(start, from + 500))) && end.index - start < 500_000) found.push(html.slice(start, end.index).trim());
+    at = close.lastIndex;
+  }
+  return found;
 }
 
 function titleOf(html: string): string {
@@ -189,6 +211,7 @@ export function parsePage(html: string, address: string): Page {
     feeds: [...new Set(feeds.filter((f) => /^https?:/.test(f)))],
     images: images.filter((i) => /^https?:/.test(i.url)),
     colors: [...colors].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c),
+    data: dataOf(html),
   };
 }
 

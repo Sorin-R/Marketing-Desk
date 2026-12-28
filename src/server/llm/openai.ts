@@ -19,9 +19,10 @@ function toMessages(system: string, turns: Turn[], owner: string): Message[] {
     if (turn.role === "user") {
       out.push({
         role: "user",
-        content: turn.images?.length
+        content: turn.images?.length || turn.papers?.length
           ? [
-              ...turn.images.map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mime};base64,${i.base64}` } })),
+              ...(turn.papers ?? []).map((p) => ({ type: "file" as const, file: { filename: p.name, file_data: `data:application/pdf;base64,${p.base64}` } })),
+              ...(turn.images ?? []).map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mime};base64,${i.base64}` } })),
               { type: "text" as const, text: turn.text },
             ]
           : turn.text,
@@ -107,6 +108,8 @@ export const openai: Adapter = {
           stream_options: { include_usage: true },
           ...(p.maxTokensField ? { max_completion_tokens: max } : { max_tokens: max }),
           ...(effort && { reasoning_effort: effort as "high" }),
+          // Without this, OpenRouter reads a PDF with a service that costs extra when the model cannot do it itself.
+          ...(t.provider === "openrouter" && req.turns.some((turn) => turn.role === "user" && turn.papers?.length) && { plugins: [{ id: "file-parser", pdf: { engine: "cloudflare-ai" } }] }),
           ...(req.tools?.length && {
             tools: req.tools.map((tool) => ({
               type: "function" as const,

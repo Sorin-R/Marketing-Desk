@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { connectAccount, removeAccount } from "../src/server/accounts.ts";
 import { getBrain, saveBrain } from "../src/server/brain.ts";
+import { Competitors } from "../src/server/competitors.ts";
 import type { Ctx } from "../src/server/context.ts";
 import { all, one, run } from "../src/server/db.ts";
 import { Llm } from "../src/server/llm/service.ts";
@@ -389,4 +390,34 @@ test("over the web: the page starts a plan and does not wait for it", async () =
   expect((await s.call("PUT", "/api/plan/weekly", { on: true, weekday: 9, at: "08:00" })).status).toBe(400);
   expect((await s.call("PUT", "/api/plan/weekly", { on: true, weekday: 1, at: "8" })).status).toBe(400);
   expect((await s.call("PUT", "/api/plan/weekly", { on: true, weekday: 1, at: "07:30" })).json.weekly).toMatchObject({ on: true, weekday: 1, at: "07:30", next: expect.stringMatching(/T07:30$/) });
+});
+
+test("what the owner chose on the page Competitors comes first in the plan, and is done after it", async () => {
+  const { ctx, llm, planner, asked, material, state } = await setup();
+  const c = (ctx.competitors = new Competitors(ctx, llm));
+  later(() => c.stop());
+  const id = await c.add({ name: "Soup House", site: "", about: "", places: [{ address: "https://www.facebook.com/souphouse" }] });
+  const wish = (n: number, state = "planned") => run(ctx.db, "INSERT INTO competitor_events (competitor_id, kind, stamp, at, title, weight, why, move, state, topic, brief) VALUES (?, 'price', ?, ?, 'Soup House is cheaper', 2, '', '', ?, ?, ?)", id, `s${n}`, ctx.now() + n, state, `Topic ${n}`, `Show number ${n}.`).id;
+  const ids = [wish(1), wish(2), wish(3), wish(4)];
+  wish(5, "ignored");
+  expect(planner.view().wishes.map((w) => w.topic)).toEqual(["Topic 1", "Topic 2", "Topic 3", "Topic 4"]);
+  // A plan that fails uses nothing up.
+  state.down = 401;
+  await planner.make("user");
+  expect(planner.view().wishes).toHaveLength(4);
+  state.down = 0;
+  asked.length = 0;
+  await planner.make("user");
+  expect(material().wanted_by_the_owner).toEqual([1, 2, 3].map((n) => ({ topic: `Topic ${n}`, order: `Show number ${n}.` })));
+  const system = asked.find((a) => a.system.startsWith("You plan"))!.system;
+  expect(system).toMatch(/Make the first ideas from them/);
+  // The competitor itself stays out of it.
+  expect(asked.map((a) => a.system + a.text).join("\n")).not.toContain("Soup House");
+  expect(planner.view().wishes).toEqual([{ id: `e${ids[3]}`, topic: "Topic 4", why: "Soup House is cheaper" }]);
+  // Without a wish, the AI hears nothing about it.
+  c.events.mark(ids[3]!, "new");
+  asked.length = 0;
+  await planner.make("user");
+  expect(material().wanted_by_the_owner).toBeUndefined();
+  expect(asked.find((a) => a.system.startsWith("You plan"))!.system).not.toMatch(/wanted_by_the_owner/);
 });

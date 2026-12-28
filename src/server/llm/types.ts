@@ -14,8 +14,11 @@ export interface ToolResult {
   isError?: boolean;
 }
 
+/** What stands beside the words of a message. papers: PDF files. */
+export interface Seen { images?: { mime: string; base64: string }[]; papers?: { name: string; base64: string }[] }
+
 export type Turn =
-  | { role: "user"; text: string; images?: { mime: string; base64: string }[] }
+  | ({ role: "user"; text: string } & Seen)
   | {
       role: "assistant";
       text: string;

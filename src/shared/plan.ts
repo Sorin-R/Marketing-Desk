@@ -6,6 +6,8 @@ export interface Finding {
   /** "g1" for what worked, "b1" for what did not. */
   id: string;
   good: boolean;
+  /** From the posts of the competitors. */
+  trade?: true;
   text: string;
   postId: number | null;
 }
@@ -81,6 +83,8 @@ export interface PlanPage {
   weekly: { on: boolean; weekday: number; at: string; /** One of the three may come with a short video. */ videos: boolean; next: string | null };
   /** Whether a connected channel takes videos. */
   takesVideos: boolean;
+  /** What the owner put into the next plan on the page Competitors. */
+  wishes: { id: string; topic: string; why: string }[];
 }
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

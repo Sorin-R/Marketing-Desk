@@ -337,6 +337,147 @@ export const MIGRATIONS: string[] = [
   ) STRICT;
   CREATE TABLE competitor_summaries (id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, content TEXT NOT NULL, cost REAL) STRICT;
   `,
+  `
+  -- What the owner added to a message in the chat. "file": its words in "text", or a PDF in "data". "view": a small copy of a picture or video, for the AI to look at.
+  -- Without a chat, it was not sent yet. They are kept here and not in the folder of the pictures, so they go with their chat.
+  CREATE TABLE chat_files (
+    id INTEGER PRIMARY KEY, chat_id INTEGER REFERENCES chats(id) ON DELETE CASCADE, kind TEXT NOT NULL, name TEXT NOT NULL,
+    size INTEGER NOT NULL, text TEXT, cut INTEGER NOT NULL DEFAULT 0, data BLOB, created_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX chat_files_chat ON chat_files (chat_id);
+  -- Instructions of the owner for one kind of job, which the assistant can follow.
+  CREATE TABLE skills (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, about TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  ) STRICT;
+  `,
+  `
+  -- The skills that the owner switched on in a chat, as a list of numbers.
+  ALTER TABLE chats ADD COLUMN skills TEXT NOT NULL DEFAULT '[]';
+  -- What a skill said before it was changed.
+  CREATE TABLE skill_versions (
+    id INTEGER PRIMARY KEY, skill_id INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE, name TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, until INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX skill_versions_skill ON skill_versions (skill_id);
+  -- What the assistant learnt in a chat and suggests as a skill. Without skill_id it is for a new one. "before": the version that was there when the owner saved it.
+  CREATE TABLE skill_ideas (
+    id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE, skill_id INTEGER REFERENCES skills(id) ON DELETE SET NULL,
+    name TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, note TEXT NOT NULL, status TEXT NOT NULL, before INTEGER REFERENCES skill_versions(id) ON DELETE SET NULL, created_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX skill_ideas_chat ON skill_ideas (chat_id);
+  `,
+  `
+  -- The prices on the pages of competitors. One line for as long as a price stays the same: "until" is empty for the one of today, and "first" says
+  -- that the price was there already when the app looked for the first time, so nobody knows since when.
+  CREATE TABLE competitor_prices (
+    id INTEGER PRIMARY KEY, place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE, key TEXT NOT NULL, name TEXT NOT NULL,
+    amount REAL NOT NULL, currency TEXT NOT NULL, unit TEXT NOT NULL, least INTEGER NOT NULL, was REAL, line TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER, first INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  CREATE INDEX competitor_prices_place ON competitor_prices (place_id, until);
+  CREATE TABLE competitor_offers (
+    id INTEGER PRIMARY KEY, place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE, key TEXT NOT NULL, text TEXT NOT NULL,
+    starts TEXT, ends TEXT, since INTEGER NOT NULL, until INTEGER, first INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  CREATE INDEX competitor_offers_place ON competitor_offers (place_id, until);
+  -- Which own product the owner wants to see beside theirs. Empty: none. Without a line here, the app looks for a similar name.
+  CREATE TABLE competitor_pairs (
+    place_id INTEGER NOT NULL REFERENCES competitor_places(id) ON DELETE CASCADE, key TEXT NOT NULL, own TEXT NOT NULL, PRIMARY KEY (place_id, key)
+  ) STRICT;
+  -- What happened, with its proof. "stamp" keeps the app from telling the same thing twice. "weight": 3 very important, 2 worth knowing, 1 seen, 0 dropped.
+  CREATE TABLE competitor_events (
+    id INTEGER PRIMARY KEY, competitor_id INTEGER NOT NULL REFERENCES competitors(id) ON DELETE CASCADE, place_id INTEGER REFERENCES competitor_places(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL, stamp TEXT NOT NULL, at INTEGER NOT NULL, title TEXT NOT NULL, before TEXT NOT NULL DEFAULT '', after TEXT NOT NULL DEFAULT '', url TEXT,
+    weight INTEGER NOT NULL, why TEXT NOT NULL, move TEXT NOT NULL, judged INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'new', topic TEXT, brief TEXT, UNIQUE (competitor_id, stamp)
+  ) STRICT;
+  CREATE INDEX competitor_events_at ON competitor_events (at);
+  -- What a channel says about itself. "priced": the prices of a page were read once, so a new one is really new. "ai": the owner lets the AI read the prices of this page.
+  ALTER TABLE competitor_places ADD COLUMN profile TEXT;
+  ALTER TABLE competitor_places ADD COLUMN priced INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE competitor_places ADD COLUMN mixed INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE competitor_places ADD COLUMN ai TEXT;
+  -- Everybody with a website is watched for new pages from now on.
+  INSERT INTO competitor_places (competitor_id, kind, handle, url) SELECT id, 'site', site, site || '/' FROM competitors WHERE site <> '';
+  `,
+  `
+  -- What the owner saw somewhere and added: a screenshot, a leaflet, a newsletter, a video. "about": what the owner said about it. "content": what the AI read.
+  -- Without a competitor, the owner is asked whose it is.
+  CREATE TABLE competitor_finds (
+    id INTEGER PRIMARY KEY, competitor_id INTEGER REFERENCES competitors(id) ON DELETE CASCADE, at INTEGER NOT NULL, name TEXT NOT NULL, form TEXT NOT NULL,
+    seconds REAL, state TEXT NOT NULL, problem TEXT, about TEXT NOT NULL, content TEXT, cost REAL
+  ) STRICT;
+  CREATE INDEX competitor_finds_at ON competitor_finds (at);
+  -- "view": a small copy of a picture. "sound", "said", "file": only until the AI has read them.
+  CREATE TABLE competitor_find_parts (
+    id INTEGER PRIMARY KEY, find_id INTEGER NOT NULL REFERENCES competitor_finds(id) ON DELETE CASCADE, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', text TEXT, data BLOB
+  ) STRICT;
+  CREATE INDEX competitor_find_parts_find ON competitor_find_parts (find_id);
+  ALTER TABLE competitor_prices ADD COLUMN find_id INTEGER REFERENCES competitor_finds(id) ON DELETE CASCADE;
+  ALTER TABLE competitor_offers ADD COLUMN find_id INTEGER REFERENCES competitor_finds(id) ON DELETE CASCADE;
+  ALTER TABLE competitor_events ADD COLUMN find_id INTEGER REFERENCES competitor_finds(id) ON DELETE CASCADE;
+  `,
+  `
+  -- A page about each competitor. "content": what the AI wrote, every fact with its source. "note": what the owner knows about them.
+  CREATE TABLE competitor_cards (
+    competitor_id INTEGER PRIMARY KEY REFERENCES competitors(id) ON DELETE CASCADE, at INTEGER NOT NULL, content TEXT NOT NULL, cost REAL
+  ) STRICT;
+  ALTER TABLE competitors ADD COLUMN note TEXT NOT NULL DEFAULT '';
+  ALTER TABLE competitors ADD COLUMN note_at INTEGER;
+  `,
+  `
+  -- What the posts of the trade are about. "own": the owner made or renamed it, so it stays when the AI sorts everything anew.
+  CREATE TABLE trade_topics (id INTEGER PRIMARY KEY, name TEXT NOT NULL, own INTEGER NOT NULL DEFAULT 0) STRICT;
+  -- "sorted": an AI has looked at it. Without a topic, it fits into none.
+  ALTER TABLE competitor_posts ADD COLUMN topic_id INTEGER REFERENCES trade_topics(id) ON DELETE SET NULL;
+  ALTER TABLE competitor_posts ADD COLUMN sorted INTEGER NOT NULL DEFAULT 0;
+  CREATE INDEX competitor_posts_topic ON competitor_posts (topic_id);
+  -- The same for the own posts.
+  CREATE TABLE trade_own (post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE, topic_id INTEGER REFERENCES trade_topics(id) ON DELETE SET NULL) STRICT;
+  CREATE INDEX trade_own_topic ON trade_own (topic_id);
+  -- What the owner wants in the next weekly plan. News about a competitor that is wanted there stays in competitor_events.
+  CREATE TABLE plan_wishes (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, topic TEXT NOT NULL, brief TEXT NOT NULL, why TEXT NOT NULL) STRICT;
+  `,
+  `
+  -- What AI assistants answer when customers ask them. "plan": the questions, the models and how often. "cost" is NULL when one price is not known.
+  CREATE TABLE asked_runs (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL CHECK (by IN ('user', 'clock')), plan TEXT NOT NULL, others TEXT NOT NULL DEFAULT '[]', cost REAL, problem TEXT
+  ) STRICT;
+  -- "question" and "model" are places in the plan of the run.
+  CREATE TABLE asked_answers (
+    id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES asked_runs(id) ON DELETE CASCADE, question INTEGER NOT NULL, model INTEGER NOT NULL, turn INTEGER NOT NULL,
+    text TEXT NOT NULL, sources TEXT NOT NULL, UNIQUE (run_id, question, model, turn)
+  ) STRICT;
+  `,
+  `
+  -- Several posts and a letter that answer something a competitor did. "content": the numbers of the posts, and the letter.
+  CREATE TABLE competitor_answers (
+    id INTEGER PRIMARY KEY, event_id INTEGER REFERENCES competitor_events(id) ON DELETE SET NULL, at INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, cost REAL
+  ) STRICT;
+  -- Other AI apps that may read this business. "key" is a fingerprint. The key itself is shown once and kept nowhere.
+  CREATE TABLE ai_keys (id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, used_at INTEGER, app TEXT) STRICT;
+  `,
+  `
+  -- The connection to Meta's ad library. "key" is encrypted, and NULL when it is not connected.
+  CREATE TABLE ad_library (id INTEGER PRIMARY KEY CHECK (id = 1), key TEXT, since INTEGER, ends_at INTEGER, problem TEXT, next_at INTEGER NOT NULL DEFAULT 0) STRICT;
+  -- The page of a competitor in that library, chosen by the owner.
+  CREATE TABLE competitor_ad_pages (
+    competitor_id INTEGER PRIMARY KEY REFERENCES competitors(id) ON DELETE CASCADE, page TEXT NOT NULL UNIQUE, name TEXT NOT NULL, read_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0, note TEXT
+  ) STRICT;
+  -- "ended_at": the day on which the app no longer saw it. "places": the networks, as a list.
+  CREATE TABLE competitor_ads (
+    id INTEGER PRIMARY KEY, competitor_id INTEGER NOT NULL REFERENCES competitors(id) ON DELETE CASCADE, remote_id TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER,
+    title TEXT NOT NULL, text TEXT NOT NULL, places TEXT NOT NULL, UNIQUE (competitor_id, remote_id)
+  ) STRICT;
+  `,
+  `
+  -- Who is talked about. "who": the number of a competitor, and 0 for the own business. "words": the names that count, as a list, and NULL for its usual name. "since": when the app began to look.
+  CREATE TABLE talk_names (who INTEGER PRIMARY KEY, words TEXT, since INTEGER) STRICT;
+  CREATE TABLE talk_feeds (id INTEGER PRIMARY KEY, url TEXT NOT NULL UNIQUE, name TEXT NOT NULL, since INTEGER, read_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0, note TEXT) STRICT;
+  -- After a while only the number stays, and what people wrote is emptied. "hidden": it is about somebody else.
+  CREATE TABLE talk_mentions (
+    id INTEGER PRIMARY KEY, who INTEGER NOT NULL, source TEXT NOT NULL, feed_id INTEGER REFERENCES talk_feeds(id) ON DELETE CASCADE, remote_id TEXT NOT NULL, at INTEGER NOT NULL,
+    author TEXT NOT NULL, text TEXT NOT NULL, url TEXT, hidden INTEGER NOT NULL DEFAULT 0, UNIQUE (who, source, remote_id)
+  ) STRICT;
+  CREATE INDEX talk_mentions_at ON talk_mentions (at);
+  `,
 ];
 /** The last step of the time when the app knew only one business. */
 export const ONE_BUSINESS = 15;

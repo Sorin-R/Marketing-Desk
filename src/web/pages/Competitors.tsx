@@ -1,36 +1,34 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
-  adLinks, type Comparison, type CompetitorPage, type CompetitorsPage, type CompetitorView, FORMS, type FoundCompetitor, type Gap, isCompared, isRead, MOST_COMPETITORS, MOST_PLACES, NEEDS_OWN, type PlaceKind, type PlaceView,
+  type Comparison, type CompetitorPage, type CompetitorsPage, type CompetitorView, FORMS, type FoundCompetitor, type Gap, isCompared, isRead, MOST_COMPETITORS, MOST_PLACES, NEEDS_OWN, type PlaceKind, type PlaceView,
   PLACE_NAMES, type Side, type Summary, type SummaryNeed, type TheirChange, type TheirPost,
 } from "../../shared/competitors.ts";
-import { WEEKDAYS } from "../../shared/plan.ts";
+import type { MarketView } from "../../shared/events.ts";
+import type { FindsView } from "../../shared/finds.ts";
+import { usually } from "../../shared/talk.ts";
+import { Campaigns } from "../answers.tsx";
 import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
+import { Card, Cards } from "../cards.tsx";
 import { FindCompetitors } from "../find-competitors.tsx";
+import { Keywords } from "../fetched.tsx";
+import { AddFinds, AllFinds, DropFinds, Finds, useFinds } from "../finds.tsx";
 import { showLocal, showMoment, showMoney, showNumber } from "../format.ts";
 import { Icon } from "../icons.tsx";
+import { Market } from "../market.tsx";
+import { Report } from "../month.tsx";
 import { type Column, Ranking } from "../ranking.tsx";
-import { go, Link } from "../router.tsx";
+import { go, Link, usePath } from "../router.tsx";
+import { AiAnswers } from "../asked.tsx";
+import { Mentions } from "../talk.tsx";
+import { Trade } from "../trade.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Menu, Notice, Segments, useAction, useLoad, useToast } from "../ui.tsx";
+import { AdOptions, LongAds, OneAds } from "../ads.tsx";
+import { count, FULL, hostOf, Out, Points, Seen, showDay, useIdea, WatchOptions } from "../watching.tsx";
 
-const FULL = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } as const;
 const lang = navigator.language;
-const showDay = (at: number) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", ...(at < Date.now() - 300 * 86_400_000 && { year: "numeric" }) }).format(at);
-const count = (n: number, one: string, many = `${one}s`) => `${showNumber(n)} ${n === 1 ? one : many}`;
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${showNumber(Math.abs(n))}`;
 const short = (n: number) => n.toLocaleString(lang, { maximumFractionDigits: 1 });
-const hostOf = (site: string) => (URL.canParse(site) ? new URL(site).hostname.replace(/^www\./, "") : site);
-/** Opens in the browser, and the other side does not learn where from. */
-const Out = ({ to, children, label }: { to: string; children: ReactNode; label?: string }) => <a href={to} target="_blank" rel="noreferrer noopener" aria-label={label}>{children}</a>;
-
-/** The writer gets the idea as the order, and the owner can still change it before anything is written. */
-function useIdea() {
-  const toast = useToast();
-  return (brief: string) => {
-    go("/posts/new", { state: { brief } });
-    toast("The idea stands in the field “What is the post about?”. Choose your channels, then press Write.");
-  };
-}
 
 /** All of them, or one. The same menu as on the page Metrics. */
 function Which({ list, now }: { list: { id: number; name: string }[]; now: number | null }) {
@@ -43,21 +41,32 @@ function Which({ list, now }: { list: { id: number; name: string }[]; now: numbe
   );
 }
 
-/** What other businesses show to everybody: their posts, how these did, and what changed on their websites. */
+const PARTS = [["overview", "Overview"], ["cards", "Cards"], ["prices", "Prices"], ["works", "What works"], ["ai", "AI answers"], ["talk", "Mentions"], ["report", "Report"], ["posts", "Posts"], ["search", "Search"], ["added", "Added"], ["settings", "Settings"]] as const;
+type Part = (typeof PARTS)[number][0];
+
+/** What other businesses show to everybody: what matters about it first, then their prices, their posts, and what the owner wants to hear. */
 export function Competitors() {
   const { data, error, reload, set } = useLoad(() => api.get<CompetitorsPage>("/competitors"), []);
   const [adding, setAdding] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
   const [busy, run] = useAction();
+  const finds = useFinds(() => void reload());
+  const { query } = usePath();
+  const part = PARTS.find(([id]) => id === query.get("show"))?.[0] ?? "overview";
+  const turn = (to: Part) => go(to === "overview" ? "/competitors" : `/competitors?show=${to}`, { replace: true, stay: true });
   const moving = !!data && (data.reading || data.writing !== null || data.finder.working !== null);
   useEffect(() => {
     if (!moving) return;
     const timer = setInterval(() => void reload(), 2_000);
     return () => clearInterval(timer);
   }, [moving, reload]);
+  // Somebody can come onto the list through a video.
+  const listed = finds.data?.competitors.length, shown = data?.competitors.length;
+  useEffect(() => { if (listed !== undefined && shown !== undefined && listed > shown) void reload(); }, [listed, shown, reload]);
   if (!data) return <Loading error={error} />;
   const { competitors, comparisons, best, newest, changes, finder } = data;
   const full = competitors.length >= MOST_COMPETITORS;
+  const looked = Math.max(0, ...competitors.flatMap((c) => c.places.map((p) => p.readAt ?? 0))) || null;
   // What was found and paid for stays on the screen until the owner has decided.
   const open = finding || finder.working !== null || finder.problem !== null || !!finder.found?.list.length;
   return (
@@ -73,31 +82,62 @@ export function Competitors() {
           </div>
         )}
       </div>
-      {!competitors.length ? <><FindCompetitors finder={finder} set={set} title="Who are your competitors?" /><First add={setAdding} /></> : (
+      {!competitors.length ? <><FindCompetitors finder={finder} set={set} title="Who are your competitors?" /><Keywords page={data} set={set} finds={finds} changed={() => void reload()} sent={() => undefined} />{finds.data && <DropFinds view={finds.data} set={finds.set} sent={() => undefined} />}{!!finds.data?.finds.length && <Finds list={finds.data.finds} view={finds.data} set={finds.set} />}<First add={setAdding} /></> : (
         <>
           {open && <FindCompetitors finder={finder} set={set} title="Find competitors for me" onClose={finding && !finder.found?.list.length ? () => setFinding(false) : undefined} />}
-          <SummaryPart data={data} set={set} />
-          {comparisons.length > 0 && <Compare list={comparisons} />}
-          {best.length > 0 && (
+          <div className="parts">
+            <Segments label="Part of this page" value={part} options={PARTS} onChange={turn} />
+            <Menu label={`Part of this page: ${PARTS.find(([id]) => id === part)![1]}. Change`} className="button normal choose" button={<><span className="grow">{PARTS.find(([id]) => id === part)![1]}</span><Icon name="down" /></>} groups={[{ items: PARTS.map(([id, name]) => ({ key: id, label: name, on: id === part, pick: () => turn(id) })) }]} />
+          </div>
+          {part === "search" && finds.data && <DropFinds view={finds.data} set={finds.set} sent={() => turn("added")} />}
+          {part === "search" && <Keywords page={data} set={set} finds={finds} changed={() => void reload()} sent={() => turn("added")} />}
+          {part === "added" && <AllFinds finds={finds} error={finds.error} sent={() => undefined} />}
+          {part === "overview" && (
+            <>
+              {finds.data && <DropFinds view={finds.data} set={finds.set} sent={() => turn("added")} />}
+              {data.finds.asks > 0 && <Notice title={data.finds.asks === 1 ? "One thing that you added waits for you" : `${data.finds.asks} things that you added wait for you`}>The AI could not tell whose it is. <Link to="/competitors?show=added">Say whose it is</Link></Notice>}
+              {data.talk && <Notice title="People talk about you">{count(data.talk.week, "time")} in seven days, in a usual week {usually(data.talk.usual)}. <Link to="/competitors?show=talk">Read what they say</Link></Notice>}
+              <Points watch={data.watch} set={set} looked={looked} />
+              <Campaigns changed={reload} />
+              <SummaryPart data={data} set={set} />
+              <section aria-labelledby="who">
+                <h2 id="who">Who you follow here</h2>
+                <ul className="list rivals">{competitors.map((c) => <Row key={c.id} c={c} />)}</ul>
+                <p className="help">The app looks only at what everybody can see, at their channels every six hours and at their websites once a day. They are not told.</p>
+              </section>
+            </>
+          )}
+          {part === "cards" && <Cards />}
+          {part === "prices" && (
+            <>
+              <PricesPart key={`${data.reading} ${finds.data?.reading}`} />
+              {changes.length > 0 && <section aria-labelledby="changes"><h2 id="changes">Every changed line on their pages</h2><Changes list={changes} who /></section>}
+            </>
+          )}
+          {part === "works" && <><Trade /><LongAds /></>}
+          {part === "ai" && <AiAnswers />}
+          {part === "talk" && <Mentions looking={data.reading} />}
+          {part === "report" && <Report />}
+          {part === "settings" && <><WatchOptions key={JSON.stringify([data.weekly, data.watch.wish, data.watch.limit])} data={data} set={set} /><AdOptions /></>}
+          {part === "posts" && comparisons.length > 0 && <Compare list={comparisons} />}
+          {part === "posts" && best.length > 0 && (
             <section aria-labelledby="best">
               <h2 id="best">Did much better than usual</h2>
               <p className="muted">At least twice the responses that this channel usually gets, in the last four weeks. Look at the topic and at how the post begins.</p>
               <Posts list={best} who />
             </section>
           )}
-          {changes.length > 0 && <section aria-labelledby="changes"><h2 id="changes">Changed on their websites</h2><Changes list={changes} who /></section>}
-          <section aria-labelledby="who">
-            <h2 id="who">Who you follow here</h2>
-            <ul className="list rivals">{competitors.map((c) => <Row key={c.id} c={c} />)}</ul>
-            <p className="help">The app looks once a day, and only at what everybody can see. They are not told.</p>
-          </section>
-          {newest.length > 0 && <section aria-labelledby="newest"><h2 id="newest">Newest posts</h2><Posts list={newest} who /></section>}
-          <Weekly key={JSON.stringify(data.weekly)} weekly={data.weekly} set={set} />
+          {part === "posts" && (newest.length > 0 ? <section aria-labelledby="newest"><h2 id="newest">Newest posts</h2><Posts list={newest} who /></section> : <p className="muted">The app has not read any posts yet.</p>)}
         </>
       )}
       {adding !== null && <AddDialog address={adding} onClose={() => setAdding(null)} />}
     </>
   );
+}
+
+function PricesPart() {
+  const { data, error, set } = useLoad(() => api.get<MarketView>("/competitors/market"), []);
+  return data ? <Market market={data} set={set} /> : <Loading error={error} />;
 }
 
 function First({ add }: { add: (address: string) => void }) {
@@ -107,8 +147,8 @@ function First({ add }: { add: (address: string) => void }) {
       <h2 id="first">You know one already</h2>
       <ol className="plain-steps">
         <li>Type the website of the competitor. The app looks for its channels there, and you say which are right.</li>
-        <li>Once a day the app reads their public posts, and the pages with prices or offers that you choose.</li>
-        <li>You see what works for them, what they change, and what nobody talks about yet.</li>
+        <li>The app reads their public posts every six hours, and once a day the pages with prices or offers that you choose.</li>
+        <li>You hear only what matters: a new price, an offer, a new page, a post that did far better than usual. Always with the proof.</li>
       </ol>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (address.trim()) add(address.trim()); }}>
         <Field label="Website of a competitor">{(p) => <input {...p} type="text" inputMode="url" autoCapitalize="none" spellCheck={false} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="their-shop.com" />}</Field>
@@ -145,7 +185,7 @@ function SummaryPart({ data, set }: { data: CompetitorsPage; set: (p: Competitor
           {needs.length ? <ul className="plain-list">{needs.map((n) => <li key={n}>{NEED[n]}</li>)}</ul> : (
             <>
               <div className="actions start"><Button kind="primary" busy={busy} onClick={write}>Write the first summary</Button></div>
-              <p className="help">A paid AI provider charges a little for it, and this page then shows how much. At the bottom of this page you can have one every week.</p>
+              <p className="help">A paid AI provider charges a little for it, and this page then shows how much. In the part Settings you can have one every week.</p>
             </>
           )}
         </>
@@ -225,6 +265,7 @@ function Post({ post, who }: { post: TheirPost; who?: boolean }) {
   const { connections } = useApp();
   const [busy, run] = useAction();
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState<FindsView | null>(null);
   const start = useIdea();
   const n = post.numbers;
   const numbers = [n.views !== undefined && count(n.views, "view"), n.likes !== undefined && count(n.likes, "like"), n.comments !== undefined && count(n.comments, "comment"), n.shares !== undefined && count(n.shares, "share")].filter(Boolean).join(" · ");
@@ -236,8 +277,10 @@ function Post({ post, who }: { post: TheirPost; who?: boolean }) {
       {numbers && <p className="numbers">{post.times !== null && post.times >= 1.5 && <Badge tone={post.best ? "good" : "plain"}>{short(post.times)} × their usual</Badge>}<span className="muted">{numbers}</span></p>}
       <div className="actions start">
         {post.text.trim() && post.kind !== "youtube" && connections.length > 0 && <Button busy={busy} onClick={() => void run(async () => start((await api.post<{ brief: string }>(`/competitors/posts/${post.id}/idea`)).brief))}>{busy ? "Looking for your angle" : "Make my own post about this"}</Button>}
+        {post.form === "video" && connections.length > 0 && <Button disabled={busy} onClick={() => void run(async () => setAdding(await api.get<FindsView>("/competitors/finds")))}>Read this video</Button>}
         {post.url && <Out to={post.url} label={`Open this post on ${PLACE_NAMES[post.kind]}`}>Open it</Out>}
       </div>
+      {adding && <AddFinds view={adding} post={post} competitorId={post.competitorId} onClose={() => setAdding(null)} set={() => undefined} sent={() => go("/competitors?show=added")} />}
     </li>
   );
 }
@@ -276,31 +319,6 @@ function Row({ c }: { c: CompetitorView }) {
   );
 }
 
-function Weekly({ weekly, set }: { weekly: CompetitorsPage["weekly"]; set: (p: CompetitorsPage) => void }) {
-  const { settings, state } = useApp();
-  const [at, setAt] = useState(weekly.at);
-  const [busy, run] = useAction();
-  const save = (change: Partial<CompetitorsPage["weekly"]>) => void run(async () => {
-    const { on, weekday } = { ...weekly, ...change };
-    set(await api.put<CompetitorsPage>("/competitors/weekly", { on, weekday, at: change.at ?? at }));
-  });
-  return (
-    <section className="card" aria-labelledby="weekly">
-      <h2 id="weekly">Every week</h2>
-      <label className="choice"><input type="checkbox" checked={weekly.on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} /> <span>Write a summary every week<span className="help">Each one costs a little at your AI provider. Reading their posts costs nothing.</span></span></label>
-      {weekly.on && (
-        <>
-          <div className="row">
-            <Field label="Day">{(p) => <select {...p} value={weekly.weekday} disabled={busy} onChange={(e) => save({ weekday: Number(e.target.value) })}>{WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>}</Field>
-            <Field label="Time">{(p) => <input {...p} type="time" value={at} disabled={busy} onChange={(e) => setAt(e.target.value)} onBlur={() => at && at !== weekly.at && save({ at })} />}</Field>
-          </div>
-          {weekly.next && <p className="muted">Next summary: {showLocal(weekly.next, FULL)} ({settings.timezone.replaceAll("_", " ")}).{state.mode === "computer" && " If the app is closed then, it writes it when you open it again."}</p>}
-        </>
-      )}
-    </section>
-  );
-}
-
 /** First the address, then what the app found there. Only what the owner ticks is added. */
 function AddDialog({ address: given, onClose }: { address: string; onClose: () => void }) {
   const { accounts } = useApp();
@@ -322,7 +340,7 @@ function AddDialog({ address: given, onClose }: { address: string; onClose: () =
     e.preventDefault();
     void run(async () => {
       const places = [
-        ...found!.spots.filter((s) => on.has(s.url)).map((s) => ({ address: s.url, ...((s.kind === "feed" || s.kind === "mastodon") && { as: s.kind }) })),
+        ...found!.spots.filter((s) => on.has(s.url)).map((s) => ({ address: s.url, ...((s.kind === "feed" || s.kind === "mastodon" || s.kind === "site") && { as: s.kind }) })),
         ...found!.pages.filter((p) => on.has(p.url)).map((p) => ({ address: p.url, as: "page" })), ...(more.trim() ? [{ address: more.trim() }] : []),
       ];
       const { id } = await api.post<{ id: number }>("/competitors", { name, site: found!.site, about: found!.about, places });
@@ -338,7 +356,7 @@ function AddDialog({ address: given, onClose }: { address: string; onClose: () =
     <Dialog title="Add a competitor" onClose={onClose}>
       {!found ? (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (address.trim().length > 2) find(address.trim()); }}>
-          <Field label="Website, or the address of a profile" help="For example their-shop.com or instagram.com/theirshop">{(p) => <input {...p} type="text" inputMode="url" autoCapitalize="none" spellCheck={false} autoFocus value={address} disabled={busy} onChange={(e) => setAddress(e.target.value)} placeholder="their-shop.com" />}</Field>
+          <Field label="Website, or the address of a profile" help="For example their-shop.com or instagram.com/theirshop">{(p) => <input {...p} type="text" inputMode="url" autoCapitalize="none" spellCheck={false} data-first value={address} disabled={busy} onChange={(e) => setAddress(e.target.value)} placeholder="their-shop.com" />}</Field>
           {busy && <p className="muted" role="status">Reading the website and looking for their channels. This takes up to half a minute.</p>}
           <div className="actions"><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={address.trim().length < 3}>{busy ? "Looking" : "Find their channels"}</Button></div>
         </form>
@@ -346,8 +364,8 @@ function AddDialog({ address: given, onClose }: { address: string; onClose: () =
         <form className="stack" onSubmit={add}>
           {found.note && <Notice kind="warn" title="The website could not be read">{found.note} You can still add their channels below.</Notice>}
           <Field label="Name">{(p) => <input {...p} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />}</Field>
-          {reads.length > 0 && <fieldset><legend>The app reads these once a day</legend>{reads.map((s) => line(s.url, <>{PLACE_NAMES[s.kind]} <span className="muted">{s.kind === "feed" ? "" : s.handle}</span></>, NEEDS_OWN.includes(s.kind) && !own(s.kind) ? `The app needs your own ${PLACE_NAMES[s.kind]} for this. Connect it on the page Channels.` : s.url))}</fieldset>}
-          {found.pages.length > 0 && <fieldset><legend>Tell me when these pages change</legend>{found.pages.map((p) => line(p.url, p.label, p.url))}</fieldset>}
+          {reads.length > 0 && <fieldset><legend>The app reads these</legend>{reads.map((s) => line(s.url, <>{PLACE_NAMES[s.kind]} <span className="muted">{s.kind === "feed" || s.kind === "site" ? "" : s.handle}</span></>, s.kind === "site" ? "Tells you about a new service, town, product or job." : NEEDS_OWN.includes(s.kind) && !own(s.kind) ? `The app needs your own ${PLACE_NAMES[s.kind]} for this. Connect it on the page Channels.` : s.url))}</fieldset>}
+          {found.pages.length > 0 && <fieldset><legend>Read prices and offers on these pages, and tell me what changes</legend>{found.pages.map((p) => line(p.url, p.label, p.url))}</fieldset>}
           {links.length > 0 && <fieldset><legend>Only as links, to look yourself</legend>{links.map((s) => line(s.url, <>{PLACE_NAMES[s.kind]} <span className="muted">{s.handle}</span></>, s.url))}</fieldset>}
           {!reads.length && !found.pages.length && !links.length && !found.note && <Notice>No channels are linked on this website. Look for their Instagram or YouTube yourself and enter the address below.</Notice>}
           <Field label="Another profile or page" help="You can leave this empty and add more later.">{(p) => <input {...p} type="text" inputMode="url" autoCapitalize="none" spellCheck={false} value={more} onChange={(e) => setMore(e.target.value)} placeholder="instagram.com/theirshop" />}</Field>
@@ -369,6 +387,7 @@ export function OneCompetitor({ id }: { id: number }) {
   const [most, setMost] = useState(12);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [busy, run] = useAction();
+  const finds = useFinds(() => void reload());
   const toast = useToast();
   // A new one is read a moment after it was added.
   const waiting = !!data && (data.reading || data.competitor.places.some((p) => isRead(p.kind) && p.readAt === null && !p.note));
@@ -378,10 +397,11 @@ export function OneCompetitor({ id }: { id: number }) {
     return () => clearInterval(timer);
   }, [waiting, reload]);
   if (!data) return <Loading error={error} />;
-  const { competitor: c, posts, changes } = data;
+  const { competitor: c, posts, changes, events, market, cards } = data;
   const compared = posts.filter((p) => isCompared(p.kind) && p.times !== null);
   const shown = show === "best" ? compared.toSorted((a, b) => b.times! - a.times!) : posts;
   const reads = c.places.filter((p) => isRead(p.kind)), links = c.places.filter((p) => !isRead(p.kind));
+  const mine = finds.data?.finds.filter((f) => f.competitorId === id) ?? [];
   const drop = (p: PlaceView) => void run(async () => set(await api.delete<CompetitorPage>(`/competitors/places/${p.id}`)));
   return (
     <>
@@ -393,22 +413,31 @@ export function OneCompetitor({ id }: { id: number }) {
         </div>
       </div>
       {(c.site || c.about) && <p className="muted">{c.site && <Out to={c.site}>{hostOf(c.site)}</Out>}{c.site && c.about && " · "}{c.about}</p>}
+      <Card view={cards} set={(v) => set({ ...data, cards: v })} reload={reload} />
+      {events.length > 0 && <section aria-labelledby="events"><h2 id="events">What happened</h2><div className="card"><Seen list={events} set={() => void reload()} /></div></section>}
+      {finds.data && (
+        <section aria-labelledby="added">
+          <h2 id="added">Added by you</h2>
+          <DropFinds view={finds.data} competitorId={id} set={finds.set} sent={() => undefined} />
+          {mine.length > 0 && <Finds one list={mine} view={finds.data} set={(v) => { finds.set(v); void reload(); }} />}
+        </section>
+      )}
+      {(market.read.length > 0 || market.prices.length > 0 || market.offers.length > 0) && <Market one market={market} set={() => void reload()} />}
       <section aria-labelledby="places">
         <h2 id="places">Channels and pages</h2>
         <ul className="list places">{reads.map((p) => <Place key={p.id} p={p} busy={busy} drop={() => drop(p)} />)}</ul>
         {!reads.length && <p className="muted">The app reads nothing of this competitor yet. Add a channel below.</p>}
         <AddPlace id={id} set={set} full={c.places.length >= MOST_PLACES} />
       </section>
-      <section aria-labelledby="look">
+      {links.length > 0 && <section aria-labelledby="look">
         <h2 id="look">Look yourself</h2>
         <p className="muted">These networks do not let an app read the posts of others, but you can.</p>
         <ul className="look-links">
           {links.map((p) => <li key={p.id}><Out to={p.url}>{p.name}</Out><button type="button" className="plain" aria-label={`Remove the link to ${p.name}`} disabled={busy} onClick={() => drop(p)}>×</button></li>)}
-          {adLinks(c).map((l) => <li key={l.name}><Out to={l.url}>{l.name}</Out></li>)}
         </ul>
-        <p className="help">Meta and Google show everybody which ads a business runs. An ad that runs for weeks probably works.</p>
-      </section>
-      {changes.length > 0 && <section aria-labelledby="changes"><h2 id="changes">Changed on the website</h2><Changes list={changes.slice(0, 10)} /></section>}
+      </section>}
+      <OneAds c={c} busy={waiting} />
+      {changes.length > 0 && <section aria-labelledby="changes"><h2 id="changes">Every changed line on the website</h2><Changes list={changes.slice(0, 10)} /></section>}
       <section aria-labelledby="posts">
         <div className="row between">
           <h2 id="posts">Posts</h2>
@@ -425,7 +454,7 @@ export function OneCompetitor({ id }: { id: number }) {
       {renaming !== null && (
         <Dialog title="Change the name" onClose={() => setRenaming(null)}>
           <form className="stack" onSubmit={(e) => { e.preventDefault(); void run(async () => { set(await api.put<CompetitorPage>(`/competitors/${id}`, { name: renaming })); setRenaming(null); }); }}>
-            <Field label="Name">{(p) => <input {...p} value={renaming} maxLength={80} autoFocus onChange={(e) => setRenaming(e.target.value)} />}</Field>
+            <Field label="Name">{(p) => <input {...p} value={renaming} maxLength={80} data-first onChange={(e) => setRenaming(e.target.value)} />}</Field>
             <div className="actions"><Button onClick={() => setRenaming(null)}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!renaming.trim()}>Save</Button></div>
           </form>
         </Dialog>
@@ -435,7 +464,7 @@ export function OneCompetitor({ id }: { id: number }) {
 }
 
 function Place({ p, busy, drop }: { p: PlaceView; busy: boolean; drop: () => void }) {
-  const page = p.kind === "page" || p.kind === "feed";
+  const page = p.kind === "page" || p.kind === "feed" || p.kind === "site";
   const facts = [
     p.followers !== null && count(p.followers, p.kind === "youtube" ? "subscriber" : "follower"), p.gained !== null && p.gained !== 0 && `${signed(p.gained)} lately`, p.perWeek !== null && `${short(p.perWeek)} ${p.perWeek === 1 ? "post" : "posts"} a week`,
     p.usual !== null && `usually ${count(p.usual, "response")}`, p.total !== null && `${showNumber(p.total)} ${p.kind === "youtube" ? "videos" : "posts"} in all`,
@@ -445,7 +474,7 @@ function Place({ p, busy, drop }: { p: PlaceView; busy: boolean; drop: () => voi
       <div className="grow">
         <strong>{p.name}</strong> <Out to={p.url}>{page && URL.canParse(p.url) ? `${hostOf(p.url)}${new URL(p.url).pathname}` : p.handle}</Out>
         {facts && <span className="of">{facts}</span>}
-        {p.note ? <span className="of warn-text">{p.note}</span> : <span className="of muted">{p.readAt ? `Last looked ${showMoment(p.readAt)}${p.kind === "page" ? ". You see here what changes from now on." : ""}` : "The app is about to look"}</span>}
+        {p.note ? <span className="of warn-text">{p.note}</span> : <span className="of muted">{p.readAt ? `Last looked ${showMoment(p.readAt)}${p.kind === "page" || p.kind === "site" ? ". You see here what is new from now on." : ""}` : "The app is about to look"}</span>}
       </div>
       <ConfirmButton busy={busy} question={`Stop reading ${p.name} of this competitor? What the app collected from it is deleted.`} confirm="Stop" onConfirm={drop}>Remove</ConfirmButton>
     </li>

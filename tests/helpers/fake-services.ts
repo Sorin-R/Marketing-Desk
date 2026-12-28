@@ -200,6 +200,10 @@ const PLANNED = [
 const TEXTS: Record<string, [string, string]> = {
   KITCHEN: ["From the pot to your bowl", "At six in the morning our kitchen already smells of basil. The tomato soup cooks slowly, so that it is ready when you are hungry. Come in and taste it."],
   QUESTION: ["Which soup do you miss?", "We are planning the soups of the next weeks. Which one should come back? Write it below, and we cook the favourite."],
+  BOWL: ["What goes into one bowl", "Tomatoes, onions, basil and a slice of our own bread. That is all, and it takes a whole morning. Look closely before you eat it."],
+  MORNING: ["Six in the morning", "The street is dark, and our first pot is on the stove. Good soup needs time, so we begin long before you are hungry."],
+  NOON: ["Come in at noon", "The pots are full and the bread is warm. Take a seat and tell us which soup you want to try first."],
+  FARM: ["The farmer behind the carrots", "Our vegetables have a short way to the kitchen. This is where the soup of today comes from."],
   HOURS: ["Lunch is ready", "Soup, bread and a quiet table: we are open Monday to Friday, 10:00 to 16:00. See you at lunch."],
 };
 export function planAnswer(asked: string) {
@@ -210,6 +214,18 @@ export function planAnswer(asked: string) {
   return {
     summary: worked.length ? "Your kitchen pictures brought the most responses. This week shows more of the work behind the soup, and tries one question." : "There is little to compare yet. This week introduces your soup, asks a question and reminds people when you are open.",
     ideas: PLANNED.map(({ day, at, ...i }, n) => ({ ...i, video: films && n === 1 ? "Three soups come to the table, one after the other. At the end, people are asked which one they miss." : "", based_on: n === 0 ? worked.slice(0, 2) : [], channels: material.channels.slice(0, n === 1 ? 1 : 3).map((c) => c.id), when: `${new Date(today + day * 86_400_000).toISOString().slice(0, 10)}T${at}` })),
+  };
+}
+
+/** Two to five posts and a letter that tell one story. */
+export function campaignAnswer(system: string, asked: string) {
+  const { channels } = JSON.parse(/<order>\n([\s\S]*)\n<\/order>/.exec(asked)![1]!) as { channels: { id: string }[] };
+  const today = Date.parse(`${/^It is \w+ (\d{4}-\d\d-\d\d)/.exec(asked)![1]}T00:00Z`), days = Number(/within the next (\d+) days/.exec(system)![1]), n = Number(/Make exactly (\d)/.exec(system)![1]);
+  const parts = [["What goes into one bowl", "Guests see what they pay for.", "BOWL: what goes into one bowl of our soup"], ["Six in the morning", "It shows the work that nobody sees.", "MORNING: how the first pot begins"], ["Which soup is yours?", "A question is easy to answer, and more people see the post.", "QUESTION: ask the guests for their favourite soup"], ["Come in at noon", "An invitation closes the story.", "NOON: invite people for lunch"], ["The farmer behind the carrots", "People like to know where it comes from.", "FARM: where the vegetables come from"]];
+  return {
+    title: "What is in our bowl",
+    posts: parts.slice(0, n).map(([title, why, brief], i) => ({ title, why, brief: brief!, channels: channels.slice(i % 2, i % 2 + 2).map((c) => c.id), when: `${new Date(today + Math.round(((i + 1) * days) / (n + 1)) * 86_400_000).toISOString().slice(0, 10)}T11:30`, picture: i ? "" : "A bowl of tomato soup from above, with the vegetables around it" })),
+    letter: { subject: "What is in your bowl of soup?", text: "Good morning,\n\nwe start our first pot at six in the morning, and everything in it is fresh from the same day.\n\nThis week we show you what goes into one bowl, from the vegetables to the bread beside it.\n\nCome in and taste it. We open at 10:00.\n\nYour team of the Lunch Corner" },
   };
 }
 
@@ -286,6 +302,13 @@ export const openAiVoice = (say: () => string | number, recordings: { name: stri
 /** What the pretended AI fills in where a network asks for it. */
 const SETTINGS: Record<string, string> = { tags: "soup, winter recipes, lunch", language: "en", topic: "Small business", excerpt: "Three warm soups for cold days, fresh every morning.", slug: "winter-soups", preview: "Warm up from 6 € at lunch" };
 
+/** What the pretended AI learns from a chat. A skill that is there gets one line more, and one is changed. */
+export function learnt(asked: string) {
+  const old = /skill number (\d+), ("(?:[^"\\]|\\.)*")\. Its use: ("(?:[^"\\]|\\.)*")/.exec(asked), text = /<skill>\n([\s\S]*?)\n<\/skill>/.exec(asked)?.[1];
+  if (old && text) return { skill_id: Number(old[1]), name: JSON.parse(old[2]!), about: JSON.parse(old[3]!) || "When a new soup starts", text: `${text.replace("two emojis", "one emoji at most")}\n- Put the price in the first line.`, what_is_new: "You asked twice for fewer emojis, and for the price at the beginning. Both are rules now." };
+  return { skill_id: null, name: "New soup", about: "When a new soup starts and needs a post", text: "Steps\n1. Say what is new in the first line, with [price].\n2. Add one sentence about how it is cooked.\n3. End with the opening hours.\n\nStyle\n- Short and friendly, with two emojis.\n\nAvoid\n- Words such as “best” or “unique”.", what_is_new: "I noted how you like the posts about new soups: short, with the price first and the opening hours at the end." };
+}
+
 export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   if (req.path.endsWith("/models")) return reply(res, 200, { data: [{ id: "fake-1" }, { id: "fake-large" }] });
   if (req.headers.authorization?.includes("wrong")) return reply(res, 401, { error: { message: "Invalid API key" } });
@@ -296,7 +319,7 @@ export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   const asked = typeof last.content === "string" ? last.content : JSON.stringify(last.content);
   const names: string[] = (req.json.tools ?? []).map((t: any) => t.function.name);
   if (names.includes("get_weather")) return streamAnswer(res, { tools: [{ name: "get_weather", args: { city: "Lisbon" } }] });
-  if (asked.includes("image_url")) return streamAnswer(res, { text: "Red" });
+  if (asked.includes("What colour is this square")) return streamAnswer(res, { text: "Red" });
   if (asked.includes("blue mug")) return streamAnswer(res, { text: '{"product":"blue mug","price":12.5}' });
   if (system.includes("You build a business profile")) {
     return streamAnswer(res, { text: JSON.stringify({ name: "Lunch Corner", summary: "A small soup and sandwich shop in the old town. It cooks fresh every morning.", products: [{ name: "Tomato soup", description: "With basil", price: "6 €", url: "" }], audience: "Office workers nearby", tone: "Friendly and short", avoid: "", facts: ["Open Monday to Friday, 10:00 to 16:00"], languages: ["English"], countries: ["Romania"], contact: "hello@lunch.example" }) });
@@ -318,8 +341,14 @@ export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   if (system.startsWith("You plan short upright videos")) return streamAnswer(res, { text: JSON.stringify(videoAnswer(system, asked)) }, delay);
   if (system.startsWith("You check a post of the business")) return streamAnswer(res, { text: JSON.stringify(checkAnswer(system, asked)) }, delay);
   if (system.startsWith("You watch the competitors")) return streamAnswer(res, { text: JSON.stringify(rivalsAnswer(asked)) }, delay);
-  if (system.startsWith("You turn a post of a competitor")) return streamAnswer(res, { text: JSON.stringify({ topic: "Behind the scenes in the morning", brief: "Show what happens in our kitchen before the first guests come in: the fresh bread, the big pots, the quiet street. End with an invitation to come by for lunch." }) }, delay);
+  // One of them matters very much, and every third one not at all.
+  if (system.startsWith("You sort what the competitors")) return streamAnswer(res, { text: JSON.stringify({ events: [...asked.matchAll(/"id": "(e\d+)"/g)].map(([, id], i) => ({ id, matters: i === 0 ? "very" : i % 3 === 2 ? "no" : "yes", title: "", proof: "", why: i === 0 ? "Your guests are the same office workers, and they compare the price of a lunch." : "It touches something that you sell too.", move: i === 0 ? "Show what is in your bowl: fresh every morning, with your own bread." : "Keep an eye on it." })) }) }, delay);
+  if (system.startsWith("Something happened at a competitor")) return streamAnswer(res, { text: JSON.stringify({ topic: "What is in our bowl", brief: "Show what goes into one bowl of our soup in the morning: the vegetables, the big pot, our own bread. End with an invitation to come by for lunch." }) }, delay);
+  if (system.startsWith("You plan a small campaign")) return streamAnswer(res, { text: JSON.stringify(campaignAnswer(system, asked)) }, delay);
+  if (system.startsWith("You turn a post or an ad of a competitor")) return streamAnswer(res, { text: JSON.stringify({ topic: "Behind the scenes in the morning", brief: "Show what happens in our kitchen before the first guests come in: the fresh bread, the big pots, the quiet street. End with an invitation to come by for lunch." }) }, delay);
   if (system.startsWith("You plan the marketing")) return streamAnswer(res, { text: JSON.stringify(planAnswer(asked)) }, delay);
+  if (names.includes("suggest_skill") && last.role === "user" && asked.includes("Then call suggest_skill")) return streamAnswer(res, { tools: [{ name: "suggest_skill", args: learnt(asked) }] }, delay);
+  if (last.role === "tool" && asked.includes("It is not saved yet")) return streamAnswer(res, { text: "I wrote down what worked. Please read it below, and press **Save** if it is right." }, delay);
   const build = names.includes("save_tool") ? buildStep(messages, asked) : null;
   if (build) return streamAnswer(res, build, delay);
   if (system.startsWith("You write emails from the business")) return streamAnswer(res, { text: JSON.stringify(/miss you/.test(asked) ? { subject: "Your soup is getting cold, {{name}}", text: "Hello {{name}},\n\nit has been a while. This week we cook pumpkin soup with our own bread, and it is best when it is shared.\n\nCome by from 10:00. We would love to see you again!\n\nCorner Kitchen" } : { subject: "Welcome to our table", text: "Hello {{name}},\n\nthank you for joining us. We cook fresh soup every morning, from 6 €.\n\nShow this email on your first visit and get 15% off.\n\nCorner Kitchen" }) }, delay);
@@ -334,7 +363,9 @@ export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   if (last.role === "tool" && asked.includes("connected")) {
     const account = (JSON.parse(asked) as { connected: { network: string; account_id: number }[] }).connected[0];
     const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-    return streamAnswer(res, { tools: [{ name: "create_post", args: { title: "Winter soups are here", campaign: "Winter menu", text: "Three new soups start on Friday. Come in from 10:00, from 6 €.", channels: [account ? { network: account.network, account_id: account.account_id, text: null } : { network: "x", account_id: null, text: null }, { network: "reddit", account_id: null, text: "We cook three new soups from Friday. Which one should stay all winter?" }], scheduled_local: `${day}T10:00` } }] }, delay);
+    // Photos and videos that came with the message belong in the post.
+    const added = [...JSON.stringify(messages.findLast((m) => m.role === "user")!.content).matchAll(/with the media id (\d+)/g)].map((m) => Number(m[1]));
+    return streamAnswer(res, { tools: [{ name: "create_post", args: { media_ids: added, title: "Winter soups are here", campaign: "Winter menu", text: "Three new soups start on Friday. Come in from 10:00, from 6 €.", channels: [account ? { network: account.network, account_id: account.account_id, text: null } : { network: "x", account_id: null, text: null }, { network: "reddit", account_id: null, text: "We cook three new soups from Friday. Which one should stay all winter?" }], scheduled_local: `${day}T10:00` } }] }, delay);
   }
   if (last.role === "tool") return streamAnswer(res, { text: "The post is ready:\n\n- **When:** in three days, at 10:00\n- **Where:** your channel and Reddit\n\nPlease check it and approve it below." }, delay);
   return streamAnswer(res, { text: asked.includes("ready") ? "ready" : "Hello! Ask me for a post or a campaign." }, delay);

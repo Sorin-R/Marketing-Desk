@@ -10,7 +10,9 @@ export interface FakeNetworks {
   log: string[];
   /** The sign-ins that Instagram takes. */
   keys: string[];
-  instagram: Record<string, { followers: number; posts: FakePublic[] }>;
+  instagram: Record<string, { followers: number; posts: FakePublic[]; profile?: { name?: string; biography?: string; website?: string } }>;
+  /** Instagram tells nobody the words of a profile. */
+  silent: boolean;
   bluesky: Record<string, { followers: number; posts: (FakePublic & { passedOn?: boolean })[]; shy?: boolean }>;
   youtube: Record<string, { id: string; followers?: number; posts: FakePublic[] }>;
   /** Answers one request in another way. */
@@ -18,7 +20,7 @@ export interface FakeNetworks {
 }
 export function fakeNetworks(): FakeNetworks {
   const n: FakeNetworks = {
-    log: [], keys: ["EAAinvented"], instagram: {}, bluesky: {}, youtube: {}, onRequest: () => undefined,
+    log: [], keys: ["EAAinvented"], silent: false, instagram: {}, bluesky: {}, youtube: {}, onRequest: () => undefined,
     fetch: (async (input: string | URL, init: RequestInit = {}) => {
       const url = new URL(input), q = url.searchParams, auth = new Headers(init.headers).get("authorization");
       n.log.push(`${init.method ?? "GET"} ${url.host}${url.pathname}`);
@@ -30,9 +32,10 @@ export function fakeNetworks(): FakeNetworks {
         if (fields === "username") return Response.json({ id: "1", username: "cornerkitchen" });
         const name = /^business_discovery\.username\(([\w.]+)\)\{.*media\.limit\(30\)\{/.exec(fields)?.[1];
         if (!name) return metaError(100, "Tried accessing nonexisting field");
+        if (n.silent && fields.includes("biography")) return metaError(100, "Tried accessing nonexisting field (biography)");
         const who = n.instagram[name];
         if (!who) return metaError(110, `The user with username: ${name} cannot be found.`);
-        return Response.json({ business_discovery: { followers_count: who.followers, media_count: who.posts.length, media: { data: who.posts.toSorted((a, b) => b.at - a.at).slice(0, 30).map((p) => ({ id: p.id, caption: p.text || undefined, like_count: p.likes, comments_count: p.comments ?? 0, view_count: p.views, timestamp: iso(p.at).replace(".000Z", "+0000"), permalink: `https://www.instagram.com/p/${p.id}/`, media_type: p.video ? "VIDEO" : "IMAGE" })) }, id: "2" }, id: "1" });
+        return Response.json({ business_discovery: { ...(fields.includes("biography") && who.profile), followers_count: who.followers, media_count: who.posts.length, media: { data: who.posts.toSorted((a, b) => b.at - a.at).slice(0, 30).map((p) => ({ id: p.id, caption: p.text || undefined, like_count: p.likes, comments_count: p.comments ?? 0, view_count: p.views, timestamp: iso(p.at).replace(".000Z", "+0000"), permalink: `https://www.instagram.com/p/${p.id}/`, media_type: p.video ? "VIDEO" : "IMAGE" })) }, id: "2" }, id: "1" });
       }
       if (url.host === "public.api.bsky.app") {
         const who = n.bluesky[q.get("actor") ?? ""];

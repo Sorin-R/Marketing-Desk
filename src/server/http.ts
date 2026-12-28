@@ -14,6 +14,8 @@ import { WATCH_DAYS } from "../shared/results.ts";
 import { choicesAt, connectAccount, listAccounts, recheckAccount, removeAccount, setUsual } from "./accounts.ts";
 import type { Auth, User } from "./auth.ts";
 import { brainSchema, getBrain, learnFromWebsite, saveBrain } from "./brain.ts";
+import { keep as keepAttached } from "./attachments.ts";
+import { attachRoutes } from "./chat-routes.ts";
 import { connectorInfo } from "./connectors/index.ts";
 import { competitorRoutes } from "./competitors.ts";
 import { audit, getSettings, type Hub, saveSettings, UserError } from "./context.ts";
@@ -31,6 +33,8 @@ import { watch } from "./watch.ts";
 import type { Wifi } from "./wifi.ts";
 import { addOptOut } from "./optouts.ts";
 import { stopFromBefore } from "./parcel.ts";
+import { MOST_ATTACHED } from "../shared/attach.ts";
+import { getSkill } from "./skills.ts";
 import { MAX_UPLOAD } from "../shared/film.ts";
 import { addCover, addFilmShape, addFitted, addMedia, addPaper, describeMedia, forPosts, getMedia, measureOld, mediaByIds, mediaPath, removeUpload } from "./media.ts";
 import { SHAPE_IDS } from "../shared/pictures.ts";
@@ -55,6 +59,7 @@ import { editorSources } from "./editor.ts";
 import { editorRoutes } from "./editor-routes.ts";
 import { sendFile } from "./send-file.ts";
 import { videoRoutes } from "./video-routes.ts";
+import { aiAppRoutes, mcpRoute, opens } from "./ai-apps.ts";
 import { unsubscribe } from "./tools/mailer.ts";
 import { linkRoutes, toolRoutes, unsubscribeRoutes } from "./tools/routes.ts";
 import { fillIn, writePost } from "./write.ts";
@@ -166,7 +171,7 @@ export function createApp(s: Services): Hono<Env> {
   const list = bodyLimit({ maxSize: 6_000_000, onError: () => { throw new UserError("This file is too large. Please split it into smaller ones.", 413); } });
   const piece = bodyLimit({ maxSize: PART + 1_000, onError: () => { throw new UserError("This part of the file is too large.", 413); } });
   // The list of all pictures can be long. A clip is counted while it goes to the disk.
-  app.use("/api/*", (c, next) => (c.req.method === "POST" && /^\/api\/(videos\/clips|editor\/video)$/.test(local(c)) ? next() : local(c) === "/api/contacts/import" ? list(c, next) : c.req.method === "PUT" && local(c).startsWith("/api/device/move/") ? piece(c, next) : local(c) === "/api/device/move" ? large(c, next) : local(c) === "/api/media" || /^\/api\/(covers|papers|media\/\d+\/fit|media\/\d+\/shape\/[a-z]+|videos\/\d+\/file|videos\/\d+\/voice\/[^/]+|videos\/music|videos\/clips\/\d+\/ready|editor\/photo)$/.test(local(c)) || local(c) === "/api/device/tools" ? large(c, next) : small(c, next)));
+  app.use("/api/*", (c, next) => (c.req.method === "POST" && /^\/api\/(videos\/clips|editor\/video)$/.test(local(c)) ? next() : local(c) === "/api/contacts/import" ? list(c, next) : c.req.method === "PUT" && local(c).startsWith("/api/device/move/") ? piece(c, next) : local(c) === "/api/device/move" ? large(c, next) : local(c) === "/api/media" || /^\/api\/(covers|papers|competitors\/finds|chats\/files|chats\/voice|skills\/read|media\/\d+\/fit|media\/\d+\/shape\/[a-z]+|videos\/\d+\/file|videos\/\d+\/voice\/[^/]+|videos\/music|videos\/clips\/\d+\/ready|editor\/photo)$/.test(local(c)) || local(c) === "/api/device/tools" ? large(c, next) : small(c, next)));
 
   const enter = (c: Context, user: User) => {
     const { token, maxAge } = auth.startSession(user);
@@ -195,6 +200,13 @@ export function createApp(s: Services): Hono<Env> {
     const b = stop && desk.get(stop.business);
     if (b) addOptOut(b.ctx, stop.address, "person");
   });
+  mcpRoute(app, (key) => {
+    for (const r of desk.each()) {
+      const found = r.ctx.closed ? null : opens(r.ctx, key);
+      if (found !== null) return { ctx: r.ctx, key: found, hold: (work) => r.hold(work) };
+    }
+    return null;
+  }, () => (resting(hub) ? "The work is done at another place now. Ask there." : null));
   const aiSignIns = new AiSignIns(hub);
   aiReturnRoutes(app, aiSignIns);
   returnRoute(app, () => desk.each().map((r) => r.signIns));
@@ -368,6 +380,14 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
     });
   });
 
+  aiAppRoutes(app, ctx, () => {
+    const { mode, port, publicUrl } = ctx.hub.env;
+    return {
+      address: `${mode === "server" ? (publicUrl ?? `http://localhost:${port}`) : `http://localhost:${port}`}/mcp`,
+      program: mode === "server" ? null : { command: process.execPath, file: path.join(import.meta.dirname, "bridge.ts") },
+    };
+  }, read, param);
+
   // Business profile
   app.get("/api/brain", (c) => c.json(getBrain(ctx)));
   app.put("/api/brain", async (c) => c.json(saveBrain(ctx, await read(c, brainSchema))));
@@ -528,6 +548,7 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
   // Chat
   app.get("/api/chats", (c) => c.json(agent.list()));
   app.post("/api/chats", (c) => c.json(agent.create()));
+  attachRoutes(app, { ctx, llm, agent, read, param });
   app.get("/api/chats/:id", (c) => c.json(agent.open(param(c))));
   app.put("/api/chats/:id", async (c) => c.json(agent.rename(param(c), (await read(c, z.object({ title: z.string().trim().min(1, "Type a name.").max(120) }))).title)));
   app.delete("/api/chats/:id", (c) => {
@@ -540,15 +561,24 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
   });
   app.post("/api/chats/:id", async (c) => {
     const chatId = param(c);
-    const { text, effort } = await read(c, z.object({ text: z.string().trim().min(1, "Type a message.").max(20_000), effort: z.enum(["auto", "low", "medium", "high", "maximum"]).optional() }));
-    if (agent.open(chatId).busy) throw new UserError("The assistant is still working on the last message.", 409);
+    const { text, effort, attach, learn } = await read(c, z.object({
+      text: z.string().trim().max(20_000, "This message is too long. Add the text as a file, with the button +."), effort: z.enum(["auto", "low", "medium", "high", "maximum"]).optional(),
+      attach: z.array(z.discriminatedUnion("kind", [z.object({ kind: z.enum(["picture", "video"]), id, view: id.nullable() }), z.object({ kind: z.literal("file"), id })])).max(MOST_ATTACHED, `A message can have ${MOST_ATTACHED} things beside the words at most.`).default([]),
+      learn: z.object({ skill: id.nullable() }).optional(),
+    }).refine((m) => m.text || m.attach.length, "Type a message."));
+    const chat = agent.open(chatId);
+    if (chat.busy) throw new UserError("The assistant is still working on the last message.", 409);
+    if (learn && !chat.messages.length) throw new UserError("This chat is empty. Work on something first, and then save what worked.");
+    if (learn?.skill) getSkill(ctx, learn.skill);
     llm.connectionFor("chat");
+    // Before the answer begins: after that, a refusal could no longer be shown as one.
+    const attached = keepAttached(ctx, chatId, attach);
     return streamSSE(c, async (stream) => {
       let queue = Promise.resolve();
       // If the browser goes away the work continues, and the result is in the chat when it returns.
       await moves.hold(agent.send(chatId, text, (event) => {
         queue = queue.then(() => (stream.aborted ? undefined : stream.writeSSE({ data: JSON.stringify(event) }))).catch(() => undefined);
-      }, null, effort));
+      }, null, effort, attached, learn));
       await queue;
     });
   });

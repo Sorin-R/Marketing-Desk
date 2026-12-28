@@ -2,6 +2,7 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Watch } from "../shared/watch.ts";
 import { api } from "./api.ts";
+import { AddButton, AddedList, DropHere, useAdded, useDrop } from "./attach.tsx";
 import { useApp } from "./app.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { ago, JOB_PAGES, wordsFor } from "./jobs.ts";
@@ -33,22 +34,28 @@ const AT_ONCE = 3;
 
 /** On Home: what is written here is sent to the assistant, and its answer opens in the chat. */
 export function AskBar() {
-  const { connections } = useApp();
+  const { connections, settings } = useApp();
   const [text, setText] = useState("");
   const [from, setFrom] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
+  const added = useAdded();
+  const { over, drop, paste } = useDrop(added.files);
   if (!connections.length) return null;
-  const send = () => { if (text.trim()) askChat(text.trim(), true); };
+  const nothing = added.waiting || (!text.trim() && !added.ready.length);
+  const send = () => { if (!nothing) askChat(text.trim(), true, added.ready); };
   // They only change when somebody asks for others. Something that moves by itself is hard to press.
   const shown = Array.from({ length: AT_ONCE }, (_, i) => IDEAS[(from + i) % IDEAS.length]!);
   return (
-    <div className="ask">
+    <div className="ask" {...drop}>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        {over && <DropHere />}
+        <AddedList added={added} model={connections.find((c) => c.id === (settings.roles.chat ?? settings.roles.default)) ?? null} />
+        <AddButton added={added} />
         <textarea
-          ref={box} aria-label="Ask the assistant" rows={1} value={text} placeholder="What should the assistant do for you?" onChange={(e) => setText(e.target.value)}
+          ref={box} aria-label="Ask the assistant" rows={1} value={text} placeholder="What should the assistant do for you?" onChange={(e) => setText(e.target.value)} onPaste={paste}
           onKeyDown={(e: KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
         />
-        <button type="submit" className="send" aria-label="Send" title="Send" disabled={!text.trim()}><Icon name="send" /></button>
+        <button type="submit" className="send" aria-label="Send" title={added.waiting ? "Wait until everything is added" : "Send"} disabled={nothing}><Icon name="send" /></button>
       </form>
       <div className="ideas">
         {shown.map(([icon, name, ask]) => <button type="button" key={`${from}${name}`} className="idea" title={ask} onClick={() => { setText(ask); box.current?.focus(); }}><Icon name={icon} />{name}</button>)}

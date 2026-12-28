@@ -172,5 +172,5 @@ test("the assistant hears what is wrong with an input that is not an object", as
   await tools.saveDraft(small(), "", "chat", false);
   keep("small");
   const use = BUILDER_TOOLS.find((t) => t.name === "use_tool")!;
-  for (const input of ["null", "[1]", "7"]) await expect(use.run({ tool_id: "small", action: "go", input }, ctx, undefined as never)).rejects.toThrow("input must be a JSON object.");
+  for (const input of ["null", "[1]", "7"]) await expect(use.run({ tool_id: "small", action: "go", input }, ctx, undefined as never, 0)).rejects.toThrow("input must be a JSON object.");
 }, 30_000);

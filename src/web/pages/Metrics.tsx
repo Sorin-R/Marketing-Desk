@@ -1,10 +1,10 @@
 import { type ReactNode, useState } from "react";
 import { bestTimes, type Bucket, buckets, growth, intoBuckets, type Measure, measured } from "../../shared/board.ts";
-import { type ChannelResult, COMMON, ENOUGH_POSTS, isPart, METRICS, type Metric, type MetricsView, PERIODS, responseRate, responses, hasResponses, type ResultRow, sumUp, type WorksGroup } from "../../shared/results.ts";
+import { type ChannelResult, COMMON, ENOUGH_POSTS, isPart, METRICS, type Metric, type MetricsView, PERIODS, responseRate, responses, hasResponses, type ResultRow, sumUp } from "../../shared/results.ts";
 import { SALES_PERIODS } from "../../shared/sales.ts";
 import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
-import { Chart, ChartCard, Legend, nextToUsual, type Point, type Series, Spark, type TableOf, Times, timesTable } from "../charts.tsx";
+import { Chart, ChartCard, Legend, nextToUsual, type Point, type Series, Spark, type TableOf, Times, timesTable, Works } from "../charts.tsx";
 import { showLocal, showMoment, showNumber } from "../format.ts";
 import { apiAddress } from "../here.ts";
 import { Icon } from "../icons.tsx";
@@ -236,21 +236,6 @@ function Compare({ measure, channels, colour, open }: { measure: Measure; channe
       </ul>
       {sorted.some((s) => s.v === null) && <p className="muted small">– means: not told by the network, or not read yet.</p>}
     </ChartCard>
-  );
-}
-
-function Works({ groups }: { groups: WorksGroup[] }) {
-  const most = Math.max(0.2, ...groups.flatMap((g) => g.items.map((i) => Math.abs(i.change))));
-  return (
-    <div className="works">
-      <p className="ends" aria-hidden><span>Weaker</span><span>Usual</span><span>Stronger</span></p>
-      {groups.map((g) => (
-        <section key={g.title} aria-label={g.title}>
-          <h3>{g.title}</h3>
-          <ul>{g.items.map((i) => <li key={i.label}><span>{i.label}<span className="muted"> {i.posts} {i.posts === 1 ? "post" : "posts"}</span></span><span className="both-ways" aria-hidden><i className={i.change < 0 ? "less" : ""} style={{ width: `${(Math.abs(i.change) / most) * 50}%` }} /></span><b>{nextToUsual(i.change)}</b></li>)}</ul>
-        </section>
-      ))}
-    </div>
   );
 }
 

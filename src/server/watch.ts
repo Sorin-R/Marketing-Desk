@@ -30,7 +30,7 @@ export function watch({ ctx, agent, planner, inbox, results, competitors }: Work
       job("plan", planner.busy(), number("SELECT MAX(created_at) AS n FROM plans"), week, drafts, week !== null),
       job("inbox", inbox.busy(), number("SELECT MAX(read_at) AS n FROM inbox_channels"), null, inbox.count().waiting, number("SELECT COUNT(*) AS n FROM inbox_channels WHERE read_at IS NOT NULL")! > 0),
       job("results", results.busy(), number("SELECT MAX(n) AS n FROM (SELECT MAX(read_at) AS n FROM results WHERE by_hand = 0 UNION ALL SELECT MAX(read_at) FROM account_numbers)"), null, number("SELECT COUNT(*) AS n FROM results WHERE read_at IS NOT NULL")!, channels > 0),
-      job("competitors", competitors.busy(), number("SELECT MAX(read_at) AS n FROM competitor_places"), null, watched, watched > 0),
+      job("competitors", competitors.busy(), number("SELECT MAX(read_at) AS n FROM competitor_places"), null, competitors.events.count(), watched > 0),
     ],
   };
 }

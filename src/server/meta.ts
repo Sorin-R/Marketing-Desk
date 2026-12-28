@@ -4,7 +4,7 @@ import { z } from "zod";
 import { META_DELETE, META_INBOX, META_PERMISSIONS, META_RESULTS } from "../shared/meta.ts";
 import type { MetaConnected, MetaFound, MetaPage } from "../shared/types.ts";
 import { accountsWith, connectAccount } from "./accounts.ts";
-import { createHttp } from "./connectors/http.ts";
+import { createHttp, type Http } from "./connectors/http.ts";
 import { GRAPH, graph, MetaProblem } from "./connectors/meta.ts";
 import { PublishError } from "./connectors/types.ts";
 import { type Ctx, UserError } from "./context.ts";
@@ -33,12 +33,11 @@ export class Meta {
   }
 
   async find(input: { appId: string; appSecret: string; token: string }): Promise<MetaFound> {
-    const { appId, appSecret, token } = input;
-    if (!/^\d{5,25}$/.test(appId)) throw new UserError("The App ID contains only digits. Copy it again from App settings, Basic.");
+    const { appId, appSecret } = input;
     const http = createHttp({ fetch: this.#ctx.fetch, hosts: [new URL(GRAPH).host], creds: input, secretKeys: ["appSecret", "token"] });
     try {
-      // The copied key lasts an hour or two. From a long one, Meta makes Page keys that have no end date.
-      const long = await graph<{ access_token: string }>(http, token, `oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: appId, client_secret: appSecret, fb_exchange_token: token })}`).catch((e: unknown) => { throw explain(e); });
+      // From a long one, Meta makes Page keys that have no end date.
+      const long = await lastingKey(http, input);
       const about = await graph<{ data?: { scopes?: string[] } }>(http, `${appId}|${appSecret}`, `debug_token?${new URLSearchParams({ input_token: long.access_token })}`).catch(() => null);
       const has = about?.data?.scopes;
       const missing = has ? [...META_PERMISSIONS, ...META_RESULTS, ...META_DELETE, ...META_INBOX].filter((p) => !has.includes(p)) : [];
@@ -98,6 +97,12 @@ export class Meta {
 }
 
 /** Meta's own words here are written for programmers. */
+/** The copied key lasts an hour or two. This one lasts about 60 days. */
+export function lastingKey(http: Http, { appId, appSecret, token }: { appId: string; appSecret: string; token: string }): Promise<{ access_token: string; expires_in?: number }> {
+  if (!/^\d{5,25}$/.test(appId)) throw new UserError("The App ID contains only digits. Copy it again from App settings, Basic.");
+  return graph<{ access_token: string; expires_in?: number }>(http, token, `oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: appId, client_secret: appSecret, fb_exchange_token: token })}`).catch((e: unknown) => { throw explain(e); });
+}
+
 function explain(e: unknown): unknown {
   if (!(e instanceof MetaProblem)) return e;
   if (/client secret/i.test(e.said)) return new UserError("The App secret is not right. Copy it again from App settings, Basic.");

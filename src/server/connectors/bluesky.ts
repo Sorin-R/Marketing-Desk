@@ -226,12 +226,12 @@ export const bluesky: Connector = {
     interface Seen { uri: string; record?: { text?: string; createdAt?: string }; indexedAt?: string; embed?: { $type?: string; media?: { $type?: string } }; likeCount?: number; replyCount?: number; repostCount?: number; quoteCount?: number }
     const reply = await ctx.http(`https://${PUBLIC}/xrpc/app.bsky.actor.getProfile?${new URLSearchParams({ actor: name })}`, { accept: [400, 404] });
     if (reply.status !== 200) throw new PublishError("fatal", "Bluesky knows no account with this name.");
-    const p = reply.json<{ handle: string; followersCount?: number; postsCount?: number; labels?: { val?: string }[] }>();
+    const p = reply.json<{ handle: string; displayName?: string; description?: string; website?: string; followersCount?: number; postsCount?: number; labels?: { val?: string }[] }>();
     // Bluesky asks programs to respect this wish. It is a switch in the settings of every account.
     if (p.labels?.some((l) => l.val === "!no-unauthenticated")) throw new PublishError("fatal", "This account wants its posts to be seen only by people who are signed in to Bluesky.");
     const { feed } = (await ctx.http(`https://${PUBLIC}/xrpc/app.bsky.feed.getAuthorFeed?${new URLSearchParams({ actor: name, limit: "50", filter: "posts_no_replies" })}`)).json<{ feed: { post: Seen; reason?: unknown }[] }>();
     return {
-      followers: p.followersCount, total: p.postsCount,
+      followers: p.followersCount, total: p.postsCount, profile: { name: p.displayName ?? "", about: p.description ?? "", link: p.website ?? "" },
       // With a reason, it is a post of somebody else that they passed on, or an old one that they pinned to the top.
       posts: feed.filter((f) => !f.reason).slice(0, 30).map(({ post: s }) => {
         const kind = `${s.embed?.$type} ${s.embed?.media?.$type}`;
@@ -242,6 +242,20 @@ export const bluesky: Connector = {
         };
       }),
     };
+  },
+  /** The address of Bluesky that is open to everybody turns searches away, so this asks as the owner. */
+  async search(ctx, phrases, since) {
+    interface Hit { uri: string; author?: { handle?: string }; record?: { text?: string; createdAt?: string }; indexedAt?: string }
+    const session = await signIn(ctx), out = [];
+    for (const phrase of phrases) {
+      const reply = await ctx.http(`${server(ctx)}/xrpc/app.bsky.feed.searchPosts?${new URLSearchParams({ q: `"${phrase.replaceAll('"', " ").trim()}"`, sort: "latest", since: new Date(since).toISOString(), limit: "100" })}`, { headers: { authorization: `Bearer ${session.accessJwt}` } });
+      const { posts = [], cursor } = reply.json<{ posts?: Hit[]; cursor?: string }>();
+      out.push({
+        whole: posts.length < 100 && !cursor,
+        posts: posts.map((p) => ({ id: p.uri, at: Date.parse(p.record?.createdAt ?? p.indexedAt ?? ""), author: p.author?.handle ?? "", text: p.record?.text ?? "", url: p.author?.handle ? `https://bsky.app/profile/${p.author.handle}/post/${p.uri.split("/").pop()}` : null })),
+      });
+    }
+    return out;
   },
   measures: { post: ["likes", "comments", "shares", "saves", "reposts", "quotes"], words: { comments: "Replies", saves: "Bookmarks" }, silent: "Bluesky does not count views." },
 

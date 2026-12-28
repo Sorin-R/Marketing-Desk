@@ -97,13 +97,15 @@ export function Field({ label, help, error, children, wide }: { label: string; h
   );
 }
 
-/** `drawer` slides in from the side and also closes with a press beside it. */
+/** `drawer` slides in from the side and also closes with a press beside it. A field with `data-first` can be typed into at once. */
 export function Dialog({ title, onClose, children, wide, drawer, icon }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; drawer?: boolean; icon?: IconName }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
+    // The browser puts the focus on the first button, which closes the window. React's autoFocus comes too early for this.
+    d.querySelector<HTMLElement>("[data-first]")?.focus();
     return () => d.close();
   }, []);
   return (
@@ -142,7 +144,7 @@ export interface MenuItem { key: string; label: ReactNode; note?: ReactNode; ico
 export interface MenuGroup { title?: string; items: MenuItem[] }
 
 /** A button that opens a list. The browser closes it again, with Escape or a press beside it. */
-export function Menu({ button, label, groups, className = "button normal", end, children }: { button: ReactNode; label?: string; groups: MenuGroup[]; className?: string; /** Lines up with the right side of the button. */ end?: boolean; children?: ReactNode }) {
+export function Menu({ button, label, title, groups, className = "button normal", end, disabled, children }: { button: ReactNode; title?: string; disabled?: boolean; label?: string; groups: MenuGroup[]; className?: string; /** Lines up with the right side of the button. */ end?: boolean; children?: ReactNode | ((close: () => void) => ReactNode) }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const from = useRef<HTMLButtonElement>(null);
@@ -152,22 +154,25 @@ export function Menu({ button, label, groups, className = "button normal", end, 
     s.maxHeight = `${Math.min(560, Math.max(below, above))}px`;
     const wide = m.offsetWidth, high = m.offsetHeight;
     s.left = `${Math.max(8, Math.min(end ? b.right - wide : b.left, document.documentElement.clientWidth - wide - 8))}px`;
-    s.top = `${high > below && above > below ? b.top - high - 6 : b.bottom + 6}px`;
+    const up = high > below && above > below;
+    // Held at the side of the button, also when a search makes the list shorter.
+    s.top = up ? "auto" : `${b.bottom + 6}px`;
+    s.bottom = up ? `${innerHeight - b.top + 6}px` : "auto";
   };
   const close = () => box.current?.hidePopover();
   const step = (e: React.KeyboardEvent) => {
     const go = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!go) return;
     e.preventDefault();
-    const all = [...box.current!.querySelectorAll<HTMLElement>(".menu-item")];
-    all[(all.indexOf(document.activeElement as HTMLElement) + go + all.length) % all.length]?.focus();
+    const all = [...box.current!.querySelectorAll<HTMLElement>(".menu-item")], at = all.indexOf(document.activeElement as HTMLElement);
+    all[at < 0 ? (go > 0 ? 0 : all.length - 1) : (at + go + all.length) % all.length]?.focus();
   };
   return (
     <>
-      <button ref={from} type="button" className={className} popoverTarget={id} aria-label={label}>{button}</button>
+      <button ref={from} type="button" className={className} popoverTarget={id} aria-label={label} title={title} disabled={disabled}>{button}</button>
       <div ref={box} id={id} popover="auto" className="menu" onKeyDown={step}
         onBeforeToggle={(e) => { if (e.newState === "open") box.current!.style.visibility = "hidden"; }}
-        onToggle={(e) => { if (e.newState !== "open") return; place(); box.current!.style.visibility = ""; (box.current!.querySelector<HTMLElement>(".menu-item[aria-current]") ?? box.current!.querySelector<HTMLElement>(".menu-item"))?.focus({ preventScroll: true }); addEventListener("scroll", close, { once: true }); }}>
+        onToggle={(e) => { if (e.newState !== "open") return; place(); box.current!.style.visibility = ""; ((matchMedia("(hover: hover)").matches && box.current!.querySelector<HTMLElement>("[data-first]")) || box.current!.querySelector<HTMLElement>(".menu-item[aria-current]") || box.current!.querySelector<HTMLElement>(".menu-item"))?.focus({ preventScroll: true }); addEventListener("scroll", close, { once: true }); }}>
         {groups.map((g, i) => (
           <div key={g.title ?? i} role="group" aria-label={g.title}>
             {g.title && <p className="menu-title">{g.title}</p>}
@@ -180,7 +185,7 @@ export function Menu({ button, label, groups, className = "button normal", end, 
             ))}
           </div>
         ))}
-        {children}
+        {typeof children === "function" ? children(close) : children}
       </div>
     </>
   );

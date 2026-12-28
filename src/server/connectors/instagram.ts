@@ -225,12 +225,15 @@ export const instagram: Connector = {
   async look(ctx, name) {
     // Only for accounts of businesses and creators. Instagram leaves the likes out when the owner hides them, and tells views only for videos.
     type Media = { id: string; caption?: string; like_count?: number; comments_count?: number; view_count?: number; timestamp: string; permalink?: string; media_type?: string };
-    type Profile = { followers_count?: number; media_count?: number; media?: { data?: Media[] } };
+    type Profile = { name?: string; biography?: string; website?: string; followers_count?: number; media_count?: number; media?: { data?: Media[] } };
     if (!/^[\w.]{1,30}$/.test(name)) throw new PublishError("fatal", "This is not a name at Instagram.");
     try {
-      const { business_discovery: p } = await call<{ business_discovery: Profile }>(ctx, `${account(ctx)}?fields=business_discovery.username(${name}){followers_count,media_count,media.limit(30){id,caption,like_count,comments_count,view_count,timestamp,permalink,media_type}}`);
+      const ask = (more: string) => call<{ business_discovery: Profile }>(ctx, `${account(ctx)}?fields=business_discovery.username(${name}){${more}followers_count,media_count,media.limit(30){id,caption,like_count,comments_count,view_count,timestamp,permalink,media_type}}`);
+      // The words of the profile are extra. If Instagram does not want to tell them, the posts still count.
+      const { business_discovery: p } = await ask("name,biography,website,").catch((e: unknown) => { if (e instanceof PublishError && e.code === 100) return ask(""); throw e; });
+      const told = p.name !== undefined || p.biography !== undefined || p.website !== undefined;
       return {
-        followers: p.followers_count, total: p.media_count,
+        followers: p.followers_count, total: p.media_count, ...(told && { profile: { name: p.name ?? "", about: p.biography ?? "", link: p.website ?? "" } }),
         posts: (p.media?.data ?? []).map((m) => ({ id: m.id, at: Date.parse(m.timestamp), text: m.caption ?? "", url: m.permalink ?? null, form: m.media_type === "VIDEO" ? "video" as const : "picture" as const, numbers: { views: m.view_count, likes: m.like_count, comments: m.comments_count } as Numbers })),
       };
     } catch (e) {

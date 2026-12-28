@@ -359,7 +359,7 @@ test("the assistant can look at results but change nothing, and the writer learn
   expect(told).toContain("Our soup won the market");
   expect(told).not.toContain("Plain 1");
   const tool = TOOLS.find((t) => t.name === "read_results")!;
-  const out = await tool.run({ days: 30 }, ctx, new AbortController().signal);
+  const out = await tool.run({ days: 30 }, ctx, new AbortController().signal, 0);
   expect(out.content).toMatchObject({ posts_online: 6, totals: { likes: { sum: 75, from_posts: 6 } } });
 });
 

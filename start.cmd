@@ -2,6 +2,8 @@
 setlocal
 cd /d "%~dp0"
 title Marketing Desk
+rem The app prints UTF-8. Without this, letters with an accent in the name of a folder look wrong.
+chcp 65001 >nul 2>nul
 
 rem The ready-made package brings its own Node.js in the "node" folder. The source code uses the installed one.
 set "NODE=%~dp0node\node.exe"

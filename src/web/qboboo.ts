@@ -15,5 +15,5 @@ const load = (from: string): Promise<Sdk> => (loading ??= new Promise<Sdk>((done
 
 export const openQboboo = async (options: OpenOptions): Promise<Handle> => {
   const sdk = await load(options.editorOrigin);
-  return sdk.init(options).catch((e: Error) => { throw /did not respond/i.test(e.message) ? new Error(`The editor did not start. Most often, the reason is the address in your Qboboo account: the website origin must be exactly ${location.origin}.`) : e; });
+  return sdk.init(options).catch((e: Error) => { throw /did not respond/i.test(e.message) ? new Error(`The editor did not start. Most often, the reason is the address of your key: in the dashboard of Qboboo, under API keys, its website must be exactly ${location.origin}.`) : e; });
 };

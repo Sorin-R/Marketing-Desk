@@ -1,4 +1,4 @@
-/** A small Qboboo that keeps to its documentation of December 2026: keys, one website per account, and limits per month. */
+/** A small Qboboo that keeps to its documentation of December 2026: keys, one website per key, and limits per month. */
 export const KEY = "qb_live_invented_0123456789";
 export const PERSON = "Zebra Person";
 export function fakeQboboo() {
@@ -24,7 +24,7 @@ export function fakeQboboo() {
       return say(200, { success: true, account: { id: "acc_1", name: PERSON, email: "zebra@private.example", origin: state.origin, plan: state.plan }, limits: state.limits, usage: { month: "2026-12", ...state.usage, uploads: 0, saves: 0 }, history: [], billing: { next: null } });
     }
     if (url.pathname === "/v1/sessions" && init.method === "POST") {
-      if (!/^https?:\/\/[^/]+$/.test(body?.origin ?? "")) return no(400, "Invalid origin.");
+      if (!/^(https:\/\/[^/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(body?.origin ?? "")) return no(400, "Invalid origin.");
       if (body.origin !== state.origin) return no(403, "Origin not allowed.");
       if (state.usage.sessions! >= state.limits.sessions!) return no(429, "Limit reached.", { code: "plan_limit", metric: "sessions" });
       state.usage.sessions!++;

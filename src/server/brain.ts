@@ -51,7 +51,8 @@ export function describeBrain(b: Brain): string {
 
 const USEFUL = /about|product|service|shop|store|pric|menu|contact|collection|catalog|offer|uber|über|produkt|leistung|preis|kontakt|propos|produit|tarif|sobre|producto|servicio|precio|contatt|prodott|servizi|prezzi|despre|produse|servicii|contacto|oferta|uslugi|cennik|o-nas|urun|hakkimizda|iletisim/i;
 
-function nextPages(home: Page): string[] {
+/** The pages of a website that say most about a business, the best first. */
+export function nextPages(home: Page): string[] {
   const origin = new URL(home.url).origin;
   const seen = new Set([home.url, `${origin}/`]);
   const inside = home.links.filter((l) => new URL(l.url).origin === origin && !/\.(pdf|jpe?g|png|zip|webp|mp4)$/i.test(new URL(l.url).pathname) && !/login|cart|checkout|account|privacy|terms|cookie/i.test(l.url) && !seen.has(l.url) && seen.add(l.url));

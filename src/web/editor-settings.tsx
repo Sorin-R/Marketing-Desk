@@ -2,6 +2,8 @@
 import { type FormEvent, useState } from "react";
 import { EDITOR_IDS, editorName, EDITORS, type EditorId, type EditorState, type EditorView, type Share } from "../shared/editor.ts";
 import { api } from "./api.ts";
+import { useApp } from "./app.tsx";
+import { editorAddress, onComputer, whyNotHere } from "./editor-address.ts";
 import { GUIDES } from "./editor-guides.tsx";
 import { showMoment, showSize } from "./format.ts";
 import { Link } from "./router.tsx";
@@ -45,23 +47,44 @@ export function EditorSettings() {
   );
 }
 
+/** The address of the key, when the editor cannot open with it. */
+const wrongAddress = (s: EditorState, right: string | null): string | null => {
+  const known = s.checked?.address;
+  return !known || known === right || (!isSecureContext && onComputer(known)) ? null : known;
+};
+const CopyAddress = ({ text }: { text: string }) => {
+  const [, run] = useAction();
+  const toast = useToast();
+  return <span className="copy-line"><code>{text}</code> <Button onClick={() => void run(async () => { await copyText(text); toast("Copied."); })}>Copy</Button></span>;
+};
+
 /** The chosen editor: its steps when it is new, and how it is doing when it is connected. */
 function Setup({ id, state: s, other, onChange }: { id: EditorId; state: EditorState; other: string | null; onChange: (v: EditorView) => void }) {
   const [changing, setChanging] = useState(false);
   const [busy, run] = useAction();
   const toast = useToast();
+  const { mode } = useApp().state;
   const { name, dashboard } = EDITORS[id], guide = GUIDES[id];
-  if (!s.connected || changing) return <Connect id={id} again={changing} other={other} onSaved={(v) => { onChange(v); setChanging(false); toast("The key works. You can edit photos and videos now."); }} onCancel={changing ? () => setChanging(false) : undefined} />;
+  const right = editorAddress(mode), elsewhere = whyNotHere(mode);
+  /** A good key for another address does not open the editor, so it is not called working. */
+  const tell = (v: EditorView, works: string) => { onChange(v); const other = wrongAddress(v.editors[id], right); toast(other ? `${name} knows this key, but it belongs to ${other}. This page says how to change that.` : works, !!other); };
+  if (!s.connected || changing) return <Connect id={id} again={changing} other={other} right={right} elsewhere={elsewhere} onSaved={(v) => { setChanging(false); tell(v, elsewhere ? "The key works." : "The key works. You can edit photos and videos now."); }} onCancel={changing ? () => setChanging(false) : undefined} />;
   const c = s.checked;
-  const wrong = c?.address && c.address !== location.origin;
+  const wrong = wrongAddress(s, right);
   return (
     <section className="card" aria-labelledby="this-editor">
       <h2 id="this-editor">{name}</h2>
       {wrong ? (
         <Notice kind="warn" title="The editor cannot open at this address">
-          Your {name} account knows <strong>{c.address}</strong>, but you have this app open at <strong>{location.origin}</strong>. {sameComputer(c.address!) ? <>Both are this computer, so simply open the app at <a href={c.address!}>{c.address}</a>.</> : guide.otherAddress}
+          {onComputer(wrong) && onComputer(location.origin) ? <>Your key of {name} belongs to <strong>{wrong}</strong>, and you have this app open at <strong>{location.origin}</strong>. Both are this computer, so simply open the app at <a href={wrong}>{wrong}</a>.</> : !right ? elsewhere : (
+            <>
+              <p>Your key of {name} belongs to <strong>{wrong}</strong>. Here it must belong to <strong>{right}</strong>, because each key works with one address only. You can change that:</p>
+              <ol className="plain-steps">{guide.otherAddress.steps(<CopyAddress text={right} />, wrong).map((step, i) => <li key={i}>{step}</li>)}</ol>
+              <p>{guide.otherAddress.both}</p>
+            </>
+          )}
         </Notice>
-      ) : <Notice kind="good">Connected with {name}{s.since !== null && `, since ${showMoment(s.since)}`}.</Notice>}
+      ) : elsewhere ? <Notice title={`Connected with ${name}, but not for this device`}>{elsewhere}</Notice> : <Notice kind="good">Connected with {name}{s.since !== null && `, since ${showMoment(s.since)}`}.</Notice>}
       {c && (c.openings || c.videos || c.storage) && (
         <>
           <h3>Used this month{c.plan && <span className="muted"> (plan “{c.plan[0]!.toUpperCase() + c.plan.slice(1)}”)</span>}</h3>
@@ -74,7 +97,7 @@ function Setup({ id, state: s, other, onChange }: { id: EditorId; state: EditorS
         </>
       )}
       <div className="actions start">
-        <Button busy={busy} onClick={() => void run(async () => { onChange(await api.post<EditorView>("/editor/test", { editor: id })); toast("The key works."); })}>Test</Button>
+        <Button busy={busy} onClick={() => void run(async () => { tell(await api.post<EditorView>("/editor/test", { editor: id }), "The key works."); })}>Test</Button>
         <a className="button normal" href={dashboard} target="_blank" rel="noreferrer">Open the dashboard</a>
         <Button disabled={busy} onClick={() => setChanging(true)}>Use another key</Button>
         <ConfirmButton busy={busy} question={`Remove the key of ${name}? Your photos and videos in this app stay. ${guide.whenRemoved}`} confirm="Remove" onConfirm={() => void run(async () => onChange(await api.post<EditorView>("/editor/remove", { editor: id })))}>Remove</ConfirmButton>
@@ -82,8 +105,6 @@ function Setup({ id, state: s, other, onChange }: { id: EditorId; state: EditorS
     </section>
   );
 }
-
-const sameComputer = (address: string) => { try { return /^(localhost|127\.0\.0\.1)$/.test(new URL(address).hostname) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URL(address).port === location.port; } catch { return false; } };
 
 function Used({ label, share, show = String }: { label: string; share: Share | null; show?: (n: number) => string }) {
   if (!share) return null;
@@ -96,18 +117,17 @@ function Used({ label, share, show = String }: { label: string; share: Share | n
   );
 }
 
-function Connect({ id, again, other, onSaved, onCancel }: { id: EditorId; again: boolean; other: string | null; onSaved: (v: EditorView) => void; onCancel?: () => void }) {
+function Connect({ id, again, other, right, elsewhere, onSaved, onCancel }: { id: EditorId; again: boolean; other: string | null; right: string | null; elsewhere: string | null; onSaved: (v: EditorView) => void; onCancel?: () => void }) {
   const [key, setKey] = useState("");
   const [busy, run] = useAction();
-  const toast = useToast();
   const { name } = EDITORS[id], guide = GUIDES[id];
   const save = (e: FormEvent) => { e.preventDefault(); void run(async () => onSaved(await api.post<EditorView>("/editor", { editor: id, key }))); };
-  const address = <span className="copy-line"><code>{location.origin}</code> <Button onClick={() => void run(async () => { await copyText(location.origin); toast("Copied."); })}>Copy</Button></span>;
   return (
     <section className="card" aria-labelledby="this-editor">
       <h2 id="this-editor">{again ? `Use another key for ${name}` : `Set up ${name}`}</h2>
+      {elsewhere && <Notice kind="warn" title="The editor does not open on this device">{elsewhere}{right && " You can set it up here, with the address of that computer."}</Notice>}
       <p>{guide.needs}</p>
-      <ol className="plain-steps">{guide.steps(address).map((step, i) => <li key={i}>{step}</li>)}</ol>
+      <ol className="plain-steps">{guide.steps(right ? <CopyAddress text={right} /> : <strong>the one of this app, with https</strong>).map((step, i) => <li key={i}>{step}</li>)}</ol>
       <form onSubmit={save}>
         <Field label={`Key from ${name}`} help={`It is stored locked in this app, and is used only for this business. Saving it also tests it.${other ? ` Until then, “Edit” opens ${other}.` : ""}`}>{(p) => <input {...p} type="password" required autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} />}</Field>
         <div className="actions start"><Button type="submit" kind="primary" busy={busy} disabled={!key.trim()}>Save and test</Button>{onCancel && <Button disabled={busy} onClick={onCancel}>Cancel</Button>}</div>

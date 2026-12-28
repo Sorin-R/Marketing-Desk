@@ -1,15 +1,20 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { byAge } from "../../shared/chats.ts";
+import { byAge, putIn } from "../../shared/chats.ts";
+import type { Attached } from "../../shared/attach.ts";
+import { learnText, type Skill } from "../../shared/skills.ts";
 import { type ChatEvent, type ChatMessageView, type ChatView, type Effort, EFFORTS, type Picture, type Post, type ShownCards } from "../../shared/types.ts";
 import { Core, IDEAS } from "../agent.tsx";
 import { UsingPlan } from "../ai-signin.tsx";
 import { api, errorText } from "../api.ts";
 import { useApp } from "../app.tsx";
+import { AddButton, type Added, AddedList, DropHere, SentList, useAdded, useDrop } from "../attach.tsx";
 import { Icon } from "../icons.tsx";
 import { Markdown } from "../Markdown.tsx";
 import { PictureSet } from "../pictures.tsx";
 import { PostCard } from "../posts.tsx";
 import { go, Link } from "../router.tsx";
+import { LiveSkill, SaveAsSkill, SkillLabels, SkillsButton, useSkills, useSlash } from "../skills.tsx";
+import { useSpeech } from "../speech.tsx";
 import { LiveRequest, LiveTool } from "../tools.tsx";
 import { PlannedVideo } from "../video/planned.tsx";
 import { Button, copyText, Dialog, Field, Loading, Menu, Notice, useAction, useToast } from "../ui.tsx";
@@ -17,14 +22,14 @@ import { Button, copyText, Dialog, Field, Loading, Menu, Notice, useAction, useT
 interface ToolView extends ShownCards { id?: string; name: string; label: string; state: "running" | "done" | "error" }
 /** What the assistant wrote and did, in the order in which it came. */
 type Part = { kind: "text"; text: string } | { kind: "tools"; tools: ToolView[] };
-interface Message { role: "user" | "assistant"; text: string; parts: Part[]; notices?: string[]; error?: string }
+interface Message { role: "user" | "assistant"; text: string; attached?: Attached[]; parts: Part[]; notices?: string[]; error?: string }
 
 const EFFORT: Record<Effort, [string, string]> = { auto: ["Automatic", "The model decides"], low: ["Low", "Fast and cheap"], medium: ["Medium", "For most things"], high: ["High", "Thinks longer"], maximum: ["Maximum", "Slowest, costs most"] };
 const PLACE = "chat-effort";
 
 function fromServer(list: ChatMessageView[]): Message[] {
   return list.map((m) => ({
-    role: m.role, text: m.text,
+    role: m.role, text: m.text, attached: m.attached,
     parts: (m.steps ?? []).flatMap((s): Part[] => [
       ...(s.text ? [{ kind: "text" as const, text: s.text }] : []),
       ...(s.tools.length ? [{ kind: "tools" as const, tools: s.tools.map(({ error, ...t }) => ({ ...t, state: error ? "error" as const : "done" as const })) }] : []),
@@ -54,7 +59,7 @@ export function Chat({ id }: { id: number | null }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(id === null);
   const [listOpen, setListOpen] = useState(false);
   const [effort, setEffort] = useState<Effort | null>(() => EFFORTS.find((e) => e === localStorage.getItem(PLACE)) ?? null);
   const live = useRef<number | null>(null);
@@ -65,11 +70,19 @@ export function Chat({ id }: { id: number | null }) {
   const [below, setBelow] = useState(false);
   const follow = useRef(true);
   const [, runModel] = useAction();
+  const added = useAdded(), skills = useSkills(id), slash = useSlash(text, setText, skills);
+  const speech = useSpeech((words) => {
+    const field = box.current!, next = putIn(field.value, field.selectionEnd, words);
+    setText(next.text);
+    requestAnimationFrame(() => { field.focus(); field.setSelectionRange(next.at, next.at); });
+  });
+  const { over, drop, paste } = useDrop(added.files);
 
   const loadChats = useCallback(() => api.get<ChatView[]>("/chats").then(setChats, (e) => setError(errorText(e))), []);
   useEffect(() => void loadChats(), [loadChats]);
   useEffect(() => setListOpen(false), [id]);
 
+  const { set: setSkills } = skills;
   // Opens a chat. If the assistant is still working on it from before, look again until it is done.
   useEffect(() => {
     if (id !== null && live.current === id) return;
@@ -77,14 +90,17 @@ export function Chat({ id }: { id: number | null }) {
     setError(null);
     setBusy(false);
     setLoaded(id === null);
+    setSkills([]);
     follow.current = true;
     if (id === null) return void box.current?.focus({ preventScroll: true });
     let timer: ReturnType<typeof setTimeout>;
-    let gone = false;
+    let gone = false, first = true;
     const look = async () => {
       try {
-        const r = await api.get<{ messages: ChatMessageView[]; busy: boolean }>(`/chats/${id}`);
+        const r = await api.get<{ messages: ChatMessageView[]; busy: boolean; skills: number[] }>(`/chats/${id}`);
         if (gone) return;
+        if (first) setSkills(r.skills);
+        first = false;
         setMessages(fromServer(r.messages));
         setBusy(r.busy);
         setLoaded(true);
@@ -98,7 +114,7 @@ export function Chat({ id }: { id: number | null }) {
       gone = true;
       clearTimeout(timer);
     };
-  }, [id]);
+  }, [id, setSkills]);
   // The end stays in sight while an answer arrives. Whoever scrolls up to read something is left alone.
   const toEnd = useCallback(() => { const s = scroller.current; if (s) s.scrollTop = s.scrollHeight; }, []);
   useEffect(() => { if (follow.current) toEnd(); }, [messages, toEnd]);
@@ -110,35 +126,42 @@ export function Chat({ id }: { id: number | null }) {
     watch.observe(inside.current);
     return () => watch.disconnect();
   }, [toEnd, loaded, messages.length > 0]);
+  const top = useRef(0);
   const scrolled = () => {
     const s = scroller.current!, away = s.scrollHeight - s.scrollTop - s.clientHeight > 60;
-    follow.current = !away;
-    setBelow(away);
+    // Only a person scrolls up. If the end is far away without that, the answer just grew.
+    if (!away) follow.current = true;
+    else if (s.scrollTop < top.current) follow.current = false;
+    top.current = s.scrollTop;
+    setBelow(away && !follow.current);
   };
 
-  const send = async (message: string) => {
-    if (!message.trim() || busy) return;
+  /** learn: the assistant writes down what worked, in this skill or in a new one. What stands in the text field stays there. */
+  const send = async (message: string, things: Added[] = added.ready, learn?: { skill: number | null }) => {
+    if ((!message.trim() && !things.length) || (added.waiting && !learn) || busy || (speech.active && !learn)) return;
     setBusy(true);
     setError(null);
-    setText("");
+    if (!learn) { setText(""); added.put([]); }
     follow.current = true;
     let chatId = id;
     try {
+      const fresh = chatId === null;
       if (chatId === null) {
         chatId = (await api.post<ChatView>("/chats")).id;
         live.current = chatId;
         go(`/chat/${chatId}`, { replace: true });
       }
       live.current = chatId;
-      setMessages((m) => [...m, { role: "user", text: message, parts: [] }, { role: "assistant", text: "", parts: [] }]);
+      setMessages((m) => [...m, { role: "user", text: message, parts: [], attached: things.flatMap((t) => t.shown ?? []) }, { role: "assistant", text: "", parts: [] }]);
       const mine = chatId;
-      await api.stream<ChatEvent>(`/chats/${chatId}`, { text: message, ...(effort && { effort }) }, (e) => {
+      await skills.ready(chatId, fresh);
+      await api.stream<ChatEvent>(`/chats/${chatId}`, { text: message, attach: things.map((t) => t.send), ...(effort && { effort }), ...(learn && { learn }) }, (e) => {
         if (shown.current === mine) setMessages((list) => list.map((m, i) => (i === list.length - 1 ? grow(m, e) : m)));
       });
     } catch (e) {
       if (shown.current === chatId || chatId === null) {
         setError(errorText(e));
-        setText(message);
+        if (!learn) { setText(message); added.put(things); }
         setMessages((m) => (m.at(-1)?.role === "assistant" && !m.at(-1)!.parts.length ? m.slice(0, -2) : m));
       }
     } finally {
@@ -147,6 +170,7 @@ export function Chat({ id }: { id: number | null }) {
       void loadChats();
     }
   };
+  const learn = (s: Skill | null) => void send(learnText(s?.name ?? null), [], { skill: s?.id ?? null });
   const stop = () => { if (id !== null) void api.post(`/chats/${id}/stop`).catch(() => undefined); };
 
   // The rest of the app shows that the assistant works, also after somebody went to another page.
@@ -154,38 +178,51 @@ export function Chat({ id }: { id: number | null }) {
 
   const none = connections.length === 0;
   // Another screen can open the chat with a message. It is used once, so going back does not send it again.
+  const { put } = added;
   const first = useRef(send);
   first.current = send;
   useEffect(() => {
-    const s = history.state as { ask?: string; send?: boolean } | null;
-    if (id !== null || !s?.ask) return;
+    const s = history.state as { ask?: string; send?: boolean; added?: Added[] } | null;
+    if (id !== null || (!s?.ask && !s?.added?.length)) return;
     history.replaceState(null, "");
-    if (s.send && !none) void first.current(s.ask);
-    else setText(s.ask);
-  }, [id, none]);
+    if (s.send && !none) return void first.current(s.ask ?? "", s.added ?? []);
+    setText(s.ask ?? "");
+    put(s.added ?? []);
+  }, [id, none, put]);
 
   const model = connections.find((c) => c.id === (settings.roles.chat ?? settings.roles.default)) ?? null;
   const chooseEffort = (next: Effort | null) => { setEffort(next); if (next) localStorage.setItem(PLACE, next); else localStorage.removeItem(PLACE); };
   const composer = (
     <form className={`composer ${busy ? "busy" : ""}`} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
       {busy && <span className="runner" aria-hidden />}
+      {slash.list}
+      <SkillLabels skills={skills} />
+      <AddedList added={added} model={model} />
       <textarea
-        ref={box} aria-label="Your message" rows={1} value={text} disabled={none} placeholder={messages.length ? "Reply, or ask for something else" : "Ask for a post, a campaign, advice, or a new tool"} onChange={(e) => setText(e.target.value)}
+        ref={box} aria-label="Your message" rows={1} value={text} disabled={none} placeholder={messages.length ? "Reply, or ask for something else" : "Ask for a post, a campaign, advice, or a new tool"} onChange={(e) => setText(e.target.value)} onPaste={paste} {...slash.field}
         onKeyDown={(e: KeyboardEvent) => {
+          if (slash.keys(e)) return;
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); }
-          if (e.key === "Escape" && busy) stop();
+          if (e.key === "Escape" && busy && !speech.active) stop();
         }}
       />
+      {speech.trouble}
       <div className="composer-bar">
-        {model && (
-          <Menu className="chip-button" label={`Model ${model.model}, effort ${EFFORT[effort ?? model.effort][0]}. Change`} button={<><span className="model">{model.model}</span><span className="muted">{EFFORT[effort ?? model.effort][0]}</span><Icon name="down" /></>} groups={[
+        {speech.status}
+        {!speech.active && <AddButton added={added} disabled={none} />}
+        {model && !speech.active && (
+          <Menu className="chip-button" label={`Model ${model.model}, effort ${EFFORT[effort ?? model.effort][0]}. Change`} button={<><span className="model">{model.model}</span><span className="muted wide-only">{EFFORT[effort ?? model.effort][0]}</span><Icon name="down" /></>} groups={[
             { title: "Model for the chat", items: connections.map((c) => ({ key: `m${c.id}`, label: c.model, note: c.label, on: c.id === model.id, pick: () => void runModel(async () => { await api.put("/llm/roles", { ...settings.roles, chat: c.id }); await reload(); }) })) },
             { title: "How hard it thinks", items: EFFORTS.map((e) => ({ key: e, label: EFFORT[e][0], note: e === model.effort ? `${EFFORT[e][1]}. As in the settings` : EFFORT[e][1], on: e === (effort ?? model.effort), pick: () => chooseEffort(e === model.effort ? null : e) })) },
           ]} />
         )}
-        {model?.account && <UsingPlan />}
-        <span className="hint wide-only">{busy ? "Esc stops the answer" : text ? "Enter sends, Shift and Enter makes a new line" : ""}</span>
-        {busy && id !== null ? <button type="button" className="send" aria-label="Stop the answer" title="Stop the answer" onClick={stop}><Icon name="stop" /></button> : <button type="submit" className="send" aria-label="Send" title="Send" disabled={none || busy || !text.trim()}><Icon name="send" /></button>}
+        {!none && !speech.active && <SkillsButton skills={skills} />}
+        {model?.account && !speech.active && <UsingPlan />}
+        <span className="composer-end">
+          {!none && speech.button}
+          {messages.length > 0 && !none && !speech.active && <SaveAsSkill skills={skills} disabled={busy} onPick={learn} />}
+          {busy && id !== null ? <button type="button" className="send" aria-label="Stop the answer" title="Stop the answer" onClick={stop}><Icon name="stop" /></button> : <button type="submit" className="send" aria-label="Send" title="Send" disabled={none || busy || speech.active || added.waiting || (!text.trim() && !added.ready.length)}><Icon name="send" /></button>}
+        </span>
       </div>
     </form>
   );
@@ -195,7 +232,8 @@ export function Chat({ id }: { id: number | null }) {
   return (
     <div className="chat">
       <aside className="chat-list" aria-label="Chats">{list}</aside>
-      <section className={`chat-main ${empty ? "empty" : ""}`} aria-label="Chat">
+      <section className={`chat-main ${empty ? "empty" : ""}`} aria-label="Chat" {...(!none && drop)}>
+        {over && <DropHere />}
         <header className="chat-head">
           <button type="button" className="button quiet show-list" onClick={() => setListOpen(true)}><Icon name="list" />Chats</button>
           <h1>{open?.title ?? "New chat"}</h1>
@@ -213,13 +251,14 @@ export function Chat({ id }: { id: number | null }) {
                 <p className="muted">Everything the assistant prepares waits for your approval.</p>
               </div>
             )}
-            {messages.map((m, i) => <Turn key={i} message={m} working={busy && i === messages.length - 1} />)}
+            {messages.map((m, i) => <Turn key={i} message={m} working={busy && i === messages.length - 1} onSkill={skills.load} />)}
             {error && <Notice kind="bad">{error}</Notice>}
           </div>
         </div>
         <div className="dock">
           {below && !empty && <button type="button" className="to-end" aria-label="Go to the newest message" onClick={() => { follow.current = true; toEnd(); }}><Icon name="down" /></button>}
           {composer}
+          {skills.dialogs}
           {empty && !none && <div className="ideas">{IDEAS.map(([icon, name, ask]) => <button type="button" key={name} className="idea" title={ask} onClick={() => { setText(ask); box.current?.focus(); }}><Icon name={icon} />{name}</button>)}</div>}
         </div>
       </section>
@@ -264,7 +303,7 @@ function ChatMenu({ chat, current, onChange }: { chat: ChatView; current: boolea
       {doing === "rename" && (
         <Dialog title="Rename the chat" onClose={() => setDoing(null)}>
           <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await api.put(`/chats/${chat.id}`, { title }); await done(); }); }}>
-            <Field label="Name">{(p) => <input {...p} autoFocus required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
+            <Field label="Name">{(p) => <input {...p} data-first required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
             <div className="actions"><Button onClick={() => setDoing(null)}>Cancel</Button><Button type="submit" kind="primary" busy={busy} disabled={!title.trim()}>Save</Button></div>
           </form>
         </Dialog>
@@ -279,13 +318,13 @@ function ChatMenu({ chat, current, onChange }: { chat: ChatView; current: boolea
   );
 }
 
-function Turn({ message: m, working }: { message: Message; working: boolean }) {
+function Turn({ message: m, working, onSkill }: { message: Message; working: boolean; /** A skill was saved. */ onSkill: () => void }) {
   // Counts the films that went into a post, which is shown right above them.
   const [placed, setPlaced] = useState(0);
   const tools = m.parts.flatMap((p) => (p.kind === "tools" ? p.tools : []));
   const cards = <T,>(pick: (t: ToolView) => T[] | undefined) => [...new Set(tools.flatMap((t) => (t.state === "done" ? (pick(t) ?? []) : [])))];
-  if (m.role === "user") return <div className="turn user"><div className="said-by-you">{m.text}</div><Copy text={m.text} /></div>;
-  const posts = cards((t) => t.posts), built = cards((t) => t.tools), requests = cards((t) => t.requests), pictures = cards((t) => t.pictures), videos = cards((t) => t.videos);
+  if (m.role === "user") return <div className="turn user">{!!m.attached?.length && <SentList list={m.attached} />}{m.text && <><div className="said-by-you">{m.text}</div><Copy text={m.text} /></>}</div>;
+  const posts = cards((t) => t.posts), built = cards((t) => t.tools), requests = cards((t) => t.requests), pictures = cards((t) => t.pictures), videos = cards((t) => t.videos), learnt = cards((t) => t.skills);
   return (
     <div className="turn assistant" aria-busy={working}>
       {m.parts.map((p, i) => (p.kind === "text" ? <Markdown key={i} text={p.text} /> : <Steps key={i} tools={p.tools} active={working && i === m.parts.length - 1} />))}
@@ -294,6 +333,7 @@ function Turn({ message: m, working }: { message: Message; working: boolean }) {
       {requests.map((r) => <LiveRequest key={r} id={r} />)}
       {pictures.map((p) => <LivePicture key={p} id={p} />)}
       {videos.map((v) => <PlannedVideo key={`${v}/${tools.length}`} id={v} onPlaced={() => setPlaced((n) => n + 1)} />)}
+      {learnt.map((s) => <LiveSkill key={s} id={s} onSaved={onSkill} />)}
       {m.notices?.map((n) => <Notice key={n} kind="warn">{n}</Notice>)}
       {m.error && <Notice kind="bad">{m.error}</Notice>}
       {working ? <Working text={tools.at(-1)?.state === "running" ? tools.at(-1)!.label : m.parts.at(-1)?.kind === "text" ? "Writing" : "Thinking"} /> : m.text && <Copy text={m.text} />}

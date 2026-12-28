@@ -2,12 +2,29 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
-## Next version
+## 0.1.1
 
-- **Competitors:** a new page shows what others in your trade post, what does better than usual for them, and what changes on their websites, with a summary by the AI and ideas for your own posts. **Find competitors for me** searches the web for them, and you choose who is right
+- **Files, pictures and videos in the chat:** press **+** beside the text field, drop them on the chat or paste them. The assistant reads PDF, Word, Excel, PowerPoint and text files, looks at your photos and at moments of your videos, and puts them into posts
+- **Skills:** your own instructions for one kind of job. Write one, or press **Save as skill** at the end of a good chat, and the assistant writes down what worked. You see every change before it is saved, and can go back. Switch a skill on for a chat with the button **Skills**
+- **Speak instead of typing:** press the microphone in the chat, and your words appear in the text field. It needs an API key of OpenAI or Google Gemini
+- **Competitors:** a new page tells you what matters about others in your trade: changed prices, offers, new pages, posts that did far better than usual, and silence. Every point has its proof and one thing you could do, and becomes a post or part of the weekly plan with one press. A table puts their prices beside yours. If you like, your AI judges what is new, below a monthly limit that you set, and the points come to your phone. **Find competitors for me** searches the web for them, and you choose who is right
+- **Add what you saw of a competitor:** drop a screenshot, a leaflet, a newsletter or a video on the page Competitors. Your AI reads it and files it: prices and offers beside yours, and for a video its first three seconds, how it is built and why it may work. One press turns the topic into an idea for a video of your own
+- **Videos from a link:** paste the link of a public video from TikTok, Instagram, YouTube, Facebook, X and many others, and the app gets it by itself. For this it asks you once to get the free program yt-dlp
+- **Find competitors on social networks:** tick Instagram, Facebook, TikTok, X, Snapchat, LinkedIn, Threads or Pinterest, and your AI looks for profiles that fit your keywords, also of businesses without a website
+- **Find competitors by keywords:** type what your customers would type, and see who makes videos about it and what people watch most on YouTube, free and without a key. Or let your AI search the web with the same words
+- **A card for each competitor:** what they sell, strong and weak points, prices beside yours and what to answer when a customer compares, each fact with its source. For the screen, as a PDF, and used by the chat and the Inbox
+- **What works in your trade:** topics, hashtags, form, days and hours of the posts that did well, what is usual, and what you have not tried yet. Put a topic into the weekly plan, or download everything for Excel
+- **Ads of competitors:** connect Meta's free ad library, and see which ads they run on Facebook and Instagram, and which ones run so long that they probably work
+- **What AI assistants answer:** the app asks the questions of your customers several times and counts who is named, you or others, and which websites the AI read
+- **Who is talked about:** how often you and your competitors are mentioned on Bluesky, on Mastodon and in news lists that you choose, and a message when it jumps
+- **Answer with a campaign, a report for each month,** and questions about your competitors in the chat. Up to 30 competitors instead of 10
+- **Use it from Claude, ChatGPT and other AI apps** on your computer. They can read your numbers, posts and competitors, and change nothing
+- **Searching the web for competitors with a ChatGPT plan** no longer loses an answer that the app cannot use: it searches once more. And the part Search says when the web search found nobody
 - **Sign in instead of a key:** use your ChatGPT Plus or Pro plan for writing, chatting and searching, or sign in with OpenRouter
 - **A new look with the assistant in the middle:** Home has a box to ask it and shows what the app is doing for you, light moves only while something is being done, Ctrl K opens any page or asks a question, and a new background takes your colour
 - **Your Wi-Fi:** a switch in the settings lets other computers, tablets and phones at home open the app
+- **A click into the black window on Windows no longer stops the app.** Before, everything stood still until somebody pressed Esc, also planned posts
+- **When the photo and video editor does not open** because its key belongs to another address, the settings now say how to change that, step by step. Before, they told you to make a second account, which is not needed
 
 ## 0.1.0
 

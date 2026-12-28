@@ -12,6 +12,9 @@ import { createApp } from "./http.ts";
 import { Moves } from "./move.ts";
 import { readPlace } from "./place.ts";
 import { Wifi } from "./wifi.ts";
+import { printBeside, printed } from "./window.ts";
+
+printBeside();
 
 const env = loadEnv();
 // Virus scanners and company networks sign secure connections again with their own certificate, which they install in the system.
@@ -47,7 +50,8 @@ server.on("error", (e: NodeJS.ErrnoException) => {
     console.error(`\n  Port ${env.port} is already in use. ${APP_NAME} may already be running: ${url}\n  To use another port, set PORT, for example PORT=4700.\n`);
     if (process.env.OPEN_BROWSER === "1") openBrowser(url);
   } else console.error(e);
-  process.exit(1);
+  // The person has to read why it stopped.
+  void printed().then(() => process.exit(1));
 });
 
 function openBrowser(url: string): void {

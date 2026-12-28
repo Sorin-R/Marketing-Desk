@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ToolAction, ToolActionResult, ToolBlock, ToolButton, ToolCheck, ToolDetail, ToolEffect, ToolField, ToolManifest, ToolReport, ToolRequestView, ToolStatus } from "../shared/tools.ts";
 import { api, errorText } from "./api.ts";
+import type { Added } from "./attach.tsx";
 import { useApp } from "./app.tsx";
 import { showMoment } from "./format.ts";
 import { Markdown } from "./Markdown.tsx";
@@ -11,7 +12,7 @@ export const TOOL_STATUS: Record<ToolStatus, ["good" | "warn" | "bad" | "info" |
 export const ToolBadge = ({ status }: { status: ToolStatus }) => <Badge tone={TOOL_STATUS[status][0]}>{TOOL_STATUS[status][1]}</Badge>;
 
 /** Opens the chat with a message that is sent at once, or that the person finishes first. */
-export const askChat = (text: string, send = false) => go("/chat", { state: { ask: text, send } });
+export const askChat = (text: string, send = false, added: Added[] = []) => go("/chat", { state: { ask: text, send, added } });
 export const changeTool = (name: string, id: string) => askChat(`Change the tool “${name}” (${id}): `);
 
 export function Needs({ list }: { list: string[] }) {

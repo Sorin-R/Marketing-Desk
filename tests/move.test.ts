@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
 import { accountCredentials, connectAccount, getAccount } from "../src/server/accounts.ts";
+import { addFile } from "../src/server/attachments.ts";
+import { listSkills, saveSkill } from "../src/server/skills.ts";
 import { createContact } from "../src/server/contacts.ts";
 import type { ContactInput } from "../src/shared/contacts.ts";
 import { getSettings, saveSettings } from "../src/server/context.ts";
@@ -85,6 +87,8 @@ async function filled() {
   run(ctx.hub.db, "INSERT INTO ai_accounts (id, who, subject, client, keys, created_at) VALUES (7, 'owner@shop.example', 'user-1', 'oaiapp_1', ?, 1)", ctx.vault.encrypt("keys-of-the-plan"));
   run(ctx.hub.db, "UPDATE llm_connections SET provider = 'chatgpt', account_id = 7 WHERE label = 'Large one'");
   addOptOut(ctx, "stop@x.example", "person");
+  saveSkill(ctx, null, { name: "Weekly offer", about: "", text: "Short." });
+  addFile(ctx, "menu.pdf", Buffer.from("%PDF-1.7 soup"));
   run(ctx.db, "INSERT INTO phone (id, token, bot, chat, name, since, next_update, tell) VALUES (1, ?, 'desk_bot', 5, 'Ana', 1, 42, '{}')", ctx.vault.encrypt("key-of-the-bot"));
   run(ctx.db, "INSERT INTO editors (id, key, person, chosen) VALUES ('qboboo', ?, 'a-name-that-says-nothing', 1)", ctx.vault.encrypt("key-of-the-editor"));
   return { ...p, account, picture, post };
@@ -105,6 +109,8 @@ test("everything moves to the server, works there once, and comes back with what
   expect([plan.who, vps.ctx.vault.decrypt(plan.keys)]).toEqual(["owner@shop.example", "keys-of-the-plan"]);
   expect(vps.ctx.vault.decrypt(one<{ token: string }>(vps.ctx.db, "SELECT token FROM phone WHERE chat = 5 AND next_update = 42")!.token)).toBe("key-of-the-bot");
   expect(vps.ctx.vault.decrypt(one<{ key: string }>(vps.ctx.db, "SELECT key FROM editors WHERE person = 'a-name-that-says-nothing'")!.key)).toBe("key-of-the-editor");
+  expect(listSkills(vps.ctx)).toMatchObject([{ name: "Weekly offer", text: "Short." }]);
+  expect(Buffer.from(one<{ data: Uint8Array }>(vps.ctx.db, "SELECT data FROM chat_files WHERE name = 'menu.pdf'")!.data).toString()).toBe("%PDF-1.7 soup");
   // Telegram answers only one listener at a time, so the resting copy is silent.
   expect(await home.phone.hear(0)).toBe(false);
   expect(contents(vps.hub, vps.desk.all())).toEqual(contents(home.hub, home.desk.all()));
