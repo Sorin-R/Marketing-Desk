@@ -1,5 +1,5 @@
 # Start:   docker compose up -d
-# Update:  git pull && docker compose up -d --build
+# Update:  the button in the app (Settings, Updates), or  git pull && docker compose up -d --build
 name: marketing-desk
 services:
   app:
@@ -12,10 +12,15 @@ services:
       TRUST_PROXY: "1"
       # Lets the app reach Ollama or LM Studio running on the server itself.
       LOCAL_LLM_HOST: host.docker.internal
+      # For the button "Update and restart": here the app asks, and there it reads the answer of deploy/update.sh.
+      UPDATE_ASK: /updates/ask
+      UPDATE_SAID: /updates/said
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:
       - data:/data
+      - ./updates/ask:/updates/ask
+      - ./updates/said:/updates/said:ro
     ports:
       # Only the server itself can open this port. Visitors come in through https below.
       - 127.0.0.1:${PORT:-4600}:4600

@@ -101,6 +101,11 @@ p.brand { padding: 0; }
 .pages a[aria-current] > .icon { color: inherit; }
 .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--accent-text); font-size: 0.78rem; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .my-tools:empty { display: none; }
+.new-version { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 9px; color: var(--accent); font-size: 0.94rem; text-decoration: none; }
+.new-version .icon { flex: none; }
+.slim .side .new-version { justify-content: center; padding-inline: 0; }
+.slim .side .new-version > span { display: none; }
+.release-notes { max-height: 340px; overflow-y: auto; padding: 2px 14px; border: 1px solid var(--line); border-radius: 9px; }
 .pages .my-tools { margin: 1px 0 4px 18px; padding-left: 12px; border-left: 1px solid var(--line); }
 .pages .my-tools a { display: block; min-height: 0; padding: 4px 8px; font-size: 0.94rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pages .my-tools a[aria-current] { color: var(--accent); }

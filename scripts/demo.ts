@@ -25,6 +25,7 @@ import { testConnection } from "../src/server/llm/test.ts";
 import { addMedia } from "../src/server/media.ts";
 import { Moves } from "../src/server/move.ts";
 import { approvePost, createPost } from "../src/server/posts.ts";
+import { Updates } from "../src/server/updates.ts";
 import { Wifi } from "../src/server/wifi.ts";
 import { parsePage } from "../src/server/page.ts";
 import { NotRead } from "../src/server/sources.ts";
@@ -482,7 +483,7 @@ if (!process.env.DEMO_WITHOUT_TALK) {
 await inbox.checkNow();
 await inbox.sort();
 
-const app = createApp({ hub, auth, desk, moves, wifi: new Wifi(hub), webDir: path.join(root, "dist") });
+const app = createApp({ hub, auth, desk, moves, wifi: new Wifi(hub), updates: new Updates(hub, { root, way: "hand", again: () => undefined }, desk.all), webDir: path.join(root, "dist") });
 const demo: typeof app.fetch = (req, ...more) => new URL(req.url).pathname.endsWith("/llm/signin")
   ? Response.json({ error: "The demo signs in nowhere. Install the app to use your own account." }, { status: 409 }) : app.fetch(req, ...more);
 pace = 40;

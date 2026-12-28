@@ -90,7 +90,13 @@ If the server is gone for good, open the app on your computer, then **My server 
 
 ## Update the app on the server
 
-Update the server **before** your computer. Copy the new file there as in step 2, then:
+Update the server **before** your computer. Open the app on the server, then **Settings**, **Updates**, and press **Update and restart**. The app keeps working while the server prepares the new version, which can take ten minutes on a small one. It needs about 1.5 GB of free space.
+
+The app itself cannot change your server. It leaves a question in the folder `updates`, and a small helper of the server, `deploy/update.sh`, does the rest. `deploy/install.sh` sets it up. To see what it did, enter `journalctl -u marketing-desk-update`. To remove it, enter `systemctl disable --now marketing-desk-update.path` and delete the file `updates/said/ready`.
+
+### By hand
+
+You need this once to get the button, if your server has version 0.1.1 or older. Copy the new file there as in step 2, then:
 
 ```sh
 tar xzf marketing-desk-*-server.tar.gz -C marketing-desk --strip-components=1

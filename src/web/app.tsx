@@ -33,6 +33,7 @@ import { VideoPage } from "./pages/VideoPage.tsx";
 import { Videos } from "./pages/Videos.tsx";
 import { type ToolList, Tools } from "./pages/Tools.tsx";
 import { SignIn, Welcome } from "./pages/Welcome.tsx";
+import { NewVersion } from "./update.tsx";
 
 export interface AppState {
   app: string; version: string; mode: "computer" | "server"; needsSetup: boolean; needsCode: boolean; user: string | null; secure: boolean;
@@ -194,6 +195,7 @@ function Frame({ state }: { state: AppState }) {
         <Link to="/" className="brand"><img src="/icon.svg" alt="" width={26} height={26} /> <span>{state.app}</span></Link>
         <Switcher list={businesses} onOpen={countBusinesses} />
         <Link to="/posts/new" className="button primary new-post" title="New post"><Icon name="plus" /><span>New post</span></Link>
+        <NewVersion />
         <Pages path={path} inbox={inbox} tools={tools} />
       </nav>
       <div className="sheet">
@@ -213,7 +215,7 @@ function Frame({ state }: { state: AppState }) {
         <Dialog title={state.app} drawer onClose={() => setOpen(null)}>
           <Switcher list={businesses} onOpen={countBusinesses} />
           {/* A press on the page that is open already closes the menu too. */}
-          <div onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(null); }}><Pages path={path} inbox={inbox} tools={tools} /></div>
+          <div onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(null); }}><NewVersion /><Pages path={path} inbox={inbox} tools={tools} /></div>
           <Button onClick={() => setOpen("look")}><Icon name="look" />Appearance</Button>
         </Dialog>
       )}

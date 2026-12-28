@@ -62,6 +62,7 @@ import { videoRoutes } from "./video-routes.ts";
 import { aiAppRoutes, mcpRoute, opens } from "./ai-apps.ts";
 import { unsubscribe } from "./tools/mailer.ts";
 import { linkRoutes, toolRoutes, unsubscribeRoutes } from "./tools/routes.ts";
+import { updateRoutes, type Updates } from "./updates.ts";
 import { fillIn, writePost } from "./write.ts";
 
 export interface Services {
@@ -70,6 +71,7 @@ export interface Services {
   desk: Desk;
   moves: Moves;
   wifi: Wifi;
+  updates: Updates;
   webDir: string;
 }
 
@@ -116,7 +118,7 @@ const onError = (e: Error, c: Context) => {
 };
 
 export function createApp(s: Services): Hono<Env> {
-  const { hub, auth, desk, moves, wifi } = s;
+  const { hub, auth, desk, moves, wifi, updates } = s;
   const app = new Hono<Env>();
   const devices = new Devices(hub);
 
@@ -266,6 +268,8 @@ export function createApp(s: Services): Hono<Env> {
 
   app.get("/api/wifi", (c) => c.json(wifi.look()));
   app.put("/api/wifi", async (c) => c.json(await wifi.set((await read(c, z.object({ on: z.boolean() }))).on)));
+
+  updateRoutes(app, updates, read);
 
   // The businesses. Each has its own part of the app, which knows only its own database.
   app.get("/api/businesses", (c) => c.json(desk.list()));

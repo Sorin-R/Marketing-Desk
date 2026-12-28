@@ -13,6 +13,8 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-alpine
 WORKDIR /app
+# deploy/update.sh finds old versions by this.
+LABEL app=marketing-desk
 ENV NODE_ENV=production APP_MODE=server DATA_DIR=/data PORT=4600
 COPY --from=packages /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist

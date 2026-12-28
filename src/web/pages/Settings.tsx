@@ -15,9 +15,10 @@ import { cents, type StudioState } from "../pictures.tsx";
 import { go, usePath } from "../router.tsx";
 import type { LinkState } from "./ToolPage.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
+import { UpdateSettings } from "../update.tsx";
 import { WifiSettings } from "../wifi.tsx";
 
-const TABS = [["ai", "AI models"], ["apps", "Other AI apps"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["activity", "Activity"]] as const;
+const TABS = [["ai", "AI models"], ["apps", "Other AI apps"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["update", "Updates"], ["activity", "Activity"]] as const;
 
 export function Settings() {
   const { query } = usePath();
@@ -39,6 +40,7 @@ export function Settings() {
       {tab === "server" && (state.mode === "server" ? <YourComputer /> : <YourServer />)}
       {tab === "email" && <NoMoreEmail />}
       {tab === "login" && <LoginSettings />}
+      {tab === "update" && <UpdateSettings />}
       {tab === "activity" && <Activity />}
       <p className="muted version">{state.app} {state.version}, free software under the AGPL-3.0 licence.{SOURCE_URL && <> <a href={SOURCE_URL} target="_blank" rel="noreferrer">Source code</a>, <a href={`${SOURCE_URL}/releases`} target="_blank" rel="noreferrer">newer versions</a>, <a href={`${SOURCE_URL}/issues/new/choose`} target="_blank" rel="noreferrer">report a problem</a></>}</p>
     </>
@@ -514,6 +516,7 @@ const ACTION: Record<string, string> = {
   "contacts.imported": "added people from a file", "contact.deleted": "deleted a contact", "followup.sent": "sent an email to contacts", "followup.auto_on": "let an email go out by itself",
   "move.out": "moved everything to the server", "move.back": "brought everything back to the computer", "move.arrived": "moved everything here", "move.emptied": "emptied this server", "move.woken": "used the old copy again",
   "server.connected": "connected the server", "server.disconnected": "disconnected the server", "computer.connected": "connected a computer", "computer.disconnected": "disconnected a computer",
+  "app.update": "started an update of the app",
   "wifi.on": "let other devices in the Wi-Fi open the app", "wifi.off": "let only this computer open the app", "phone.connected": "connected a phone", "phone.disconnected": "disconnected the phone", "idea.sent": "sent an idea for a post",
 };
 const ACTOR: Record<string, string> = { user: "You", phone: "You, on your phone,", agent: "The assistant", publisher: "The app", tool: "A schedule", reader: "A reader", computer: "Your computer" };

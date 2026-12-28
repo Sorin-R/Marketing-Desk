@@ -470,6 +470,14 @@ Texts you ask the AI to write, together with your business profile, are sent to 
 
 ## Update and back up
 
+The app looks once a day for a new version and shows it in the menu. Open **Settings**, **Updates**, read what is new, and press **Update and restart**. It never updates without your press, and nothing about you is sent. You can switch the daily look off there.
+
+- **What happens:** the app gets the new version from the page of the project, checks that it arrived complete, copies your databases, and starts again. If the new version does not start, the old one comes back with your data as it was.
+- **Your posts:** the app is away for about a minute. A post that becomes due in this minute goes out right after it. The button waits when a post is due in the next 10 minutes.
+- **Where the button works:** with the package for Windows, started with `start.cmd`, and on a server that was set up with `deploy/install.sh`. Version 0.1.1 and older need one last update by hand to get it.
+
+By hand:
+
 | | Your data is in | Update |
 | --- | --- | --- |
 | **Computer** | the `MarketingDesk` folder in your user folder | Extract the new version and start it. Your data stays. With the source code: `git pull`, then start it again. |

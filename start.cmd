@@ -19,9 +19,21 @@ if errorlevel 1 goto failed
 
 :start
 if not defined OPEN_BROWSER set OPEN_BROWSER=1
+set STARTS_AGAIN=1
 "%NODE%" src\server\main.ts
-if errorlevel 1 goto failed
-exit /b 0
+set "ENDED=%ERRORLEVEL%"
+if "%ENDED%"=="75" goto update
+if "%ENDED%"=="0" exit /b 0
+if exist update-old\pending.json goto back
+goto failed
+
+rem The button "Update and restart". This file is replaced too, so everything up to the new start has to stand in one line.
+:update
+(set "OPEN_BROWSER=0" & update-next\node\node.exe update-next\src\server\swap.ts forward & "%~f0")
+
+rem A new version that does not start gives way to the one before.
+:back
+(set "OPEN_BROWSER=0" & update-old\node\node.exe update-old\src\server\swap.ts back & "%~f0")
 
 :nonode
 echo.

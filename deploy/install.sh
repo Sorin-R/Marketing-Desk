@@ -44,7 +44,42 @@ else
   printf 'DOMAIN=%s\nCOMPOSE_PROFILES=https\n' "$domain" > .env
 fi
 
-# 3. Build and start.
+# 3. The button "Update and restart" in the app. The app itself may change nothing on this server. It only leaves a question in a folder,
+# and this server then runs deploy/update.sh, which brings the newest version from the page of the project.
+mkdir -p updates/ask updates/said
+chown 1000:1000 updates/ask
+chmod 755 updates updates/ask updates/said
+rm -rf updates/ask/request updates/said/ready
+# In a copy made with Git, the button and "git pull" would get in each other's way.
+if [ -d /run/systemd/system ] && [ ! -e .git ] && command -v curl >/dev/null; then
+  cat > /etc/systemd/system/marketing-desk-update.service <<UNIT
+[Unit]
+Description=Update Marketing Desk
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/sh "$PWD/deploy/update.sh" "$PWD"
+UNIT
+  cat > /etc/systemd/system/marketing-desk-update.path <<UNIT
+[Unit]
+Description=Wait for the button "Update and restart" of Marketing Desk
+
+[Path]
+PathExists=$PWD/updates/ask/request
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  chmod 644 /etc/systemd/system/marketing-desk-update.service /etc/systemd/system/marketing-desk-update.path
+  if systemctl daemon-reload && systemctl enable --now marketing-desk-update.path; then
+    : > updates/said/ready
+    chmod 644 updates/said/ready
+  fi
+fi
+
+# 4. Build and start.
 memory=$(awk '/^(MemTotal|SwapTotal):/ { sum += $2 } END { print int(sum / 1024) }' /proc/meminfo)
 [ "$memory" -ge 1500 ] || say "This server has only $memory MB of memory. If the next step stops, choose one with 2 GB."
 say "Building the app. This takes a few minutes the first time."

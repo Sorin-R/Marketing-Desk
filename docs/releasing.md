@@ -17,7 +17,7 @@ For the people who look after the project.
    ```
 
 7. After about ten minutes there is a **draft** on the page **Releases**, with the package for Windows, the one for servers, and a list of checksums. Download the Windows package once and start it.
-8. Put the lines from the change list into the text, and press **Publish release**.
+8. Put the lines from the change list into the text, and press **Publish release**. From this moment, every installed app offers this version to its owner and shows this text. The names of the files must stay as they are, because the update looks for them.
 
 ## Settings of the repository
 

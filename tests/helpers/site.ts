@@ -4,11 +4,12 @@ import { Auth } from "../../src/server/auth.ts";
 import { Desk } from "../../src/server/desk.ts";
 import { createApp } from "../../src/server/http.ts";
 import { Moves } from "../../src/server/move.ts";
+import { Updates } from "../../src/server/updates.ts";
 import { Wifi } from "../../src/server/wifi.ts";
 import { later, testHub } from "./app.ts";
 
 /** Addresses that belong to the app as a whole. All others belong to one business. */
-const SHARED = /^\/api\/(b\/|state|health|auth|move|link|devices?|pair|businesses|wifi)/;
+const SHARED = /^\/api\/(b\/|state|health|auth|move|link|devices?|pair|businesses|wifi|update)/;
 
 /** The whole app behind its web address, without opening a port. */
 export function site(env: Record<string, string> = {}, net?: typeof fetch, addresses?: () => string[]) {
@@ -25,7 +26,8 @@ export function site(env: Record<string, string> = {}, net?: typeof fetch, addre
     await Promise.all([desk.stop(), moves.stop(), wifi.stop()]);
     for (const c of desk.all()) c.db.close();
   });
-  const app = createApp({ hub, auth, desk, moves, wifi, webDir });
+  const updates = new Updates(hub, { root: hub.env.dataDir, way: "hand", again: () => undefined }, desk.all);
+  const app = createApp({ hub, auth, desk, moves, wifi, updates, webDir });
   let cookie = "";
   const call = async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
     const form = body instanceof FormData || body instanceof Uint8Array;

@@ -136,7 +136,7 @@ test("no part of one business knows the shared database, apart from the few that
   const root = path.resolve("src/server");
   const files = fs.readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => f.replaceAll("\\", "/"));
   const touching = files.filter((f) => /\bhub\.|\bdesk\./.test(fs.readFileSync(path.join(root, f), "utf8"))).sort();
-  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "downloader.ts", "http.ts", "llm/chatgpt-account.ts", "llm/service.ts", "llm/signin.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts", "wifi.ts"]);
+  expect(touching).toEqual(["businesses.ts", "context.ts", "desk.ts", "downloader.ts", "http.ts", "llm/chatgpt-account.ts", "llm/service.ts", "llm/signin.ts", "main.ts", "move.ts", "parcel.ts", "place.ts", "tools/routes.ts", "updates.ts", "wifi.ts"]);
 });
 
 test("all businesses work at the same time, each with its own channels and its own stop button", async () => {

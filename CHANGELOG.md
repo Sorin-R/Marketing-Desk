@@ -2,6 +2,10 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.2
+
+- **Update with one button:** the app tells you when a new version is out. **Settings**, **Updates**, **Update and restart** brings it, on Windows and on your server. Your data is copied first, and the old version comes back if the new one does not start. Version 0.1.1 needs one last update by hand to get this button
+
 ## 0.1.1
 
 - **Files, pictures and videos in the chat:** press **+** beside the text field, drop them on the chat or paste them. The assistant reads PDF, Word, Excel, PowerPoint and text files, looks at your photos and at moments of your videos, and puts them into posts
