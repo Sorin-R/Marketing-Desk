@@ -314,6 +314,8 @@ test("the step to this version keeps the prices of pages", () => {
   const file = path.join(testApp().env.dataDir, "old.db");
   const before = MIGRATIONS.findIndex((m) => m.includes("CREATE TABLE competitor_finds"));
   const old = new DatabaseSync(file);
+  // Without this, a computer with a slow disk needs many seconds for all the steps.
+  old.exec("PRAGMA synchronous = OFF");
   for (const m of MIGRATIONS.slice(0, before)) old.exec(m);
   old.exec(`PRAGMA user_version = ${before};
     INSERT INTO competitors (id, name, created_at) VALUES (1, 'Soup House', 1);

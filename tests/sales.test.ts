@@ -316,6 +316,8 @@ test("the older contacts from the Inbox are known to come from their network", (
   const file = path.join(testApp().env.dataDir, "old.db");
   const before = MIGRATIONS.findIndex((m) => m.includes("CREATE TABLE purchases"));
   const old = new DatabaseSync(file);
+  // Without this, a computer with a slow disk needs many seconds for all the steps.
+  old.exec("PRAGMA synchronous = OFF");
   for (const m of MIGRATIONS.slice(0, before)) old.exec(m);
   old.exec(`PRAGMA user_version = ${before}`);
   const add = old.prepare("INSERT INTO contacts (name, greeting, phone, note, search, way, network, created_at, updated_at) VALUES (?, '', '', '', '', ?, ?, 1, 1)");

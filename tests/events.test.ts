@@ -442,6 +442,8 @@ test("the step to this version keeps every competitor, and watches those with a 
   const file = path.join(testApp().env.dataDir, "old.db");
   const before = MIGRATIONS.findIndex((m) => m.includes("CREATE TABLE competitor_events"));
   const old = new DatabaseSync(file);
+  // Without this, a computer with a slow disk needs many seconds for all the steps.
+  old.exec("PRAGMA synchronous = OFF");
   for (const m of MIGRATIONS.slice(0, before)) old.exec(m);
   old.exec(`PRAGMA user_version = ${before};
     INSERT INTO competitors (id, name, site, about, created_at) VALUES (1, 'Soup House', 'https://soup.example', '', 1), (2, 'The Ladle', '', '', 1);

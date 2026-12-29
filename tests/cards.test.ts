@@ -223,6 +223,8 @@ test("a database from before the cards keeps its competitors", () => {
   const file = path.join(ctx.env.dataDir, "before.db");
   const old = new DatabaseSync(file);
   old.exec("PRAGMA foreign_keys = ON");
+  // Without this, a computer with a slow disk needs many seconds for all the steps.
+  old.exec("PRAGMA synchronous = OFF");
   for (const [i, step] of MIGRATIONS.slice(0, 27).entries()) { old.exec(step); old.exec(`PRAGMA user_version = ${i + 1}`); }
   old.exec("INSERT INTO competitors (name, site, about, created_at) VALUES ('Old', '', 'a', 1)");
   old.close();

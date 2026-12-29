@@ -247,6 +247,8 @@ test("the step to this version keeps everything, and takes the old sentence abou
   const file = path.join(testApp().env.dataDir, "old.db");
   const before = MIGRATIONS.findIndex((m) => m.includes("ADD COLUMN settled"));
   const old = new DatabaseSync(file);
+  // Without this, a computer with a slow disk needs many seconds for all the steps.
+  old.exec("PRAGMA synchronous = OFF");
   for (const m of MIGRATIONS.slice(0, before)) old.exec(m);
   old.exec(`PRAGMA user_version = ${before}`);
   const names = (old.prepare("PRAGMA table_info(accounts)").all() as { name: string; notnull: number; dflt_value: unknown; type: string }[]).filter((c) => c.notnull && c.dflt_value === null && !["network", "meta"].includes(c.name));
