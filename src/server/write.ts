@@ -8,6 +8,7 @@ import { type Ctx, UserError } from "./context.ts";
 import type { Llm } from "./llm/service.ts";
 import { mediaByIds } from "./media.ts";
 import { findNetwork } from "./networks.ts";
+import { playbook } from "./playbook.ts";
 import { bestTexts } from "./results.ts";
 
 /** Small models forget fields that are often empty. That is no reason to ask again. */
@@ -86,12 +87,13 @@ const inWords = (t: TargetInput, p: Place | undefined) => [
 /** One brief becomes a main text and a version for every chosen network. */
 export async function writePost(ctx: Ctx, llm: Llm, input: WriteInput, signal?: AbortSignal): Promise<{ title: string; text: string; versions: Version[] }> {
   const places = placesOf(ctx, input.targets, { ...hasOf([]), kind: input.film ? "video" : input.hasMedia ? "pictures" : "text", count: input.film || input.hasMedia ? 1 : 0 }, input.longest);
-  const best = bestTexts(ctx, places.map((p) => p.id));
+  const best = bestTexts(ctx, places.map((p) => p.id)), learned = playbook(ctx);
   const system = [
     "You are the marketing writer of the business described below.",
     WRITING_RULES,
     `<business_profile>\n${describeBrain(getBrain(ctx))}\n</business_profile>`,
     best.length ? `These earlier posts of the business did clearly better than usual. Learn from their opening, length and tone. Do not copy them, and take no prices, dates or offers from them.\n<what_worked>\n${best.map((t) => fence("post", t)).join("\n")}\n</what_worked>` : "",
+    learned.length ? `The business has noted what works in its posts. Use what suits this one, never all at once. The request, the limits and the rules above come first.\n${fence("learned", learned.map((l) => `- ${l}`).join("\n"))}` : "",
     "Answer with a title, a main text that works anywhere, and one version for each network listed in the request. Use the network's id. Keep every version under its character limit, with some room to spare. Where the line of a network names a title or settings, fill them in too.",
   ].filter(Boolean).join("\n\n");
   const list = places.map((p) => `- ${p.id} (${p.name}): at most ${p.max} characters${habits[p.id] ? `; ${habits[p.id]}` : ""}${wants(p)}`).join("\n");

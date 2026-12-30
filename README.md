@@ -13,12 +13,13 @@
 - **A plan for every week.** It counts what worked, suggests three things to do and says why, and writes the drafts.
 - **One post, many networks.** Each channel has its own text, title, cover and settings, and the app says what a network would refuse before you approve.
 - **You approve every post.** The AI cannot publish. After your yes, ordinary code sends exactly what you saw, once, at its planned time. You can also approve on your phone, in Telegram.
-- **Pictures and short videos** in your brand colours, from an idea, your own photos or films from your phone.
+- **Pictures and short videos** in your brand colours, from an idea, your own photos or films from your phone. Also picture series to swipe through, subtitles from the sound, and short clips from a long video.
+- **Ideas from what you have.** What people ask in the comments, good old posts in new words, new articles on your website, and news that fits your business.
 - **An inbox for comments and reviews,** with suggested answers. People who may want to buy come first.
 - **Numbers you can use.** Charts for all channels, best times, what works, and which posts brought customers. Everything can be downloaded.
 - **It builds its own tools.** Write “Add a tool to send promotions by email” in the chat. The assistant builds it, tests it in a locked area, and lets you try it first.
 - **Competitors.** Hear what matters about others in your trade, with proof: a new price, an offer, a new page, a post that took off. And what you could do about it, up to a finished campaign that waits for your yes. Also: what works in your trade, who is talked about, and whom AI assistants name.
-- **Contacts** who agreed to get emails, with welcome and “we miss you” letters. They wait for your yes too, unless you allow them to go out by themselves.
+- **Contacts** who agreed to get emails, with welcome and “we miss you” letters. They wait for your yes too, unless you allow them to go out by themselves. On a server, a sign-up form for your website brings new people.
 - **Several businesses,** each with its own channels, posts and customers, strictly apart.
 - **Your data stays with you.** No account with us, no tracking, and no cloud service in between.
 

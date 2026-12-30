@@ -32,7 +32,7 @@ export interface Contact extends ContactInput {
   found: Found | null;
   permission: Permission;
   agreedLocal: string | null;
-  way: "hand" | "file" | "inbox";
+  way: "hand" | "file" | "inbox" | "form";
   /** Where this person wrote a comment, and under which name. */
   network: string | null;
   networkName: string | null;

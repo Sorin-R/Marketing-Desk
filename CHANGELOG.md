@@ -2,6 +2,23 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.3
+
+- **Ideas:** a new page with three parts. **What people ask** makes a list of the questions, complaints and wishes in your Inbox. **Good old posts** writes posts that did well months ago new, as drafts. **Why it worked** notes what your strongest posts have in common, and the weekly plan, the chat and the Write button use it
+- **Picture series:** your text on two to eight slides to swipe through, in your colours, drawn by the app at no cost
+- **Other opening lines:** your AI writes up to five other beginnings for a post, and you choose one
+- **Easy to read?** stands below every text, with tips. It works without an AI
+- **Next free time:** set the times at which you usually post, with suggestions from your own numbers. One press in a post takes the first time that is still free
+- **From your website and YouTube:** a new article or video becomes a draft for your channels by itself, with the link. It waits for your yes
+- **Speak a post:** say what is new, and your AI writes a version for every channel
+- **Reports:** how your week or month went, on one page, on your phone or by email. It costs nothing
+- **Subtitles from the sound:** an AI writes down what is said in your video, with the time of every line. You correct it, put it into the picture, or send it along to YouTube and LinkedIn
+- **Short clips from a long video:** the AI suggests parts of a talk or an interview, you choose, and your computer cuts them. The long video never leaves your computer
+- **In the news:** choose websites about your trade or your town, and your AI picks the news that fits the topics that work for you
+- **Regulars:** see who comments often, and say thank you with one personal answer
+- **Sign-up form for your emails:** on your website or as a link. People confirm by email before they are in your contacts. It needs the app on a server
+- **Repaired: the button on the page “Stop these emails?”** was refused in web browsers with the message “This request came from another website”. It works again. Stopping with the button of the mail program, or with a reply, always worked
+
 ## 0.1.2
 
 - **Update with one button:** the app tells you when a new version is out. **Settings**, **Updates**, **Update and restart** brings it, on Windows and on your server. Your data is copied first, and the old version comes back if the new one does not start. Version 0.1.1 needs one last update by hand to get this button

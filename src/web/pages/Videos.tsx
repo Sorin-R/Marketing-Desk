@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FilmCard, SpokenFilm } from "../../shared/said.ts";
 import type { MediaItem, Upload } from "../../shared/types.ts";
 import type { Scene, Video, VideoCard, VoiceSetup } from "../../shared/videos.ts";
 import { api } from "../api.ts";
@@ -8,7 +9,8 @@ import { showMoment } from "../format.ts";
 import { MediaThumb, mediaUrl } from "../posts.tsx";
 import { go, Link } from "../router.tsx";
 import { Badge, Button, ConfirmButton, Field, Loading, useAction, useLoad, useToast } from "../ui.tsx";
-import { PicturePicker, UploadHere, Uploads, useInNewPost } from "../uploads.tsx";
+import { FILMS, PicturePicker, showLength, UploadButton, UploadHere, Uploads, useInNewPost } from "../uploads.tsx";
+import { keepOpen, openFile } from "../video/cut.ts";
 
 export const LENGTHS = [{ scenes: 3, name: "Short, about 15 seconds" }, { scenes: 5, name: "Medium, about 25 seconds" }, { scenes: 8, name: "Long, about 40 seconds" }];
 
@@ -62,6 +64,7 @@ export function Videos() {
         )}
         <p className="help">For a post that you have already, open the post and press “Make a video”.</p>
       </section>
+      <LongVideos />
       <section aria-labelledby="mine">
         <h2 id="mine">Your videos</h2>
         {!data.videos.length && <p className="muted">Videos you make appear here. Nothing is published until you put a video in a post and approve it.</p>}
@@ -70,6 +73,38 @@ export function Videos() {
       <Uploads kind="videos" items={data.clips} onChanged={() => void reload()} />
       {picking && <PicturePicker use="scenes" onClose={() => setPicking(false)} onUse={(list) => { setPicking(false); start(list); }} />}
     </>
+  );
+}
+
+/** Long videos that become short ones. They can stay on the owner's computer. */
+function LongVideos() {
+  const { data } = useLoad(() => api.get<{ films: FilmCard[] }>("/films"), []);
+  const [busy, run] = useAction();
+  const choose = (files: FileList | null) => {
+    const file = files?.[0];
+    if (file) void run(async () => {
+      const clip = await openFile(file);
+      const film = await api.post<SpokenFilm>("/films", { name: file.name, size: file.size, seconds: clip.film.seconds });
+      keepOpen(film.id, clip);
+      go(`/videos/films/${film.id}`);
+    });
+  };
+  return (
+    <section className="card" aria-labelledby="long">
+      <h2 id="long">Short clips from a long video</h2>
+      <p>For a talk, an interview or a recording of a meeting. An AI writes down what is said and suggests the best parts. You choose, and your computer cuts them, with subtitles if you like. The long video stays on your computer.</p>
+      <div className="actions start"><UploadButton many={false} busy={busy} step="Opening" accept={FILMS} onFiles={choose}>Choose a long video</UploadButton></div>
+      {!!data?.films.length && (
+        <ul className="film-list">
+          {data.films.map((f) => (
+            <li key={f.id}>
+              <Link to={`/videos/films/${f.id}`}>{f.name}</Link>
+              <span className="muted">{showLength(f.seconds)}, {!f.ready ? (f.heard > 0 ? "partly written down" : "not written down yet") : !f.clips ? "written down" : `${f.clips} ${f.clips === 1 ? "clip" : "clips"}${f.made ? `, ${f.made} made` : ""}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

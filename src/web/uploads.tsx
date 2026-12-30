@@ -2,6 +2,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { canEdit } from "../shared/editor.ts";
 import { aimFor, fitsPosts, MAX_CLIP, TOO_LARGE } from "../shared/film.ts";
+import type { SpokenFilm } from "../shared/said.ts";
 import type { MediaItem, Upload } from "../shared/types.ts";
 import type { Video } from "../shared/videos.ts";
 import { api, errorText } from "./api.ts";
@@ -151,6 +152,10 @@ function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }
     await save();
     go(`/videos/${(await api.post<Video>("/videos", { pictures: [item.id] })).id}`);
   });
+  const words = () => void run(async () => {
+    await save();
+    go(`/videos/films/${(await api.post<SpokenFilm>("/films", { media: item.id })).id}`);
+  });
   return (
     <article className={`card film-card ${film ? "" : "photo"}`}>
       {film ? <video src={mediaUrl(item)} controls preload="metadata" aria-label={item.alt || item.name} /> : <MediaThumb item={item} />}
@@ -165,6 +170,7 @@ function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }
           <Button kind="primary" busy={busy} onClick={use}>{step || "Use in a new post"}</Button>
           <EditButton item={{ ...item, alt }} disabled={busy} onSaved={onChanged} />
           {(!film || item.seconds !== null) && item.mime !== "image/gif" && <Button disabled={busy} onClick={start}>Start a video with it</Button>}
+          {film && item.seconds !== null && <Button disabled={busy} onClick={words}>Subtitles and clips</Button>}
           <ConfirmButton busy={busy} disabled={item.posts > 0} question={`Delete “${item.name}”? Finished videos stay as they are. A video that you still want to change will miss this ${film ? "part" : "picture"}. This cannot be undone.`} confirm="Delete" onConfirm={() => void run(async () => { await api.delete(`/media/${item.id}`); toast("Deleted."); onChanged(); })}>Delete</ConfirmButton>
         </div>
         {step && <p className="help">Networks take MP4 files of up to 50 MB, so your computer makes one from it. Keep this page open. Nothing is cut off.</p>}

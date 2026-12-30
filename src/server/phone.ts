@@ -480,9 +480,10 @@ export class Phone {
       }
     }
     if (tell.online) await this.#locked((row) => this.#online(row));
-    // The owner switches this on for itself, on the page Competitors.
-    for (const m of this.#ctx.competitors?.forPhone(this.#row()?.since ?? 0) ?? []) {
-      await this.#once(m.about, () => "told", async (row) => this.#save({ about: m.about, stamp: "told", message: await this.#send(row, m.text.slice(0, LONGEST), this.#link("/competitors"), this.#night()), text: "", state: "told" }));
+    // The owner switches these on for themselves, on the pages Competitors and Metrics.
+    const since = this.#row()?.since ?? 0;
+    for (const m of [...(this.#ctx.competitors?.forPhone(since) ?? []), ...(this.#ctx.digests?.forPhone(since) ?? [])]) {
+      await this.#once(m.about, () => "told", async (row) => this.#save({ about: m.about, stamp: "told", message: await this.#send(row, m.text.slice(0, LONGEST), this.#link(m.to ?? "/competitors"), this.#night()), text: "", state: "told" }));
     }
   }
 
@@ -669,7 +670,7 @@ export class Phone {
     const n = this.#note(about);
     const [kind, id] = about.split(":") as [string, string];
     if (!n || kind === "online") return;
-    if (kind === "rivals") {
+    if (kind === "rivals" || kind === "digest") {
       // Kept only so that nothing is told twice.
       if (n.at < ctx.now() - 60 * DAY) this.#forget(about);
       return;

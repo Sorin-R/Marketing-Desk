@@ -8,6 +8,7 @@ import { connector } from "./connectors/index.ts";
 import { type Connector, PublishError, type Reading } from "./connectors/types.ts";
 import { audit, type Ctx, getSettings, UserError } from "./context.ts";
 import { asleep } from "./place.ts";
+import { playbook } from "./playbook.ts";
 import { all, one, run } from "./db.ts";
 import { findNetwork } from "./networks.ts";
 import { salesRows } from "./sales.ts";
@@ -44,7 +45,7 @@ export function merge(old: Numbers, next: Numbers): Numbers {
 
 interface Snapshot { day: string; numbers: { now: Numbers; recent: Numbers }; at: number }
 /** The days on which the app read the numbers of a channel, oldest first. */
-const snapshots = (ctx: Ctx, account: number, from: number): Snapshot[] =>
+export const snapshots = (ctx: Ctx, account: number, from: number): Snapshot[] =>
   all<{ day: string; numbers: string; read_at: number }>(ctx.db, "SELECT day, numbers, read_at FROM account_numbers WHERE account_id = ? AND read_at >= ? ORDER BY day", account, from)
     .map((r) => ({ day: r.day, numbers: JSON.parse(r.numbers) as Snapshot["numbers"], at: r.read_at }));
 
@@ -386,7 +387,7 @@ export function resultsForAi(ctx: Ctx, days: number): unknown {
   const v = resultsView(ctx, days, rows);
   const { scored } = compare(rows);
   const about = ({ row: r, score }: Scored) => ({ post_id: r.postId, channel: r.networkName, published_local: r.sentLocal, campaign: r.campaign || undefined, kind: r.kind, text: short(r.text, 400), numbers: Object.fromEntries(Object.entries(r.result!.numbers).filter(([key]) => !isPart(key))), compared_with_usual: percent(score - 1) });
-  const sorted = scored.toSorted((a, b) => b.score - a.score);
+  const sorted = scored.toSorted((a, b) => b.score - a.score), learned = playbook(ctx);
   // Counts only. Names and amounts stay in the app.
   const customers = salesRows(ctx, days).slice(0, 10).map(({ found: f, people, bought }) => ({ found_us_through: f.networkName ?? FOUND[f.way], post_id: f.post ?? undefined, post: f.postName ?? undefined, new_contacts: people, contacts_who_bought: bought }));
   return {
@@ -400,6 +401,7 @@ export function resultsForAi(ctx: Ctx, days: number): unknown {
     customers: customers.length ? customers : "The owner has not noted yet how customers found the business. They can do that in Contacts.",
     best_posts: sorted.slice(0, 5).map(about),
     weakest_posts: sorted.length >= 10 ? sorted.slice(-3).map(about) : [],
+    learned_from_strong_posts: learned.length ? learned : undefined,
     note: sorted.length
       ? "Each post is compared with the usual result of its own channel. With few posts these are hints, not proof, so say how many posts stand behind a claim."
       : `There is too little to compare yet: a channel needs ${ENOUGH_POSTS} posts that have been online for two days, and the most in one channel is ${v.works.most}. Say so and do not claim that something works better.`,

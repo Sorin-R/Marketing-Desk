@@ -15,6 +15,7 @@ import { all, one, run, transaction } from "./db.ts";
 import { LlmError } from "./llm/errors.ts";
 import type { Llm } from "./llm/service.ts";
 import { findNetwork } from "./networks.ts";
+import { isRegular, regularsOf } from "./regulars.ts";
 import { channelKey } from "./results.ts";
 import { fence } from "./write.ts";
 
@@ -508,7 +509,7 @@ export class Inbox {
     });
   }
 
-  #view(t: TalkRow, comments: CommentRow[], profile: string, zone: string): Talk {
+  #view(t: TalkRow, comments: CommentRow[], profile: string, zone: string, regulars: Map<string, number>): Talk {
     const door = connector(this.#ctx, t.network)?.inbox;
     const current = t.judged_at === t.last_at;
     const suggestion = current && t.waiting ? t.suggestion : "";
@@ -522,13 +523,13 @@ export class Inbox {
       // Instagram puts every answer under the first comment, and tells only that person about it.
       mention: t.network === "instagram" && other && other.remote_id !== t.top ? other.author : "",
       limits: door?.limits ?? { text: 0 }, failed: failed ? { text: failed.text, error: failed.error ?? "", unsure: failed.status === "unknown" } : null, sending: this.#sending.has(t.id),
-      contact: contactOf(this.#ctx, t.network, other?.author ?? "", t.contact_id), reading: !!this.#sorting?.talks.has(t.id),
+      contact: contactOf(this.#ctx, t.network, other?.author ?? "", t.contact_id), regular: other ? isRegular(regulars, t.network, other.author) : null, reading: !!this.#sorting?.talks.has(t.id),
     };
   }
 
   one(id: number): Talk {
     const t = this.#talk(id);
-    return this.#view(t, this.#comments([id]).get(id) ?? [], describeBrain(getBrain(this.#ctx)), getSettings(this.#ctx).timezone);
+    return this.#view(t, this.#comments([id]).get(id) ?? [], describeBrain(getBrain(this.#ctx)), getSettings(this.#ctx).timezone, regularsOf(this.#ctx));
   }
 
   view(filter: { show: Show; channel?: string; kind?: TalkKind; limit: number }): InboxPage {
@@ -542,9 +543,9 @@ export class Inbox {
     const profile = describeBrain(getBrain(ctx));
     const { timezone } = getSettings(ctx);
     const { auto, problem, cost } = this.#saved();
-    const waiting = every.filter((t) => t.waiting).length;
+    const waiting = every.filter((t) => t.waiting).length, regulars = regularsOf(ctx);
     return {
-      talks: page.map((t) => this.#view(t, comments.get(t.id) ?? [], profile, timezone)), total: found.length,
+      talks: page.map((t) => this.#view(t, comments.get(t.id) ?? [], profile, timezone, regulars)), total: found.length,
       counts: { waiting, done: every.length - waiting, all: every.length },
       kinds: Object.fromEntries(TALK_KIND_KEYS.flatMap((k) => { const n = inShow.filter((t) => kindOf(t) === k).length; return n ? [[k, n]] : []; })),
       channels: this.#channels(), possible: connectorInfo(ctx).filter((c) => connector(ctx, c.network)?.inbox).map((c) => this.#name(c.network)),
@@ -562,6 +563,7 @@ export function inboxRoutes(app: Hono<any>, inbox: Inbox, read: <T extends z.Zod
     }));
   });
   app.get("/api/inbox/count", (c) => c.json(inbox.count()));
+  app.get("/api/inbox/:id", (c) => c.json(inbox.one(param(c))));
   app.post("/api/inbox/check", (c) => {
     void inbox.checkNow();
     return c.json({ ok: true });

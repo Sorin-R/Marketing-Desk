@@ -23,12 +23,15 @@ import { Contacts } from "./pages/Contacts.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Inbox } from "./pages/Inbox.tsx";
 import { Pictures } from "./pages/Pictures.tsx";
+import { Ideas } from "./pages/Ideas.tsx";
 import { WeeklyPlan } from "./pages/Plan.tsx";
 import { PostPage } from "./pages/PostPage.tsx";
 import { Metrics } from "./pages/Metrics.tsx";
 import { Posts } from "./pages/Posts.tsx";
+import { Reports } from "./pages/Reports.tsx";
 import { Settings } from "./pages/Settings.tsx";
 import { ToolPage } from "./pages/ToolPage.tsx";
+import { FilmPage } from "./pages/FilmPage.tsx";
 import { VideoPage } from "./pages/VideoPage.tsx";
 import { Videos } from "./pages/Videos.tsx";
 import { type ToolList, Tools } from "./pages/Tools.tsx";
@@ -99,7 +102,7 @@ export function App() {
 
 const GROUPS: { title?: string; pages: [to: string, label: string, icon: IconName][] }[] = [
   { pages: [["/", "Home", "home"], ["/inbox", "Inbox", "inbox"], ["/chat", "Chat", "chat"]] },
-  { title: "Publish", pages: [["/plan", "Weekly plan", "plan"], ["/calendar", "Calendar", "calendar"], ["/posts", "Posts", "posts"], ["/pictures", "Pictures", "pictures"], ["/videos", "Videos", "videos"]] },
+  { title: "Publish", pages: [["/plan", "Weekly plan", "plan"], ["/ideas", "Ideas", "bulb"], ["/calendar", "Calendar", "calendar"], ["/posts", "Posts", "posts"], ["/pictures", "Pictures", "pictures"], ["/videos", "Videos", "videos"]] },
   { title: "Results", pages: [["/metrics", "Metrics", "metrics"], ["/competitors", "Competitors", "competitors"], ["/contacts", "Contacts", "contacts"]] },
   { title: "Set up", pages: [["/channels", "Channels", "channels"], ["/tools", "Tools", "tools"], ["/business", "Business", "business"], ["/settings", "Settings", "settings"]] },
 ];
@@ -253,13 +256,17 @@ function Page({ path }: { path: string }): ReactNode {
   if (path === "/inbox") return <Inbox />;
   if (path === "/contacts") return <Contacts />;
   if (path === "/plan") return <WeeklyPlan />;
+  if (path === "/ideas") return <Ideas />;
   if (path === "/calendar") return <Calendar />;
   if (path === "/pictures") return <Pictures />;
   if (path === "/videos") return <Videos />;
   const video = /^\/videos\/(\d+)$/.exec(path);
   if (video) return <VideoPage key={video[1]} id={+video[1]!} />;
+  const spoken = /^\/videos\/films\/(\d+)$/.exec(path);
+  if (spoken) return <FilmPage key={spoken[1]} id={+spoken[1]!} />;
   // The page had this name before it was split in two.
   if (path === "/metrics" || path === "/results") return <Metrics />;
+  if (path === "/metrics/reports") return <Reports />;
   if (path === "/competitors") return <Competitors />;
   const rival = /^\/competitors\/(\d+)$/.exec(path);
   if (rival) return <OneCompetitor key={rival[1]} id={+rival[1]!} />;

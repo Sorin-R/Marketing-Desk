@@ -194,6 +194,31 @@ export function nameFrom(page: Page): string {
   return parts.find((p) => flat(p) === flat(own)) ?? parts.find((p) => flat(p).length > 2 && (flat(own).includes(flat(p)) || flat(p).includes(flat(own)))) ?? own.charAt(0).toUpperCase() + own.slice(1);
 }
 
+/** Links to other pages of the same website, without files. */
+const insideOf = (home: Page) => home.links.filter((l) => new URL(l.url).origin === new URL(home.url).origin && l.url !== home.url && !/\.(pdf|jpe?g|png|zip|webp|mp4|xml)$/i.test(new URL(l.url).pathname));
+
+/** Where a program finds the news of this website: named on the page, on the page of its blog, or at the usual place. */
+export async function feedOf(visitor: Visitor, home: Page): Promise<string | null> {
+  const candidates = home.feeds.filter((f) => !/comments/i.test(f)).slice(0, 2);
+  const blog = insideOf(home).find((l) => NEWS.test(new URL(l.url).pathname) || NEWS.test(l.label));
+  if (!candidates.length && blog) candidates.push(...(await visitor.page(blog.url).then((p) => p.feeds, () => [])).filter((f) => !/comments/i.test(f)).slice(0, 2));
+  if (!candidates.length) candidates.push(`${new URL(home.url).origin}/feed/`);
+  for (const f of candidates) if ((await visitor.feed(f).catch(() => null))?.length) return f;
+  return null;
+}
+
+/** The list of news at an address that somebody typed: the address itself, or the list that the website names. */
+export async function feedAt(visitor: Visitor, address: string): Promise<string | null> {
+  const full = /^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`;
+  if (!URL.canParse(full) || !new URL(full).hostname.includes(".")) throw new UserError("Type the address of a website, for example your-shop.com/blog.");
+  try {
+    const r = await visitor.open(full, "text/html,application/rss+xml,application/atom+xml,application/xml;q=0.9,*/*;q=0.5");
+    return readFeed(r.text, r.url)?.length ? r.url : await feedOf(visitor, parsePage(r.text, r.url));
+  } catch (e) {
+    throw e instanceof NotRead ? new UserError(e.message) : e;
+  }
+}
+
 /** Looks for the channels and the interesting pages of a website. Nothing is saved: the owner says first what is right. */
 export async function findCompetitor(visitor: Visitor, address: string): Promise<FoundCompetitor> {
   const only = spotFrom(address);
@@ -222,13 +247,9 @@ export async function findCompetitor(visitor: Visitor, address: string): Promise
     if ((perKind.get("mastodon") ?? 0) < 1 && (await mastodonLook(visitor, s).then(() => true, () => false))) add(s);
   }
 
-  const inside = home.links.filter((l) => new URL(l.url).origin === origin && l.url !== home.url && !/\.(pdf|jpe?g|png|zip|webp|mp4|xml)$/i.test(new URL(l.url).pathname));
-  const isFeed = async (url: string) => !!(await visitor.feed(url).catch(() => null))?.length;
-  const candidates = home.feeds.filter((f) => !/comments/i.test(f)).slice(0, 2);
-  const blog = inside.find((l) => NEWS.test(new URL(l.url).pathname) || NEWS.test(l.label));
-  if (!candidates.length && blog) candidates.push(...(await visitor.page(blog.url).then((p) => p.feeds, () => [])).filter((f) => !/comments/i.test(f)).slice(0, 2));
-  if (!candidates.length) candidates.push(`${origin}/feed/`);
-  for (const f of candidates) if (await isFeed(f)) { add({ kind: "feed", handle: f, url: f }); break; }
+  const inside = insideOf(home);
+  const feed = await feedOf(visitor, home);
+  if (feed) add({ kind: "feed", handle: feed, url: feed });
 
   add(siteSpot(origin));
   const pages = new Map<string, { url: string; label: string }>();

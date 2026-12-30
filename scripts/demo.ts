@@ -29,10 +29,12 @@ import { Updates } from "../src/server/updates.ts";
 import { Wifi } from "../src/server/wifi.ts";
 import { parsePage } from "../src/server/page.ts";
 import { NotRead } from "../src/server/sources.ts";
+import { setSlots } from "../src/server/slots.ts";
+import { firstWords } from "../src/shared/signup.ts";
 import type { Place as MarketPlace } from "../src/server/market.ts";
 import { type FakePublic, fakeNetworks } from "../tests/helpers/fake-competitors.ts";
 import { pageKey } from "../tests/helpers/fake-meta.ts";
-import { cleverEnough, likeOpenAi, openAiVoice, serve as serveAi, streamAnswer } from "../tests/helpers/fake-services.ts";
+import { cleverEnough, likeOpenAi, mailServer, openAiVoice, serve as serveAi, streamAnswer } from "../tests/helpers/fake-services.ts";
 import { fakeThreads, LASTING } from "../tests/helpers/fake-threads.ts";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR, now = Date.now();
@@ -67,6 +69,11 @@ comment("1_14", POSTS.hours, "Emil", "Are you open on Saturday?", 3000);
 comment("701", POSTS.vegan, "carla.eats", "Is it vegan?", 1300);
 comment("702", POSTS.vegan, "", "Yes, with coconut milk!", 1290, "701");
 comment("703", POSTS.vegan, "carla.eats", "And without gluten?", 200, "701");
+// Two people who come back again and again.
+comment("1_15", POSTS.hours, "Mia", "Enjoy the free days! I will miss my soup.", 2900);
+comment("1_16", POSTS.soup, "Mia", "Is there bread with seeds tomorrow?", 45);
+comment("704", POSTS.vegan, "carla.eats", "I made it at home, but yours is better.", 100);
+threads.replies.push({ id: "802", post: POSTS.question, to: POSTS.question, from: "eva.k", text: "And something with lentils!", at: minutesAgo(200) });
 threads.replies.push({ id: "801", post: POSTS.question, to: POSTS.question, from: "eva.k", text: "Tomato with basil, please.", at: minutesAgo(300) });
 
 // What the invented competitors have posted. Now and then something does much better than usual.
@@ -224,7 +231,33 @@ const CARDS: Record<string, object> = {
     sells: [says("Bowls", "Green lentil bowl")], strong: [says("Most dishes are without gluten.", "most of it is without gluten"), says("They grow their own herbs on the roof.", "We grow our own herbs on the roof")], weak: [says("Closed on Mondays.", "Closed on Mondays")], replies: ANSWERS.slice(0, 1),
   },
 };
+/** For the page Ideas. */
+const learns = (system: string, text: string): object | null => {
+  if (system.startsWith("You help the business described below to learn from its own posts")) {
+    const again = ["Name the exact time and what happens then, before anything else.", "Say what goes into the pot, and what does not.", "Ask one question that people can answer in a word.", "Put one person of the team into the first line.", "Show how you choose, not only what you sell."];
+    return { posts: [...text.matchAll(/"id": "(p\d+)"/g)].map(([, id], i) => ({ id, why: "It probably did well because it shows one real moment, while the ordinary posts name an offer.", again: again[i % again.length] })) };
+  }
+  if (system.startsWith("You read the headlines")) {
+    const id = (about: RegExp) => [...text.matchAll(/"id": "(n\d+)"[^}]*?"title": "([^"]*)"/g)].filter(([, , t]) => about.test(t!)).map(([, n]) => n);
+    return { trends: [
+      { topic: "Lentils are popular this winter", news: id(/lentil/i), works: "w1", why: "Your guests ask for lentils, and now others write about them too.", brief: "Show how the lentil soup of the shop is made, from the dry lentils to the bowl. Invite people to try it this week." },
+      { topic: "The market in the old town moves", news: id(/market/i), works: "", why: "The market is close to your door, so more people may walk past.", brief: "Welcome the market as a new neighbour, and say what is warm and quick on a market day." },
+    ] };
+  }
+  if (system.startsWith("You write one short, personal thank-you")) return { text: "Yes, with sunflower seeds, fresh from the oven at ten. It is lovely that you come by so often. Thank you!" };
+  if (system.startsWith("You write all words of the newsletter form")) return { lang: "de", words: Object.fromEntries(Object.entries(firstWords("Corner Kitchen")).map(([k, v]) => [k, ({ heading: "Neues aus der Corner Kitchen", text: "Einmal im Monat: neue Suppen und was im Topf passiert.", button: "Anmelden" } as Record<string, string>)[k] ?? v])) };
+  if (!system.startsWith("You read what people write")) return null;
+  const said = [...text.matchAll(/"id": "(c\d+)",\s*"text": "([^"]*)"/g)], ids = (about: RegExp) => said.filter(([, , t]) => about.test(t!)).map(([, id]) => id);
+  return { topics: [
+    { topic: "What is vegan or free from gluten", kind: "question", comments: ids(/vegan|gluten/i), answered: false, brief: "Show which soups on the menu are vegan and which are free from gluten, in one simple list. Invite people to ask at the counter." },
+    { topic: "Soup that was no longer hot", kind: "problem", comments: ids(/cold/i), answered: false, brief: "Show how the soup stays hot until it is on the table, and what a guest can say if it is not." },
+    { topic: "Opening hours on Saturday", kind: "question", comments: ids(/saturday/i), answered: true, brief: "Say when the shop is open, and what is quiet and good on that day." },
+    { topic: "Ordering for a certain day", kind: "wish", comments: ids(/order/i), answered: false, brief: "Explain in three steps how to order soup for a day in advance." },
+  ] };
+};
 const reads = (system: string, content: unknown): object | null => {
+  const learnt = learns(system, String(content));
+  if (learnt) return learnt;
   if (system.startsWith("Write eight questions that people type")) return { questions: CUSTOMERS_ASK };
   if (system.startsWith("The answers below come from AI assistants")) return { names: ["The Soup Yard", "Pot & Spoon"] };
   if (system.startsWith("You sort posts of several businesses")) return sorted(typeof content === "string" ? content : JSON.stringify(content).replaceAll("\\n", "\n"));
@@ -238,7 +271,11 @@ const reads = (system: string, content: unknown): object | null => {
 let pace = 0;
 const quick = cleverEnough(0), slow = cleverEnough(40);
 const answers: typeof slow = (req, res) => (pace ? slow : quick)(req, res);
-const hears = openAiVoice(() => "Write a post about our new pumpkin soup, please.");
+/** While a long video is being written down, one sentence after the other. */
+const TALK = ["Why does a good soup take a whole morning?", "We start with the onions, and they need twenty minutes on a small flame.", "Nobody can hurry an onion.", "Now let us talk about pumpkins. Take a small one, about as large as a football.", "You can eat the skin as well, so you do not have to peel it.", "A soup tastes better on the second day, because everything has had time to come together."];
+let said = 0;
+const listens = () => desk && one(desk.first().ctx.db, "SELECT id FROM films WHERE lines IS NULL");
+const hears = openAiVoice(() => (listens() ? TALK[said++ % TALK.length]! : "Write a post about our new pumpkin soup, please."));
 const thinks = likeOpenAi(async (req, res) => {
   const last = req.json?.messages?.at(-1), seen = reads(String(req.json?.messages?.[0]?.content), last?.content);
   if (seen) return streamAnswer(res, { text: JSON.stringify(seen) }, pace);
@@ -250,8 +287,8 @@ const thinks = likeOpenAi(async (req, res) => {
 });
 const ai = await serveAi(async (req, res) => { if (!(await hears(req, res))) await thinks(req, res); });
 
-// 3. The app itself, exactly as it starts otherwise.
-const hub = openHub(loadEnv({ DATA_DIR: dataDir, PORT: String(port) }), {
+// 3. The app itself, exactly as it starts otherwise. DEMO_SERVER shows what only an app on a server can do.
+const hub = openHub(loadEnv({ DATA_DIR: dataDir, PORT: String(port), PUBLIC_URL: process.env.DEMO_SERVER }), {
   fetch: pretendWeb,
   // Videos from links come from a pretended downloader too. Without it, the page asks to get the real one.
   helper: process.env.DEMO_WITHOUT_HELPER ? undefined : process.env.DEMO_HELPER ? [process.env.DEMO_HELPER] : [process.execPath, path.join(root, "tests/helpers/fake-downloader.mjs"), path.join(dataDir, "downloads.txt"), path.join(root, "docs/video/marketing-desk.mp4")],
@@ -259,7 +296,7 @@ const hub = openHub(loadEnv({ DATA_DIR: dataDir, PORT: String(port) }), {
 const auth = new Auth(hub);
 const desk = new Desk(hub);
 const moves = new Moves(hub, auth, desk);
-const { ctx, llm, planner, inbox, competitors } = desk.first();
+const { ctx, llm, planner, inbox, competitors, ownNews, trends, signUps, digests } = desk.first();
 await auth.setup(LOGIN, "local");
 const model = llm.create({ provider: "openai", label: "Pretend AI", baseUrl: `${ai.url}/v1`, apiKey: "sk-invented-for-the-demo", model: "fake-1", effort: "medium", priceIn: 2, priceOut: 10, monthlyLimit: 20 });
 await testConnection(ctx, llm, model.id, () => undefined);
@@ -325,6 +362,13 @@ transaction(ctx.db, () => {
       run(ctx.db, "INSERT INTO results (target_id, numbers, read_at, next_at) VALUES (?, ?, ?, ?)", target, JSON.stringify(numbers), now, now + 900 * DAY);
       if (ago < 80) sent.push({ post, network });
     }
+  }
+  // Two that did far better and are old enough to come back in new words.
+  for (const [ago, text, picture] of [[104, "At six the kitchen is dark, and the first pot is already warm. This is what our morning looks like.", "kitchen"], [131, "Until 15 September: every second bowl of leek soup for 3 €.", "soup"]] as const) {
+    const at = Math.floor((now - ago * DAY) / DAY) * DAY + 18 * HOUR;
+    const post = Number(run(ctx.db, "INSERT INTO posts (text, media, status, scheduled_at, created_at, updated_at, campaign) VALUES (?, ?, 'finished', ?, ?, ?, '')", text, JSON.stringify([pictures[picture]!]), at, at, at).id);
+    const target = run(ctx.db, "INSERT INTO post_targets (post_id, network, account_id, assisted, status, remote_id, remote_url, sent_at) VALUES (?, 'instagram', ?, 0, 'sent', ?, 'https://social.example/post', ?)", post, channels.instagram, `demo-old-${post}`, at).id;
+    run(ctx.db, "INSERT INTO results (target_id, numbers, read_at, next_at) VALUES (?, ?, ?, ?)", target, JSON.stringify({ views: 2600, likes: 214, comments: 31, shares: 22 }), now, now + 900 * DAY);
   }
   for (const { network, followers, daily } of HISTORY) {
     let count = followers - daily * 120;
@@ -479,6 +523,40 @@ if (!process.env.DEMO_WITHOUT_TALK) {
       run(ctx.db, "INSERT INTO talk_mentions (who, source, remote_id, at, author, text, url) VALUES (?, 'mastodon', ?, ?, '', '', NULL)", who, `before${who}-${ago}-${i}`, Math.round(now - (ago + i * 0.7) * DAY));
     }
   });
+}
+// The own blog, with one article that came today, and the reports of the own numbers.
+if (!process.env.DEMO_WITHOUT_NEWS) {
+  const blog = [["Why our soup cooks for four hours", "Good stock needs time. This is what happens in the pot between six and ten in the morning.", 9], ["Bread from yesterday is not old", "Five ideas for the last slice, from our own kitchen.", 23]] as [string, string, number][];
+  ownNews.visitor.open = (async (url: string) => ({ url, status: 200, text: "<title>Corner Kitchen</title>", type: "text/html" })) as never;
+  ownNews.visitor.feed = async (address) => address.endsWith("/feed/") ? blog.map(([title, text, ago]) => ({ id: title, title, text, url: `https://www.corner.example/blog/${title.toLowerCase().replace(/[^a-z]+/g, "-")}`, at: Math.round(now - ago * DAY) })) : null;
+  ownNews.visitor.page = async (url) => parsePage("<p>The oven is on from five in the morning.</p>", url);
+  await ownNews.addSite("www.corner.example/blog");
+  blog.unshift(["What we cook in January", "Four new soups, and one that comes back because so many of you asked for it.", 0.1]);
+  await ownNews.read(true);
+  await ownNews.idle();
+  setSlots(ctx, `instagram/${channels.instagram}`, [1, 3, 5].map((day) => ({ day, at: "18:00" })));
+  setSlots(ctx, `facebook/${channels.facebook}`, [3, 5].map((day) => ({ day, at: "18:00" })));
+  digests.now("month");
+  digests.choose({ every: "week", phone: true, email: "" });
+}
+// News from two websites, matched to what works.
+if (!process.env.DEMO_WITHOUT_TRENDS) {
+  const papers: Record<string, [title: string, text: string, ago: number][]> = {
+    "food-trade.example": [["Lentils sell out in many shops", "Buyers speak of the strongest winter for years.", 1], ["New rules for kitchen waste from March", "What small kitchens have to change.", 2], ["Prices for butter go down", "After a long year.", 3]],
+    "old-town-news.example": [["Why the whole town cooks lentils", "Three cooks and their recipes.", 0.6], ["The weekly market moves to Mill Lane", "From January, every Wednesday.", 1.4], ["Snow until the weekend", "The buses run late.", 0.2]],
+  };
+  trends.visitor.open = (async (url: string) => ({ url, status: 200, text: "<title>News</title><link rel='alternate' type='application/rss+xml' href='/feed.xml'>", type: "text/html" })) as never;
+  trends.visitor.feed = async (address) => papers[new URL(address).hostname]?.map(([title, text, ago], i) => ({ id: `n${i}`, title, text, url: `https://${new URL(address).hostname}/${i + 1}`, at: Math.round(now - ago * DAY) })) ?? null;
+  for (const p of Object.keys(papers)) await trends.add(p);
+  trends.look();
+  await trends.idle();
+}
+if (process.env.DEMO_SERVER) {
+  // A pretend mail server. What it gets is shown here, with the address of the demo in the link.
+  const post = await mailServer([], Infinity, 0, (l) => console.log(`\n  LETTER to ${l.to}: ${/\/join\/yes\/[\w-]+/.exec(l.data.replace(/=\n/g, ""))?.[0] ?? ""}`));
+  await connectAccount(ctx, "email", { host: "127.0.0.1", port: String(post.port), from: "hello@corner.example", fromName: "Corner Kitchen", address: "1 Mill Lane, Old Town" });
+  for (let i = 0; i < 9; i++) run(ctx.db, "INSERT INTO signups (address, name, words, token, state, at, done_at) VALUES ('', '', '', ?, 'done', ?, ?)", `demo${i}`, now - i * 5 * DAY, now - i * 5 * DAY);
+  signUps.change({ ...signUps.form(), privacy: "https://www.corner.example/privacy" });
 }
 await inbox.checkNow();
 await inbox.sort();

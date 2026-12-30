@@ -140,7 +140,7 @@ const Said = ({ c }: { c: InboxComment }) => (
 );
 
 /** Puts the person who wrote into the contacts, or leads to them there. */
-function Keep({ talk: t, author, reload }: { talk: Talk; author: string; reload: () => Promise<void> }) {
+export function Keep({ talk: t, author, group, reload }: { talk: Pick<Talk, "id" | "contact" | "networkName">; author: string; /** The contact goes into this group too. */ group?: string; reload: () => Promise<void> }) {
   const [busy, run] = useAction();
   const [asking, setAsking] = useState(false);
   const toast = useToast();
@@ -148,7 +148,7 @@ function Keep({ talk: t, author, reload }: { talk: Talk; author: string; reload:
   const save = (same: number | null) => {
     setAsking(false);
     void run(async () => {
-      const c = await api.post<Contact>(`/inbox/${t.id}/contact`, { same });
+      const c = await api.post<Contact>(`/inbox/${t.id}/contact`, { same, group });
       toast(same ? `Linked with ${c.name}.` : `${c.name} is in your contacts now.`);
       await reload();
     });
@@ -218,6 +218,7 @@ function TalkCard({ talk: t, channel, several, hasAi, sorting, reload, connect }
           <strong>{t.networkName}</strong>
           {several && <span className="muted">{t.accountLabel}</span>}
           <span className="muted">{showLocal(last.local)}</span>
+          {t.regular !== null && <Link to="/contacts?show=regulars" title={`${other?.author} wrote ${t.regular} comments in the last 90 days`}><Badge tone="good">Regular</Badge></Link>}
           {other?.author && <span className="keep"><Keep talk={t} author={other.author} reload={reload} /></span>}
         </div>
         <p className="muted under">{t.review ? "Review of" : "Under"}: {t.post.id !== null ? <Link to={`/posts/${t.post.id}`}>{post}</Link> : t.post.url ? <a href={t.post.url} target="_blank" rel="noreferrer">{post}</a> : post}</p>

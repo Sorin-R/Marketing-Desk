@@ -83,6 +83,7 @@ export function Metrics() {
           {customers ? <Segments label="Period" value={salesDays} options={SALES_PERIODS.map((d) => [d, d === 365 ? "1 year" : `${d} days`] as const)} onChange={(d) => { setSalesDays(d); localStorage.setItem("sales-days", String(d)); }} />
             : <Segments label="Period" value={days} options={PERIODS.map((d) => [d, `${d} days`] as const)} onChange={(d) => { setDays(d); localStorage.setItem("results-days", String(d)); }} />}
           {!customers && (data.rows.some((r) => r.automatic) || channels.some((c) => c.account)) && <Button className="check" busy={busy} onClick={() => void check()}>{!busy && <Icon name="refresh" />}{busy ? "Asking the networks" : "Check now"}</Button>}
+          <Link to="/metrics/reports" className="button normal">Reports</Link>
           {(customers || channels.length > 0) && <Menu end className="button primary" button={<><Icon name="download" />Download</>} groups={downloads} />}
         </div>
       </div>

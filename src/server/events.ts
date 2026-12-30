@@ -35,7 +35,7 @@ interface Stored extends WatchSettings { /** Since when the phone is told. */ si
 const START: Stored = { ...WATCH_START, since: 0, month: "", dollars: 0, unknown: false, judgedAt: null, problem: null, forgiven: {} };
 export interface ChannelPlace { id: number; competitor_id: number; kind: PlaceKind; url: string; read_at: number | null; profile: string | null }
 /** Something for the phone. The same `about` is never sent twice. */
-export interface ForPhone { about: string; text: string }
+export interface ForPhone { about: string; text: string; /** The page behind the button. */ to?: string }
 
 const verdict = z.object({
   events: z.array(z.object({

@@ -10,6 +10,7 @@ import { postName, showLocal } from "../format.ts";
 import { MediaThumb, TargetResult } from "../posts.tsx";
 import { PostResult } from "../results.tsx";
 import { go, Link, usePath, useTyped } from "../router.tsx";
+import { SpeakButton } from "../spoken.tsx";
 import { Badge, Button, Field, Loading, Notice, TARGET_STATUS, useLoad } from "../ui.tsx";
 
 const DAY = 86_400_000;
@@ -68,7 +69,7 @@ export function Posts() {
 
   return (
     <>
-      <div className="page-head"><h1>Posts</h1><Link to="/calendar" className="button quiet">Calendar</Link></div>
+      <div className="page-head"><h1>Posts</h1><div className="row"><SpeakButton /><Link to="/calendar" className="button quiet">Calendar</Link></div></div>
       {nothingYet ? <Notice title="There are no posts yet">Ask for one in the <Link to="/chat">chat</Link>, or <Link to="/posts/new">write it yourself</Link>.</Notice> : (
         <>
           <nav className="tabs" aria-label="Where the posts stand">

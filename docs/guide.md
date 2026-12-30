@@ -63,9 +63,46 @@ The next plan knows what became of the last one: how the posts did, what you thr
 
 One plan asks your AI model about four times, or five with a video, and the page shows what it cost. The monthly limit in **Settings** applies. Your business profile, your latest posts and their numbers go to the AI provider you chose. Channels that take only videos (YouTube and TikTok) get only the draft with the video. You can switch videos in the plan off.
 
+## Posting times
+
+**Calendar**, **Posting times** keeps the days and hours at which you usually post, up to 21 for each channel. When a channel has at least five posts with numbers, the app suggests times that did clearly better than your others. With few posts these are good guesses, not proof. Press one to add it.
+
+In a post, **Next free time** then fills in the first of these times that no other post of the channel has within an hour. Drafts count as taken too. With several channels, the app prefers a time that suits all of them, if it comes within a week of the first one. The weekly plan uses your posting times as well, and you can ask in the chat: “When is the next free time for Instagram?” A time only fills in the date. The post still waits for your yes.
+
+## Ideas
+
+**Ideas** shows what you can take from your website and your videos, from your own posts, and from what people write to you. The app finds and counts by itself. Your AI writes about new articles once you have added your website, and does everything else only when you press a button.
+
+- **From your website and YouTube:** add your website or blog, up to five, or your connected YouTube channel. The app looks about once an hour. When there is a new article or video, it prepares one draft for your channels, with the link and your next free posting time. The draft waits for your yes. What was there before you added the page does not start by itself, but **Write a draft** works for that too. One look makes at most three drafts. Choose the channels for each page, or switch the drafts off and only see the list. The website needs a news list (RSS or Atom). Most blogs have one, and the app finds it by itself.
+  - Your AI writes the drafts about articles, and the page shows what the last one cost.
+  - Drafts about videos cost nothing. The app takes the title, the first lines and the link, because YouTube's rules do not say whether an AI may read them. Titles that could not be read again for 29 days are removed from the list.
+  - Instagram and other channels that need a picture are left out, and the app says so. Add a picture in the post, and then the channel.
+- **In the news:** add up to eight websites that write about your trade or your town. They need a news list (RSS or Atom). Press **Find what fits**, and your AI picks the news that fits the topics that work for you.
+  - The app counts, not the AI: on how many of your websites a topic stands, and how much better your own posts about such a topic did. A topic without your own numbers says **New for you**.
+  - Your AI sees only the headlines and the first words. Open the news yourself before you post about it.
+  - It is told to leave out accidents, crimes, illness and politics. News older than seven days does not count.
+  - **Look by itself every 3 days** is off until you switch it on. It asks your AI only when there are new headlines. The page shows what the last look cost.
+
+- **What people ask:** a list of the questions, complaints and wishes from your Inbox, those of the last 90 days, most people first. The app counts the people, not the AI. If your Business page does not hold the answer yet, the app says so. **Write a post** opens a new post with the idea, and **Put into the weekly plan** keeps it for the next plan. It needs at least three comments. Names, email addresses and phone numbers do not go to the AI.
+- **Good old posts:** posts that did clearly better than usual and are at least 90 days old. **Write it new** makes a draft with new words, for the channels it had and with the same picture. The AI is told to leave out old dates, prices and offers. Look at the draft closely all the same, because it can miss one. The old post stays as it is, and is not suggested again for half a year.
+- **Why it worked:** your AI compares your strongest posts with ordinary ones of the same channel, and notes what to do again. These are good guesses, not proof. Change a note, remove it, or add your own. The weekly plan, the chat and the **Write** button use the newest eight, yours first.
+
+A channel needs five posts with numbers before the app can compare. **By itself**, at the end of the page, lets your AI look for new questions and explain new strong posts once a week. This is off until you switch it on, and a week without anything new costs nothing.
+
 ## Posts
 
+### Speak a post
+
+Press **Speak a post** on **Home** or under **Posts**, say what is new, and press again. Your words appear in a text field, where you can correct them. You can add photos, or just type. **Write the post** makes one draft with a version for every channel. Name a time or a channel if you like, for example “on Friday at six, only on Facebook”. Nothing goes online without your yes. The microphone needs what stands under [Speaking instead of typing](#speaking-instead-of-typing).
+
+### All posts
+
 **Posts** lists everything you wrote, planned and published. The tabs show where a post stands: needs you, drafts, to approve, planned, published, deleted. Below them you can search for words and filter by channel, date, kind of post and campaign, and put the posts with the most responses or views first. Every post has its **Edit** and **Delete** buttons.
+
+### The first words, and how a text reads
+
+- **Other opening lines**, below the text of a post, lets your AI write up to five other beginnings: a question, a small scene, what people get, a fact, something unexpected. Choose one, and only the beginning changes. Read on from there, because the next sentence should still follow well.
+- **Easy to read** or **Hard to read** stands below the text, with tips: a sentence that is too long, a first line that apps cut off, a long block, many capitals. The app works this out itself, free and without an AI. It is a rule of thumb, and it does not judge languages that write without spaces.
 
 ## Settings for each network
 
@@ -114,6 +151,14 @@ The page has every number that a network gives to programs, for each post and fo
 Where a network tells nothing, copy the numbers from it with **Enter the numbers**. A number that a network does not tell stays "unknown", it is never shown as 0. Age, city and country of your followers are not included yet.
 
 **What works** and **Best time to post** compare times, days and kinds of posts. Each post is compared only with others in the same channel, and the comparison starts when a channel has five posts that are at least two days old. The chat assistant and the Write button use it too: for that, your best posts and their numbers go to the AI provider you chose.
+
+### Reports
+
+**Metrics**, **Reports** shows one week or one month on one page: posts, views, responses and new followers next to the time before, your best posts, every channel, and what to do next. The app counts it without an AI, so it costs nothing.
+
+Under **By itself** choose **Every week** (Monday at 8:00, about the week before) or **Every month** (on the 1st). It is off until you switch it on. The report can also come to your connected phone, and by email to one address that you type in, sent through your own connected mail account. If the computer was off, the report comes when you open the app again. **Print or PDF** saves it.
+
+Views and responses of YouTube stand on their own and are not added up with the others, because YouTube's rules do not allow it. The newest posts still collect views after the report is made, so **Metrics** may show more later. The app keeps the last 60 reports.
 
 ## Competitors
 
@@ -285,11 +330,24 @@ Every picture gets a description for people who cannot see it, and most networks
 
 OpenAI may ask you to verify your organisation before it makes pictures. The app tells you when that is the case.
 
+### Picture series
+
+**Make a picture series** in a post puts your text on two to eight slides that people swipe through. The app draws them itself, so the pictures cost nothing.
+
+- **The words:** the slides start with the sentences of your post. **Write the slides** lets your AI write them, which costs a little. You can change every word, and add, move or remove slides.
+- **The look:** in your colour, light or dark, with your name on every slide, a picture on the slides you like, and your logo on the last one.
+- **The shape:** each channel gets the shape that suits it best, or you choose one for all.
+- **Later:** **Change the picture series** opens it again, as long as the post has at least one of its slides.
+
+Some networks take fewer pictures, for example four on Bluesky and Mastodon. The window tells you when you have more than one of your channels takes. Every slide gets a description with its words, for people who cannot see it.
+
 ## Short videos
 
 Everything you upload is kept on the pages **Pictures** and **Videos**, and **Use in a new post** there starts a post with it.
 
 **Videos** in the menu, or **Make a video** in a post, turns pictures and your own videos into an MP4 of up to 90 seconds, with music and a voice if you like. You can also ask for one in the **Chat**. It needs a new version of Chrome or Edge, and nothing has to be installed. [Short videos](videos.md) explains the steps, the prices, and what is not possible yet.
+
+**Subtitles and short clips:** on the page **Videos**, press **Choose a long video**, or **Subtitles and clips** at one that you uploaded. An AI writes down what is said, for about half a cent a minute, and suggests parts that work as short videos. You watch them, choose, and your computer cuts them, with the words in the picture if you like. In a post for YouTube or LinkedIn, **Take them from the sound** adds the subtitles. It needs an API key of OpenAI or Google Gemini. [How it works](videos.md#subtitles-and-short-clips).
 
 ## Editing photos and videos
 
@@ -299,6 +357,8 @@ Everything you upload is kept on the pages **Pictures** and **Videos**, and **Us
 
 **Contacts** is a list of your customers. Add them by hand, from a file, or from the Inbox with one click, and put them into groups.
 
+- **Regulars:** people who wrote at least three comments under two or more posts in the last 90 days. The app counts without AI. **Say thank you** opens their last comment, your AI can suggest the words without knowing the name, and it goes out only when you press **Send it**. The Inbox marks regulars too.
+- **Sign-up form:** a form for your website or as a link. People get an email first and confirm there, and only then they are in your contacts. It needs the app on a server.
 - **The app remembers who agreed to get emails,** when and how. It never writes to anybody else. Who asks for no more emails gets none, also when they stand in the next file.
 - **Follow-up emails:** a welcome, a “we miss you” for customers who have not bought anything for some time, or one email to a group. Your AI can write them. It never sees names or addresses.
 - **Nothing goes out without your yes.** You see who gets the email and what it says. If you like, you can allow a welcome or a “we miss you” email to go out by itself. When many people are due at once, the app asks you all the same.

@@ -59,7 +59,7 @@ function Wishes({ list, onChange }: { list: PlanPage["wishes"]; onChange: () => 
   return (
     <section className="card" aria-labelledby="wishes">
       <h2 id="wishes">For the next plan</h2>
-      <p className="muted">You put these here on the page <Link to="/competitors">Competitors</Link>. The next plan begins with the first three.</p>
+      <p className="muted">You put these here on the pages <Link to="/competitors">Competitors</Link> and <Link to="/ideas">Ideas</Link>. The next plan begins with the first three.</p>
       <ul className="plain-list">{list.map((w) => <li key={w.id} className="row between"><span>{w.topic}{w.why !== w.topic && <span className="of muted">{w.why}</span>}</span><Button kind="quiet" busy={busy} aria-label={`Take out: ${w.topic}`} onClick={() => void run(async () => { await api.delete(`/competitors/wishes/${w.id}`); onChange(); })}>Take it out</Button></li>)}</ul>
     </section>
   );
@@ -116,7 +116,7 @@ function Ready({ plan, studio, onChange, set }: { plan: Plan; studio: StudioStat
           <div className="card"><h3>What did not</h3><Findings list={bad} none="Nothing went badly." /></div>
           {trade.length > 0 && <div className="card"><h3>What works for your competitors</h3><Findings list={trade} none="" /></div>}
         </div>}
-        <p className="help">The app counts this itself. No AI takes part in it. <Link to="/metrics">See all numbers</Link></p>
+        <p className="help">The app counts this itself. No AI takes part in it. <Link to="/metrics">See all numbers</Link> or <Link to="/ideas">find out why a post worked</Link></p>
       </section>
     </>
   );

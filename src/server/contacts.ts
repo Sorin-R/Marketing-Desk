@@ -16,7 +16,7 @@ import { hasStopLink } from "./tools/mailer.ts";
 
 export interface ContactRow {
   id: number; name: string; greeting: string; email: string | null; phone: string; note: string; agreed_at: number | null; agreed_how: string; joined_at: number | null; last_order: string | null;
-  way: "hand" | "file" | "inbox"; network: string | null; handle: string | null; created_at: number; updated_at: number;
+  way: "hand" | "file" | "inbox" | "form"; network: string | null; handle: string | null; created_at: number; updated_at: number;
   found: FoundWay | null; found_network: string | null; found_post: number | null; found_name: string | null;
 }
 interface ViewRow extends ContactRow { stopped: number; permission: Permission; groups: string }
@@ -108,6 +108,17 @@ function clean(ctx: Ctx, i: ContactInput) {
   if (c.agreed && !c.how) throw new UserError("Write down how this person agreed, for example: signed up in the shop. You may have to prove it one day.");
   if (c.lastOrder !== null && (readDay(c.lastOrder, "dmy") !== c.lastOrder || c.lastOrder > todayOf(ctx))) throw new UserError("Enter the day of the last purchase. It cannot be in the future.");
   return c;
+}
+
+/** Somebody confirmed their address. What the owner wrote about them stays. Belongs into a transaction. */
+export function contactFromForm(ctx: Ctx, i: { email: string; name: string; group: string; how: string }): void {
+  const old = one<ContactRow>(ctx.db, "SELECT * FROM contacts WHERE email = ?", i.email), how = i.how.slice(0, 300), now = ctx.now();
+  if (!old) {
+    const id = insert(ctx, { name: i.name, greeting: "", email: i.email, phone: "", note: "", how, lastOrder: null, agreedAt: now, joinedAt: now }, { way: "form" });
+    return setGroups(ctx, id, cleanGroups([i.group]));
+  }
+  write(ctx, { ...old, name: old.name || i.name, agreed_at: now, agreed_how: how, joined_at: old.agreed_at === null || old.joined_at === null ? now : old.joined_at });
+  setGroups(ctx, old.id, cleanGroups([i.group]));
 }
 
 interface Where { way: ContactRow["way"]; network?: string; handle?: string; /** The post under which this person wrote. */ found?: FoundColumns }
@@ -272,7 +283,7 @@ export function contactOf(ctx: Ctx, network: string, author: string, saved: numb
 }
 
 /** Saves the person who wrote last. `same` is the contact that the owner recognised. */
-export function contactFromTalk(ctx: Ctx, talk: number, same: number | null): Contact {
+export function contactFromTalk(ctx: Ctx, talk: number, same: number | null, group = ""): Contact {
   const t = one<{ network: string; author: string; text: string; at: number; kind: keyof typeof TALK_KINDS | null; contact_id: number | null; post: number | null; post_text: string }>(
     ctx.db, `SELECT a.network, c.author, c.text, c.at, t.kind, t.contact_id, p.text AS post_text,
        (SELECT pt.post_id FROM post_targets pt WHERE pt.account_id = p.account_id AND pt.remote_id = p.remote_id LIMIT 1) AS post FROM talks t JOIN comment_posts p ON p.id = t.post_id JOIN accounts a ON a.id = p.account_id JOIN comments c ON c.talk_id = t.id AND c.own = 0
@@ -289,6 +300,7 @@ export function contactFromTalk(ctx: Ctx, talk: number, same: number | null): Co
       note: `${networkName(ctx, t.network)}, ${utcToLocal(t.at, timezone).slice(0, 10)}: ${t.text ? `“${t.text.slice(0, 1000)}”` : "a comment without words"}`,
     }, { way: "inbox", network: t.network, handle: t.author, found: t.post !== null ? readFound(ctx, { way: "channel", network: t.network, post: t.post }) : { found: "channel", found_network: t.network, found_post: null, found_name: t.post_text.trim() ? postName({ title: "", text: t.post_text }) : null } })
     : row(ctx, id).id;
+  setGroups(ctx, chosen, cleanGroups([group]));
   run(ctx.db, "UPDATE talks SET contact_id = ? WHERE id = ?", chosen, talk);
   return getContact(ctx, chosen);
 }
@@ -349,7 +361,7 @@ export function contactRoutes(app: Hono<any>, ctx: Ctx, read: <T extends z.ZodTy
     return c.json(whole(param(c)));
   });
   app.post("/api/inbox/:id/contact", async (c) => {
-    const { same } = await read(c, z.object({ same: z.number().int().nullable().default(null) }));
-    return c.json(contactFromTalk(ctx, param(c), same));
+    const { same, group } = await read(c, z.object({ same: z.number().int().nullable().default(null), group: text(GROUP_LENGTH).default("") }));
+    return c.json(contactFromTalk(ctx, param(c), same, group));
   });
 }

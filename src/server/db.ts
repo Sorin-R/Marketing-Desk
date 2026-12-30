@@ -478,6 +478,77 @@ export const MIGRATIONS: string[] = [
   ) STRICT;
   CREATE INDEX talk_mentions_at ON talk_mentions (at);
   `,
+  `
+  -- The page Ideas. What the own posts teach: "rule" is what to do again. "own": in the words of the owner. "gone": taken out, and kept so that its post is not explained twice.
+  CREATE TABLE lessons (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL, name TEXT NOT NULL, why TEXT NOT NULL, rule TEXT NOT NULL,
+    own INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  CREATE INDEX lessons_post ON lessons (post_id);
+  -- Old posts that were written new, or that the owner does not want to see again.
+  CREATE TABLE reruns (post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE, at INTEGER NOT NULL, new_post INTEGER REFERENCES posts(id) ON DELETE SET NULL, hidden INTEGER NOT NULL DEFAULT 0) STRICT;
+  CREATE INDEX reruns_new ON reruns (new_post);
+  -- What people ask in the Inbox. "comments": their numbers, as a list. "known": the business profile holds the answer.
+  CREATE TABLE questions (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, topic TEXT NOT NULL, kind TEXT NOT NULL, people INTEGER NOT NULL, brief TEXT NOT NULL, known INTEGER NOT NULL, comments TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  `,
+  `
+  -- The own website and the own YouTube, whose news become drafts. "account_id": the YouTube channel. "channels": where the drafts go, empty for the usual ones.
+  CREATE TABLE own_sources (
+    id INTEGER PRIMARY KEY, kind TEXT NOT NULL, address TEXT NOT NULL UNIQUE, name TEXT NOT NULL, account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+    auto INTEGER NOT NULL DEFAULT 1, channels TEXT NOT NULL DEFAULT '[]', read_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0, problem TEXT
+  ) STRICT;
+  -- state: old (was there before, or the owner decides), wait, writing, ready, failed, hidden.
+  CREATE TABLE own_news (
+    id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES own_sources(id) ON DELETE CASCADE, remote_id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL,
+    state TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL, UNIQUE (source_id, remote_id)
+  ) STRICT;
+  CREATE INDEX own_news_post ON own_news (post_id);
+  -- What the app counted for one week or month, as it was then. "phone": the bot may tell it. "mail": null, wait, sending, done, or what went wrong.
+  CREATE TABLE digests (
+    id INTEGER PRIMARY KEY, kind TEXT NOT NULL, from_day TEXT NOT NULL, to_day TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL,
+    phone INTEGER NOT NULL DEFAULT 0, mail TEXT, tries INTEGER NOT NULL DEFAULT 0, mail_at INTEGER NOT NULL DEFAULT 0, UNIQUE (kind, from_day)
+  ) STRICT;
+  `,
+  `
+  -- What is said in a film. "media_id": null when the film stayed on the owner's computer. "heard": so many seconds are written down. "lines": null until all of it is.
+  -- No number twice: an open window would take a new film for the deleted one.
+  CREATE TABLE films (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, media_id INTEGER UNIQUE REFERENCES media(id) ON DELETE CASCADE, size INTEGER NOT NULL, seconds REAL NOT NULL,
+    heard REAL NOT NULL DEFAULT 0, words TEXT NOT NULL DEFAULT '[]', lines TEXT, edited INTEGER NOT NULL DEFAULT 0, cost REAL NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  ) STRICT;
+  -- Parts of it that become short videos. "own": the owner chose or changed it. "media_id": the finished file.
+  CREATE TABLE film_clips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, film_id INTEGER NOT NULL REFERENCES films(id) ON DELETE CASCADE, start_at REAL NOT NULL, end_at REAL NOT NULL,
+    title TEXT NOT NULL, why TEXT NOT NULL DEFAULT '', own INTEGER NOT NULL DEFAULT 0, media_id INTEGER REFERENCES media(id) ON DELETE SET NULL
+  ) STRICT;
+  CREATE INDEX film_clips_film ON film_clips (film_id);
+  CREATE INDEX film_clips_media ON film_clips (media_id);
+  `,
+  `
+  -- What the owner decided about people who comment often. Who they are is counted anew each time.
+  CREATE TABLE regulars (network TEXT NOT NULL, author TEXT NOT NULL, thanked_at INTEGER, hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (network, author)) STRICT;
+  -- News websites that the owner chose, and what they wrote in the last days.
+  CREATE TABLE trend_sources (id INTEGER PRIMARY KEY, address TEXT NOT NULL UNIQUE, name TEXT NOT NULL, read_at INTEGER, next_at INTEGER NOT NULL DEFAULT 0, problem TEXT) STRICT;
+  -- "seen": the AI has looked at it.
+  CREATE TABLE trend_news (
+    id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES trend_sources(id) ON DELETE CASCADE, remote_id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0, UNIQUE (source_id, remote_id)
+  ) STRICT;
+  -- News that fit the business. "fits": what works for it and is close to this, in words. "news": the headlines, as a list.
+  CREATE TABLE trends (
+    id INTEGER PRIMARY KEY, at INTEGER NOT NULL, topic TEXT NOT NULL, why TEXT NOT NULL, fits TEXT NOT NULL, brief TEXT NOT NULL, news TEXT NOT NULL, papers INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
+  -- People who filled in the newsletter form. They are in the contacts only after they pressed the button behind the link in their email.
+  -- state: wait, sending, sent, unknown, failed, done. When it is done, the address is taken out here.
+  CREATE TABLE signups (
+    id INTEGER PRIMARY KEY, address TEXT NOT NULL, name TEXT NOT NULL, words TEXT NOT NULL, token TEXT NOT NULL UNIQUE, state TEXT NOT NULL, at INTEGER NOT NULL, sent_at INTEGER, done_at INTEGER,
+    attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0, error TEXT
+  ) STRICT;
+  CREATE INDEX signups_address ON signups (address);
+  `,
 ];
 /** The last step of the time when the app knew only one business. */
 export const ONE_BUSINESS = 15;

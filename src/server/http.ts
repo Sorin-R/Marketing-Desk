@@ -50,8 +50,19 @@ import { contactRoutes } from "./contacts.ts";
 import { salesRoutes } from "./sales.ts";
 import { followUpRoutes } from "./followups.ts";
 import { inboxRoutes } from "./inbox.ts";
+import { digestRoutes } from "./digest.ts";
+import { regularRoutes } from "./regulars.ts";
+import { ownNewsRoutes } from "./own-news.ts";
+import { trendRoutes } from "./trends.ts";
+import { joinHeaders, joinRoutes, signUpRoutes } from "./signup.ts";
 import { onlineRoutes } from "./online.ts";
 import { phoneRoutes } from "./phone.ts";
+import { learnRoutes } from "./learn.ts";
+import { openings } from "./openings.ts";
+import { slideRoutes } from "./slides.ts";
+import { slotRoutes } from "./slots.ts";
+import { filmRoutes } from "./films.ts";
+import { spokenRoutes } from "./spoken.ts";
 import { planRoutes } from "./plan.ts";
 import { returnRoute, signInRoutes } from "./signin.ts";
 import { pictureRoutes } from "./studio-routes.ts";
@@ -137,6 +148,7 @@ export function createApp(s: Services): Hono<Env> {
   app.onError(onError);
 
   const outside = editorSources(hub.editors);
+  app.use("/join/*", joinHeaders);
   app.use(
     secureHeaders({
       contentSecurityPolicy: { defaultSrc: ["'self'"], imgSrc: ["'self'", "data:", "blob:"], mediaSrc: ["'self'", "blob:"], styleSrc: ["'self'", "'unsafe-inline'"], scriptSrc: ["'self'", ...outside.scripts], frameSrc: outside.frames, objectSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'self'"], frameAncestors: ["'none'"] },
@@ -156,7 +168,9 @@ export function createApp(s: Services): Hono<Env> {
       const origin = c.req.header("origin");
       const own = origin !== undefined && URL.canParse(origin) && new URL(origin).host === c.req.header("host");
       const known = hub.env.publicUrl !== null && origin === hub.env.publicUrl;
-      if ((origin !== undefined && !own && !known) || c.req.header("sec-fetch-site") === "cross-site") throw new UserError("This request came from another website.", 403);
+      // The pages here ask the browser not to say where a request comes from. A form then says “null”, but the browser still tells that it is the same website.
+      const quiet = origin === "null" && c.req.header("sec-fetch-site") === "same-origin";
+      if ((origin !== undefined && !own && !known && !quiet) || c.req.header("sec-fetch-site") === "cross-site") throw new UserError("This request came from another website.", 403);
     }
     return next();
   });
@@ -173,7 +187,7 @@ export function createApp(s: Services): Hono<Env> {
   const list = bodyLimit({ maxSize: 6_000_000, onError: () => { throw new UserError("This file is too large. Please split it into smaller ones.", 413); } });
   const piece = bodyLimit({ maxSize: PART + 1_000, onError: () => { throw new UserError("This part of the file is too large.", 413); } });
   // The list of all pictures can be long. A clip is counted while it goes to the disk.
-  app.use("/api/*", (c, next) => (c.req.method === "POST" && /^\/api\/(videos\/clips|editor\/video)$/.test(local(c)) ? next() : local(c) === "/api/contacts/import" ? list(c, next) : c.req.method === "PUT" && local(c).startsWith("/api/device/move/") ? piece(c, next) : local(c) === "/api/device/move" ? large(c, next) : local(c) === "/api/media" || /^\/api\/(covers|papers|competitors\/finds|chats\/files|chats\/voice|skills\/read|media\/\d+\/fit|media\/\d+\/shape\/[a-z]+|videos\/\d+\/file|videos\/\d+\/voice\/[^/]+|videos\/music|videos\/clips\/\d+\/ready|editor\/photo)$/.test(local(c)) || local(c) === "/api/device/tools" ? large(c, next) : small(c, next)));
+  app.use("/api/*", (c, next) => (c.req.method === "POST" && /^\/api\/(videos\/clips|editor\/video)$/.test(local(c)) ? next() : local(c) === "/api/contacts/import" ? list(c, next) : c.req.method === "PUT" && local(c).startsWith("/api/device/move/") ? piece(c, next) : local(c) === "/api/device/move" ? large(c, next) : local(c) === "/api/media" || /^\/api\/(covers|series|papers|competitors\/finds|chats\/files|chats\/voice|skills\/read|media\/\d+\/fit|media\/\d+\/shape\/[a-z]+|videos\/\d+\/file|videos\/\d+\/voice\/[^/]+|videos\/music|videos\/clips\/\d+\/ready|films\/\d+\/heard|films\/\d+\/clips\/\d+\/file|editor\/photo)$/.test(local(c)) || local(c) === "/api/device/tools" ? large(c, next) : small(c, next)));
 
   const enter = (c: Context, user: User) => {
     const { token, maxAge } = auth.startSession(user);
@@ -195,6 +209,8 @@ export function createApp(s: Services): Hono<Env> {
   });
   app.post("/api/auth/login", async (c) => enter(c, await auth.login(await read(c, z.object({ name: z.string().max(60), password: z.string().max(200) })), source(c))));
 
+  // People who want the newsletter.
+  joinRoutes(app, { all: () => desk.each().filter((r) => !r.ctx.closed).map((r) => r.signUps), resting: () => resting(hub), source, now: hub.now });
   // People who got a letter, and the owner's computer. Neither has a session here.
   unsubscribeRoutes(app, (token) => {
     if (desk.all().some((b) => unsubscribe(b, token))) return;
@@ -519,6 +535,16 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
   onlineRoutes(app, r.online, read, param);
   planRoutes(app, r.planner, read, param);
   competitorRoutes(app, r.competitors, read, param);
+  learnRoutes(app, r.learn, read, param);
+  slideRoutes(app, { ctx, llm, read, param });
+  slotRoutes(app, ctx, read);
+  spokenRoutes(app, r.spoken, read);
+  filmRoutes(app, r.films, read);
+  digestRoutes(app, r.digests, read, param);
+  ownNewsRoutes(app, r.ownNews, read, param);
+  trendRoutes(app, r.trends, read, param);
+  regularRoutes(app, r.regulars, read);
+  signUpRoutes(app, r.signUps, read);
   inboxRoutes(app, r.inbox, read, param);
   contactRoutes(app, ctx, read, param);
   salesRoutes(app, ctx, read);
@@ -547,6 +573,7 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
     const files = mediaByIds(ctx, input.mediaIds);
     return c.json(await writePost(ctx, llm, { ...input, hasMedia: files.length > 0, film: files.some((f) => f.mime.startsWith("video/")) }, c.req.raw.signal));
   });
+  app.post("/api/write/openings", async (c) => c.json(await openings(ctx, llm, await read(c, z.object({ text: z.string().max(100_000), network: z.string().max(60).nullable() })), c.req.raw.signal)));
   app.post("/api/write/settings", async (c) => c.json(await fillIn(ctx, llm, await read(c, z.object({ title: z.string().max(300), text: z.string().max(100_000), targets, mediaIds })), c.req.raw.signal)));
 
   // Chat

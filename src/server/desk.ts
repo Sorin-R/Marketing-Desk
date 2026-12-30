@@ -11,19 +11,27 @@ import { Competitors } from "./competitors.ts";
 import { audit, type Ctx, type Hub, UserError } from "./context.ts";
 import { one, transaction } from "./db.ts";
 import { downloaderOf } from "./downloader.ts";
+import { Digests } from "./digest.ts";
 import { Editor } from "./editor.ts";
 import { FollowUps } from "./followups.ts";
 import { Inbox } from "./inbox.ts";
 import { Keys } from "./keys.ts";
+import { Learn } from "./learn.ts";
 import { Llm } from "./llm/service.ts";
 import type { Businesses } from "./move.ts";
 import { Online } from "./online.ts";
+import { OwnNews } from "./own-news.ts";
 import { contents } from "./parcel.ts";
 import { Phone } from "./phone.ts";
 import { Planner } from "./plan.ts";
 import { Publisher } from "./publisher.ts";
 import { Results } from "./results.ts";
+import { Regulars } from "./regulars.ts";
 import { SignIns } from "./signin.ts";
+import { SignUps } from "./signup.ts";
+import { Trends } from "./trends.ts";
+import { Films } from "./films.ts";
+import { Spoken } from "./spoken.ts";
 import { Studio } from "./studio.ts";
 import { Tools } from "./tools/service.ts";
 import { Videos } from "./videos.ts";
@@ -52,10 +60,18 @@ export class Running {
   readonly planner: Planner;
   readonly inbox: Inbox;
   readonly followups: FollowUps;
+  readonly regulars: Regulars;
+  readonly signUps: SignUps;
   readonly checker: Checker;
   readonly phone: Phone;
   readonly signIns: SignIns;
   readonly competitors: Competitors;
+  readonly learn: Learn;
+  readonly ownNews: OwnNews;
+  readonly trends: Trends;
+  readonly spoken: Spoken;
+  readonly films: Films;
+  readonly digests: Digests;
   /** The jobs in the background. Each one can say when it has nothing in its hands. */
   readonly workers: { idle(): Promise<unknown>; stop(): Promise<unknown> }[];
   /** Its part of the web interface. */
@@ -79,16 +95,25 @@ export class Running {
     this.planner = new Planner(ctx, this.llm, this.results);
     this.inbox = new Inbox(ctx, this.llm);
     this.followups = new FollowUps(ctx, this.llm);
+    this.regulars = new Regulars(ctx, this.llm, this.inbox);
+    this.signUps = new SignUps(ctx, this.llm);
     this.checker = new Checker(ctx, this.llm);
     this.phone = new Phone(ctx, this.publisher, this.llm, this.checker, taken);
     this.signIns = new SignIns(ctx);
     this.competitors = new Competitors(ctx, this.llm);
     ctx.competitors = this.competitors;
-    this.workers = [this.publisher, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.phone, this.checker, this.competitors];
+    this.learn = new Learn(ctx, this.llm);
+    this.ownNews = new OwnNews(ctx, this.llm);
+    this.trends = new Trends(ctx, this.llm);
+    this.spoken = new Spoken(ctx, this.llm);
+    this.films = new Films(ctx, this.llm);
+    this.digests = new Digests(ctx);
+    ctx.digests = this.digests;
+    this.workers = [this.publisher, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.checker, this.competitors, this.learn, this.ownNews, this.trends, this.spoken, this.digests];
   }
 
   start(): void {
-    for (const w of [this.publisher, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.phone, this.competitors]) w.start();
+    for (const w of [this.publisher, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.competitors, this.learn, this.ownNews, this.trends, this.digests]) w.start();
   }
 
   stop = (): Promise<unknown> => Promise.all(this.workers.map((w) => w.stop()));

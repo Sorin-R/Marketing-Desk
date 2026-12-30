@@ -282,7 +282,7 @@ export function ideaAnswer(asked: string) {
 }
 
 /** OpenAI's service for spoken words. Returns false for other addresses. */
-export const openAiVoice = (say: () => string | number, recordings: { name: string; type: string; size: number; keywords: string[] }[] = []) => async (req: Parameters<Handler>[0], res: http.ServerResponse): Promise<boolean> => {
+export const openAiVoice = (say: (seconds: number) => string | number, recordings: { name: string; type: string; size: number; keywords: string[] }[] = []) => async (req: Parameters<Handler>[0], res: http.ServerResponse): Promise<boolean> => {
   if (!req.path.endsWith("/audio/transcriptions")) return false;
   const no = (message: string, status = 400) => (reply(res, status, { error: { message, type: "invalid_request_error" } }), true);
   const form = await new Response(Buffer.from(req.json as string, "latin1"), { headers: { "content-type": req.headers["content-type"]! } }).formData();
@@ -293,12 +293,25 @@ export const openAiVoice = (say: () => string | number, recordings: { name: stri
   if (form.get("model") !== "gpt-transcribe" || form.get("response_format") !== "json") return no("Invalid model or format.");
   if (!/\.(flac|mp3|mp4|mpeg|mpga|m4a|ogg|wav|webm)$/.test(file.name)) return no(`Unrecognized file format: ${file.name}`);
   if (keywords.some((k) => /[<>\r\n]/.test(k))) return no("Invalid keywords.");
-  const said = say();
+  const said = say((file.size - 44) / 32_000);
   if (typeof said === "number") return no("The server had an error.", said);
   recordings.push({ name: file.name, type: file.type, size: file.size, keywords });
   reply(res, 200, { text: said, languages: [{ code: "en" }], usage: { type: "duration", seconds: 12 } });
   return true;
 };
+/** What the pretended AI chooses from the lines of a long video: a part that begins with a question, and then others that follow it. */
+export function clipsAnswer(system: string, asked: string) {
+  const lines = [...asked.matchAll(/^(\d+) \[(\d+):(\d\d)\] (.*)$/gm)].map(([, n, m, s, text]) => ({ n: Number(n), at: Number(m) * 60 + Number(s), text: text! }));
+  const most = Number(/at most (\d+) parts/.exec(system)?.[1] ?? 3), [, least = 20, longest = 60] = (/lasts (\d+) to (\d+) seconds/.exec(system) ?? []).map(Number);
+  const starts = [...lines.filter((l) => l.text.endsWith("?")), ...lines.filter((l, i) => i > 0 && /^\p{Lu}/u.test(l.text) && /[.!?]$/.test(lines[i - 1]!.text) && !l.text.endsWith("?"))], out: { first: number; last: number; title: string; why: string }[] = [];
+  for (const s of starts) {
+    if (out.length >= most) break;
+    const end = lines.filter((l) => l.at >= s.at + least && l.at < s.at + longest && /[.!?]$/.test(l.text))[0];
+    if (end && !out.some((o) => o.first <= end.n && s.n <= o.last)) out.push({ first: s.n, last: end.n, title: s.text.replace(/[.,!]$/, "").slice(0, 60), why: s.text.endsWith("?") ? "It begins with a question that many people know from their own kitchen." : "One clear tip that people can use the same day." });
+  }
+  return out;
+}
+
 /** What the pretended AI fills in where a network asks for it. */
 const SETTINGS: Record<string, string> = { tags: "soup, winter recipes, lunch", language: "en", topic: "Small business", excerpt: "Three warm soups for cold days, fresh every morning.", slug: "winter-soups", preview: "Warm up from 6 € at lunch" };
 
@@ -338,6 +351,16 @@ export const cleverEnough = (delay = 0): Handler => async (req, res) => {
   }
   if (system.startsWith("You help the business described below with the comments")) return streamAnswer(res, { text: JSON.stringify(inboxAnswer(asked)) }, delay);
   if (system.startsWith("The owner of the business described below makes posts")) return streamAnswer(res, { text: JSON.stringify(ideaAnswer(typeof last.content === "string" ? last.content : last.content.map((c: any) => c.text ?? c.type).join("\n"))) }, delay);
+  if (system.startsWith("You write the words for a series of slides")) {
+    const many = Number(/Write exactly (\d+) slides/.exec(asked)?.[1] ?? 6);
+    const middle = [["Onions first, and slowly", "They need twenty minutes on a small flame. Nobody hurries them."], ["Then the pumpkin", "Small ones have more taste than large ones."], ["Stock from the day before", "We cook it from what the kitchen has left."], ["Nutmeg at the very end", "It loses its smell when it cooks."], ["Bread from our own oven", ""], ["Taste, wait, taste again", "A soup is better after an hour."]];
+    return streamAnswer(res, { text: JSON.stringify({ slides: [{ title: "Why our soup takes a whole morning", text: "" }, ...middle.slice(0, many - 2).map(([title, text]) => ({ title, text })), { title: "Come and taste it at the counter", text: "We are looking forward to you." }] }) }, delay);
+  }
+  if (system.startsWith("You write other beginnings")) return streamAnswer(res, { text: JSON.stringify({ openings: [
+    { way: "question", text: "What makes a soup taste like home?" }, { way: "moment", text: "The kitchen is still dark, and the first pot is already on the stove." }, { way: "use", text: "A warm lunch, ready when you walk in." },
+    { way: "fact", text: "We cook every soup fresh in the morning." }, { way: "surprise", text: "The best part of our soup is the waiting." },
+  ] }) }, delay);
+  if (system.startsWith("You choose parts of a long video")) return streamAnswer(res, { text: JSON.stringify({ clips: clipsAnswer(system, asked) }) }, delay);
   if (system.startsWith("You plan short upright videos")) return streamAnswer(res, { text: JSON.stringify(videoAnswer(system, asked)) }, delay);
   if (system.startsWith("You check a post of the business")) return streamAnswer(res, { text: JSON.stringify(checkAnswer(system, asked)) }, delay);
   if (system.startsWith("You watch the competitors")) return streamAnswer(res, { text: JSON.stringify(rivalsAnswer(asked)) }, delay);

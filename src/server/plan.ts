@@ -15,8 +15,10 @@ import { all, one, run, transaction } from "./db.ts";
 import { LlmError } from "./llm/errors.ts";
 import type { Llm } from "./llm/service.ts";
 import { findNetwork } from "./networks.ts";
+import { playbook } from "./playbook.ts";
 import { createPost, deletePost, getPost, getPosts, putPicture } from "./posts.ts";
 import { channelKey, compare, load, type Results, resultsForAi } from "./results.ts";
+import { snap, useOf } from "./slots.ts";
 import { nextRun } from "./tools/schedule.ts";
 import { lookBack } from "./week.ts";
 import { fence, writePost } from "./write.ts";
@@ -234,7 +236,7 @@ export class Planner {
     const spots = places(ctx, films);
     const canFilm = films && spots.some((s) => s.about.takes_videos);
     const profile = describeBrain(getBrain(ctx));
-    /** What the owner put here on the page Competitors. */
+    /** What the owner put here on the pages Competitors and Ideas. */
     const wishes = ctx.competitors?.wishes().slice(0, IDEAS) ?? [];
 
     work.stage = "Choosing three things to do";
@@ -248,6 +250,7 @@ export class Planner {
           "The app shows the numbers of the findings itself, so write no numbers and no ids in “summary” and “why”, and claim no result that is not in the findings. If there is little to go by, say so.",
           wishes.length > 0 && "wanted_by_the_owner: the owner chose these topics for this week. Make the first ideas from them, one for each and in this order, and choose only the rest yourself.",
           trade.length > 0 && "Findings whose id begins with t come from the posts of competitors. Take only the topic or the form from them, always with the facts of this business. Never name a competitor, and never say in a post what others do.",
+          playbook(ctx).length > 0 && "learned_from_strong_posts: what the business has noted about posts that did well. Let it guide the form and the opening of the ideas where it suits them.",
           "Choose three different topics. Do not repeat posts of the last weeks or posts that are planned already. Suggest nothing like the ideas that the owner threw away, and build on earlier ideas that did well.",
           "Use only what the business profile says. Do not invent offers, prices, events, customers or news. If you mention a holiday or a season, be sure that it falls in this week and matters in the countries of the business.",
           "Channels: choose for each idea those that suit it and that do well. A channel that needs a picture needs a picture idea.",
@@ -273,6 +276,7 @@ export class Planner {
     const withFilm = canFilm ? ideas.find((i) => i.video.trim() && (!i.channels.length || spots.some((s) => s.about.takes_videos && i.channels.includes(s.id)))) : undefined;
     const still = spots.filter((s) => !s.about.takes_only_videos);
     let ready = 0;
+    const used: ReturnType<typeof useOf>[] = [];
     work.stage = "Writing the drafts";
     const drafts = await Promise.allSettled(ideas.map(async (i, n) => {
       // Without an idea for a picture, the draft would get stuck in a channel that needs one.
@@ -280,10 +284,13 @@ export class Planner {
       const fits = film ? spots.filter((s) => s.about.takes_videos) : still.filter((s) => i.picture.trim() || !s.about.needs_a_picture);
       const chosen = fits.filter((s) => i.channels.includes(s.id)).slice(0, 3);
       const targets: TargetInput[] = (chosen.length ? chosen : (fits.length ? fits : still).slice(0, 1)).map((s) => s.target);
+      // Fixed posting times of the owner count more than the hour that the AI would like.
+      const time = snap(ctx, times[n]!, targets, used);
+      used.push(useOf(targets, localToUtc(time, timezone)));
       const draft = await writePost(ctx, this.#llm, { brief: film ? `${i.brief}\n\nThe post has a short video, in which people see this: ${i.video.trim()}` : i.brief, targets, hasMedia: film || !!i.picture.trim(), film, onCost }, signal);
       work.stage = `Writing the drafts, ${++ready} of ${ideas.length} ready`;
       const about: IdeaContent = { title: i.title.trim(), why: honest(i.why, material), basis: findings.map((f) => f.id).filter((id) => i.based_on.includes(id)), ...(film ? { picture: "", words: "", shows: "", video: i.video.trim().slice(0, 3000) } : { picture: i.picture.trim(), words: i.words.trim().slice(0, 200), shows: i.picture_shows.trim() }) };
-      return { about, post: { title: draft.title, campaign: "", text: draft.text, mediaIds: [], targets: takeOver(targets, draft.versions), scheduledLocal: times[n]! } };
+      return { about, post: { title: draft.title, campaign: "", text: draft.text, mediaIds: [], targets: takeOver(targets, draft.versions), scheduledLocal: time } };
     }));
     signal.throwIfAborted();
     const failed = drafts.flatMap((d) => (d.status === "rejected" ? [d.reason as unknown] : []));

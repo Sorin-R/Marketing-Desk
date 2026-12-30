@@ -77,6 +77,7 @@ You can go on working while the pictures are copied. Then the app stops for a mo
 - **Tools** move too. Tools that you had installed on the server before come along with their data.
 - **AI on your computer**, for example with Ollama, cannot be reached from the server. Add another model there.
 - **The photo and video editor** must be connected again, because each of its keys works with one web address only. [The photo and video editor](editor.md) explains it at the end.
+- **The sign-up form** for your emails works only while the app runs on the server. On your computer, nobody could open it.
 - **Links to stop emails** work from the server, because it has a web address. Letters from a computer cannot have them.
 - A post that you deleted a channel from before the move cannot be joined with that channel again when you connect it anew.
 

@@ -15,6 +15,10 @@ import { ChannelChecks, type Checked, formProblem, newUsual, OptionFields, Optio
 import { addFiles, PicturePicker, POST_FILES, readyForPost, UploadButton, useStop } from "../uploads.tsx";
 import type { Video } from "../../shared/videos.ts";
 import { beside, EVERYTHING, NetworkFinder, parts } from "../networks.tsx";
+import { SeriesDialog, type SeriesWork } from "../series.tsx";
+import { NextFreeButton } from "../slots.tsx";
+import { OpeningsDialog, ReadingCheck } from "../openings.tsx";
+import { withOpening } from "../../shared/reading.ts";
 import { FitPicture, fitPicture, fitShape, PictureDialog, refuse, ShapesInPost, useStudio } from "../pictures.tsx";
 import { EditButton } from "../editor.tsx";
 import { ApproveDialog, Counter, FilesThere, MediaThumb, TargetResult, usesTitle } from "../posts.tsx";
@@ -116,6 +120,10 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
   const [covering, setCovering] = useState<string | null>(null);
   const [shaping, setShaping] = useState<{ item: MediaItem; to: Shape; key: string | null } | null>(null);
   const [papers, setPapers] = useState(() => new Map((post?.targets ?? []).flatMap((t) => (t.paper ? [[t.paper.id, t.paper.name] as const] : []))));
+  const [opening, setOpening] = useState(false);
+  /** The picture series: a new one, or a slide of the one that is changed. What was left in its window stays until the page is left. */
+  const [sliding, setSliding] = useState<{ open: number | null } | null>(null);
+  const [slideWork, setSlideWork] = useState<SeriesWork | null>(null);
   const stopWriting = useRef<AbortController | null>(null);
   const toast = useToast();
   const dirty = JSON.stringify(draft) !== JSON.stringify(start) || (post === null && draft.text !== "");
@@ -192,6 +200,12 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
     }
   });
   const upload = (files: FileList | null) => attach((put) => addFiles(files, setStep, true, put));
+  /** The slides stand where the old ones stood, else after what is there. */
+  const putSlides = (slides: MediaItem[]) => setDraft((d) => {
+    const at = d.media.findIndex((m) => m.series), rest = d.media.filter((m) => !m.series);
+    return { ...d, media: at < 0 ? [...rest, ...slides] : [...rest.slice(0, at), ...slides, ...rest.slice(at)] };
+  });
+  const oldSlide = draft.media.find((m) => m.series) ?? null;
   const networks = [...new Set(views.map((v) => spotOf(v.t.network, v.settled)))];
   const automatic = [...new Set(views.filter((v) => v.by === "app").map((v) => spotOf(v.t.network, v.settled)))];
   /** The work took a while, so the newest draft is changed, not the one from when it started. */
@@ -323,8 +337,10 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
             </Field>
             <div className="row between">
               <Counter text={shown} network={current ? networkById.get(current.network) : undefined} account={current?.accountId != null ? accountById.get(current.accountId) : undefined} hasMedia={draft.media.length > 0} />
+              {connections.length > 0 && shown.trim().length >= 20 && <Button kind="quiet" onClick={() => setOpening(true)}>Other opening lines</Button>}
               {current && (current.text !== null || current.title != null) && <Button kind="quiet" onClick={() => edit(tab, () => ({ text: null, title: null }))}>{view!.titled ? "Use the main title and text" : "Use the main text"}</Button>}
             </div>
+            <ReadingCheck text={shown} />
           </section>
 
           {view && (
@@ -334,6 +350,7 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
                 : !view.account ? <p className="muted">Connect the channel again to see its settings.</p>
                 : !fields.length ? <p className="muted">{view.name} has no settings for this kind of post.</p>
                 : <OptionFields key={view.key} network={view.t.network} account={view.account} settled={view.settled} has={has} own={view.t.options ?? null} set={(patch) => setOptions(view.key, patch)} special={{
+                  film: film ?? null,
                   cover: () => setCovering(view.key),
                   shape: (to) => { if (film && ![film, ...film.versions].some((m) => shapeOf(m) === to)) setShaping({ item: film, to, key: view.key }); },
                   paper: (m) => { if (m) setPapers((old) => new Map(old).set(m.id, m.name)); setOptions(view.key, { paper: m?.id }); },
@@ -362,12 +379,12 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
                       <span className="muted">{m.name}, {showSize(m.size)}</span>
                       <input aria-label={`Description of ${m.name}`} placeholder="Describe it for people who cannot see it" defaultValue={m.alt} maxLength={1500} onBlur={(e) => e.target.value !== m.alt && describe(m, e.target.value)} />
                       <FitPicture item={m} networks={automatic} onChange={(next) => swap(m, next)} />
-                      <ShapesInPost item={m} networks={networks} setup={studio?.setup ?? null} onChange={(next) => swap(m, next)} />
+                      {!m.series && <ShapesInPost item={m} networks={networks} setup={studio?.setup ?? null} onChange={(next) => swap(m, next)} />}
                       <FilmShapes item={m} uses={usesOf(m)} onOpen={(to) => setShaping({ item: m, to, key: null })} />
                     </div>
                     <div className="media-do">
                       <EditButton item={m} kind="quiet" disabled={uploading} onSaved={() => undefined} use={{ label: "Put it in the post", take: (next) => swap(m, next) }} />
-                      {studio?.setup && /^image\/(jpeg|png|webp)$/.test(m.mime) && <Button kind="quiet" aria-label={`Change ${m.name} with AI`} onClick={() => setDrawing(m)}>Change with AI</Button>}
+                      {!m.series && studio?.setup && /^image\/(jpeg|png|webp)$/.test(m.mime) && <Button kind="quiet" aria-label={`Change ${m.name} with AI`} onClick={() => setDrawing(m)}>Change with AI</Button>}
                       <Button kind="quiet" aria-label={`Remove ${m.name}`} onClick={() => change({ media: draft.media.filter((x) => x.id !== m.id) })}>Remove</Button>
                     </div>
                   </li>
@@ -378,9 +395,10 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
               <UploadButton busy={uploading} step={step} accept={POST_FILES} onFiles={upload}>Add files</UploadButton>
               <Button disabled={uploading} onClick={() => setChoosing(true)}>Choose from my files</Button>
               <Button onClick={() => setDrawing("new")}>Make a picture with AI</Button>
+              <Button disabled={uploading} onClick={() => setSliding({ open: oldSlide?.id ?? null })}>{oldSlide ? "Change the picture series" : "Make a picture series"}</Button>
               <Button busy={saving} disabled={writing || uploading || !(draft.text.trim() || draft.title.trim() || draft.media.length)} onClick={toVideo}>Make a video</Button>
             </div>
-            <p className="help">Pictures as JPG, PNG, GIF or WebP up to 50 MB, videos as MP4 or MOV up to 300 MB. Your files are also kept on the pages Pictures and Videos. “Make a video” turns this post and its pictures into a short video.</p>
+            <p className="help">Pictures as JPG, PNG, GIF or WebP up to 50 MB, videos as MP4 or MOV up to 300 MB. Your files are also kept on the pages Pictures and Videos. “Make a picture series” puts your text on several pictures to swipe through. “Make a video” turns this post and its pictures into a short video.</p>
           </section>}
         </div>
 
@@ -390,6 +408,7 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
             <label className="choice"><input type="radio" name="when" checked={draft.scheduledLocal === null} onChange={() => change({ scheduledLocal: null })} /> As soon as I approve it</label>
             <label className="choice"><input type="radio" name="when" checked={draft.scheduledLocal !== null} onChange={() => change({ scheduledLocal: `${utcToLocal(Date.now() + 86_400_000, settings.timezone).slice(0, 10)}T09:00` })} /> At a planned time</label>
             {draft.scheduledLocal !== null && <Field label="Date and time" help={settings.timezone.replaceAll("_", " ")}>{(p) => <input {...p} type="datetime-local" value={draft.scheduledLocal!} onChange={(e) => e.target.value && change({ scheduledLocal: e.target.value.slice(0, 16) })} />}</Field>}
+            <NextFreeButton targets={draft.targets} post={post?.id ?? null} current={draft.scheduledLocal} nameOf={nameOf} onPick={(scheduledLocal) => change({ scheduledLocal })} />
             <Field label="Campaign (optional)">{(p) => <input {...p} value={draft.campaign} maxLength={200} onChange={(e) => change({ campaign: e.target.value })} placeholder="Winter menu" />}</Field>
           </section>
           {views.length > 0 && (
@@ -405,6 +424,10 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
           </div>
         </aside>
       </div>
+      {opening && <OpeningsDialog text={shown} network={current?.network ?? null} onClose={() => setOpening(false)} onUse={(o) => { setText(withOpening(shown, o)); setOpening(false); }} />}
+      {sliding && <SeriesDialog post={{ title: draft.title, text: draft.text }} networks={networks} open={sliding.open} kept={slideWork} canWrite={connections.length > 0}
+        fewer={views.flatMap((v) => (v.account && v.account.limits.media < 8 && v.account.limits.mediaTypes.includes("image/jpeg") ? [{ name: v.name, most: v.account.limits.media }] : []))}
+        onClose={(w) => { setSlideWork(w); setSliding(null); }} onDone={(slides) => { putSlides(slides); setSlideWork(null); setSliding(null); toast(`${slides.length} slides are in the post.`); }} />}
       {drawing && <PictureDialog networks={networks} post={{ title: draft.title, text: draft.text }} change={drawing === "new" ? null : drawing} onClose={() => setDrawing(null)} onUse={(p) => { if (drawing === "new") setDraft((d) => (d.media.some((m) => m.id === p.id) ? d : { ...d, media: [...d.media, p] })); else swap(drawing, p); setDrawing(null); }} />}
       {covering && <CoverDialog film={film} title={film ? "Make a cover" : "Choose the main picture"} post={{ title: draft.title, text: draft.text }} places={covers} first={covering} onClose={() => setCovering(null)} onDone={({ keys, cover, at }) => {
         for (const p of covers) if (keys.includes(p.key)) { if (p.moment) { if (at !== null) setOptions(p.key, { coverAt: Math.round(at * 10) / 10 }); } else if (cover) setOptions(p.key, { cover: cover.id }); }

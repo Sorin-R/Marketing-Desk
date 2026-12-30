@@ -254,6 +254,8 @@ export interface Connector {
   inbox?: CommentDoor;
   /** Reads the public profile of another business and its newest posts, by the name in `Spot` of shared/competitors.ts. Without `creds` for networks that show it to everybody. */
   look?(ctx: ConnectorCtx, name: string): Promise<Look>;
+  /** The newest public videos of the own channel, also those that did not come from this app. */
+  latest?(ctx: ConnectorCtx): Promise<{ id: string; at: number; title: string; text: string; url: string }[]>;
   /** Public posts of anybody that contain these words, for each of them the newest first. All in one go, so that one sign-in is enough. */
   search?(ctx: ConnectorCtx, phrases: string[], since: number): Promise<Found[]>;
   /** Rules that are known without asking the network, for example a time limit. */

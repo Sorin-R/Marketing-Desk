@@ -91,7 +91,7 @@ const withVersions = (ctx: Ctx, rows: Stored[]): MediaRow[] => {
 };
 
 /** What the screens may know about a file. */
-export const mediaView = (m: MediaRow): MediaItem => ({ id: m.id, name: m.name, mime: m.mime, size: m.size, alt: m.alt, width: m.width, height: m.height, seconds: m.seconds, ai: m.ai, versions: m.versions.map(mediaView) });
+export const mediaView = (m: MediaRow): MediaItem => ({ id: m.id, name: m.name, mime: m.mime, size: m.size, alt: m.alt, width: m.width, height: m.height, seconds: m.seconds, ai: m.ai, versions: m.versions.map(mediaView), ...(m.made?.includes('"series"') && "series" in (JSON.parse(m.made) as object) && { series: true as const }) });
 export const folder = (ctx: Ctx) => path.join(ctx.env.dataDir, "media");
 export const mediaPath = (ctx: Ctx, row: MediaRow) => path.join(folder(ctx), row.file);
 
@@ -233,9 +233,9 @@ export async function addFilmShape(ctx: Ctx, id: number, to: Shape, bytes: Uint8
   return mediaView(getMedia(ctx, target));
 }
 
-/** The files that belong to one post only: covers that were drawn for it, and PDFs. They do not stand among the pictures. */
-const LOOSE = "(mime = 'application/pdf' OR json_extract(made, '$.cover') IS NOT NULL)";
-const NO_COVER = "(made IS NULL OR json_extract(made, '$.cover') IS NULL)";
+/** The files that belong to one post only: covers and picture series that were drawn for it, and PDFs. They do not stand among the pictures. */
+const LOOSE = "(mime = 'application/pdf' OR json_extract(made, '$.cover') IS NOT NULL OR json_extract(made, '$.series') IS NOT NULL)";
+const NO_COVER = "(made IS NULL OR (json_extract(made, '$.cover') IS NULL AND json_extract(made, '$.series') IS NULL))";
 /** Those that no post took after a day are of no use to anybody. */
 async function sweepLoose(ctx: Ctx): Promise<void> {
   for (const { id } of all<{ id: number }>(ctx.db, `SELECT id FROM media WHERE ${LOOSE} AND version_of IS NULL AND created_at < ?`, ctx.now() - 86_400_000)) if (!isUsed(ctx, id)) await removeMedia(ctx, id);
@@ -247,6 +247,19 @@ export async function addCover(ctx: Ctx, files: Uint8Array[], ai: boolean): Prom
   const { id } = await addMedia(ctx, "cover.jpg", files[0]!, { made: { cover: true, ai } });
   for (const f of files.slice(1)) await addMedia(ctx, "cover.jpg", f, { versionOf: id, made: { cover: true, ai } });
   return mediaView(getMedia(ctx, id));
+}
+/** A picture series that the browser drew. Every slide remembers the whole series, so that it can be changed later, whatever is taken out of the post. */
+export async function addSlides(ctx: Ctx, slides: { alt: string; files: Uint8Array[] }[], series: object, ai: boolean): Promise<MediaItem[]> {
+  if (slides.some((s) => s.files.some((f) => sniff(f) !== "image/jpeg"))) throw new UserError("A slide must be a JPG picture.");
+  await sweepLoose(ctx);
+  const out: MediaItem[] = [];
+  for (const [i, { alt, files }] of slides.entries()) {
+    const name = `slide-${i + 1}.jpg`, made = { series, ai };
+    const { id } = await addMedia(ctx, name, files[0]!, { alt, made });
+    for (const f of files.slice(1)) await addMedia(ctx, name, f, { alt, versionOf: id, made });
+    out.push(mediaView(getMedia(ctx, id)));
+  }
+  return out;
 }
 export async function addPaper(ctx: Ctx, name: string, bytes: Uint8Array): Promise<MediaItem> {
   await sweepLoose(ctx);

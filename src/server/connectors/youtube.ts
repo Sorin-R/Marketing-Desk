@@ -263,6 +263,14 @@ export const youtube: Connector = {
       posts: videos.map((v) => ({ id: v.id, at: Date.parse(v.snippet?.publishedAt ?? ""), text: v.snippet?.title ?? "", url: `https://www.youtube.com/watch?v=${v.id}`, form: "video" as const, numbers: { views: count(v.statistics?.viewCount), likes: count(v.statistics?.likeCount), comments: count(v.statistics?.commentCount) } as Reading["numbers"] })),
     };
   },
+  async latest(ctx) {
+    const c = (await channel(ctx, "contentDetails")) as Channel & { contentDetails?: { relatedPlaylists?: { uploads?: string } } };
+    const uploads = c.contentDetails?.relatedPlaylists?.uploads;
+    const list = uploads ? await read<{ contentDetails?: { videoId?: string } }>(ctx, `playlistItems?part=contentDetails&playlistId=${uploads}&maxResults=10`).catch((e: unknown) => { if (e instanceof YouTubeProblem && e.status === 404) return []; throw e; }) : [];
+    const ids = list.flatMap((i) => i.contentDetails?.videoId ?? []);
+    const videos = ids.length ? await read<{ id: string; snippet?: { title?: string; description?: string; publishedAt?: string }; status?: { privacyStatus?: string } }>(ctx, `videos?part=snippet,status&id=${ids.join(",")}`) : [];
+    return videos.filter((v) => v.status?.privacyStatus === "public").map((v) => ({ id: v.id, at: Date.parse(v.snippet?.publishedAt ?? ""), title: v.snippet?.title ?? "", text: v.snippet?.description ?? "", url: `https://www.youtube.com/watch?v=${v.id}` }));
+  },
   measures: { post: ["views", "likes", "comments"], words: { followers: "Subscribers", posts: "Videos" }, silent: "YouTube shows watch time and shares only in YouTube Studio." },
   async edit(ctx, post, { title, text }): Promise<Changed> {
     // YouTube empties everything that is not sent along, so the rest is read first.

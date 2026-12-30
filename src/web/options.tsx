@@ -10,6 +10,7 @@ import { FILM_SHAPES } from "./film-shape.tsx";
 import { showLocal } from "./format.ts";
 import { showTime } from "./moments.tsx";
 import { mediaUrl } from "./posts.tsx";
+import { SubtitlesDialog } from "./said.tsx";
 import { Button, Dialog, Field, useAction, useToast } from "./ui.tsx";
 import { UploadButton } from "./uploads.tsx";
 
@@ -73,17 +74,20 @@ function Answers({ f, value, onChange }: { f: OptionField; value: string[]; onCh
   );
 }
 
-function Captions({ f, value, onChange, cannot }: { f: OptionField; value: string; onChange: (v: string) => void; cannot?: string }) {
+function Captions({ f, value, onChange, cannot, film }: { f: OptionField; value: string; onChange: (v: string) => void; cannot?: string; film: MediaItem | null }) {
+  const [asking, setAsking] = useState(false);
   const [busy, run] = useAction();
   const count = value ? captionsIn(value).length : 0;
   const take = (files: FileList | null) => { const file = files?.[0]; if (file) void run(async () => { if (file.size > 400_000) throw new Error("This file is too large for subtitles."); onChange(await file.text()); }); };
   return (
     <div className="field"><span className="label">{f.label}</span>
       <div className="actions start">
+        {film && <Button onClick={() => setAsking(true)}>Take them from the sound</Button>}
         <UploadButton busy={busy} step="" many={false} accept=".srt,.vtt" onFiles={take}>{value ? "Choose another file" : "Choose a file"}</UploadButton>
         {value !== "" && <><span className="muted">{count} {count === 1 ? "line" : "lines"}</span><Button kind="quiet" onClick={() => onChange("")}>Remove</Button></>}
       </div>
       <p className={cannot ? "help warn-text" : "help"}>{cannot ? cannot.replace(/^./u, (c) => c.toUpperCase()) : f.help}</p>
+      {asking && film && <SubtitlesDialog item={film} onClose={() => setAsking(false)} onUse={(srt) => { setAsking(false); onChange(srt); }} />}
     </div>
   );
 }
@@ -148,7 +152,7 @@ function One({ f, network, account, values, set, usual, special }: { f: OptionFi
       if (f.key === "poll") return <Answers f={f} value={list} onChange={(next) => set({ poll: next })} />;
       return <Field label={f.label} help={`${f.help ?? ""} Put a comma between them.`.trim()} error={error}>{(p) => <ListInput {...p} value={list} placeholder={f.placeholder} onChange={(next) => set({ [f.key]: next })} />}</Field>;
     }
-    case "captions": return <Captions f={f} value={text} cannot={account?.cannot.captions} onChange={(next) => set({ [f.key]: next })} />;
+    case "captions": return <Captions f={f} value={text} film={special?.film ?? null} cannot={account?.cannot.captions} onChange={(next) => set({ [f.key]: next })} />;
     case "shape": return (
       <Field label={f.label} help="Without a choice, the app takes the version that suits the network best.">{(p) => (
         <select {...p} value={text} onChange={(e) => { set({ [f.key]: e.target.value }); if (e.target.value && e.target.value !== "same") special?.shape(e.target.value as Shape); }}>
@@ -175,7 +179,7 @@ function One({ f, network, account, values, set, usual, special }: { f: OptionFi
   }
 }
 
-interface Special { cover: () => void; shape: (to: Shape) => void; paper: (m: MediaItem | null) => void; paperName: string | null }
+interface Special { /** The video of the post. */ film: MediaItem | null; cover: () => void; shape: (to: Shape) => void; paper: (m: MediaItem | null) => void; paperName: string | null }
 
 /** The settings of a post on one channel. The rare ones wait behind one press. */
 export function OptionFields({ network, account, settled, has, own, set, special }: { network: string; account: Account; settled: Options; has: Has; own: Options | null; set: (patch: Patch) => void; special: Special }) {

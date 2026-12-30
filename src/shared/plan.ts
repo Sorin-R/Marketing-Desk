@@ -83,7 +83,7 @@ export interface PlanPage {
   weekly: { on: boolean; weekday: number; at: string; /** One of the three may come with a short video. */ videos: boolean; next: string | null };
   /** Whether a connected channel takes videos. */
   takesVideos: boolean;
-  /** What the owner put into the next plan on the page Competitors. */
+  /** What the owner put into the next plan on the pages Competitors and Ideas. */
   wishes: { id: string; topic: string; why: string }[];
 }
 

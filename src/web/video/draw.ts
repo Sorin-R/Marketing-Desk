@@ -8,9 +8,9 @@ import { mediaUrl } from "../posts.tsx";
 export interface Ready { image: ImageBitmap | OffscreenCanvas; readonly soft: OffscreenCanvas }
 /** Pictures by their number. Films by the name of their scene, because each scene shows another moment. */
 export type Pictures = Map<number | string, Ready>;
-type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';
+export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 /** Of a picture with several shapes, the one that suits this video best. */
@@ -52,7 +52,7 @@ function blurred(image: ImageBitmap | OffscreenCanvas): OffscreenCanvas {
   return soft;
 }
 
-const drawAt = (c: Pen, from: ImageBitmap | OffscreenCanvas, w: number, h: number, scale: number, x = w / 2, y = h / 2) =>
+export const drawAt = (c: Pen, from: ImageBitmap | OffscreenCanvas, w: number, h: number, scale: number, x = w / 2, y = h / 2) =>
   c.drawImage(from, x - (from.width * scale) / 2, y - (from.height * scale) / 2, from.width * scale, from.height * scale);
 
 /** Filling the screen is right as long as not much of the picture gets lost. */
@@ -61,7 +61,7 @@ const fills = (p: Ready, w: number, h: number, fit: Fit) => fit === "fill" || (f
 /** A little lighter or darker. */
 const towards = (colour: string, to: number, much: number) => `rgb(${(colour.slice(1).match(/../g) ?? []).map((x) => Math.round(parseInt(x, 16) * (1 - much) + to * much)).join(" ")})`;
 
-function ground(c: Pen, w: number, h: number, colour: string) {
+export function ground(c: Pen, w: number, h: number, colour: string) {
   const g = c.createLinearGradient(0, 0, w * 0.4, h);
   g.addColorStop(0, towards(colour, 255, 0.1));
   g.addColorStop(1, towards(colour, 0, 0.14));
@@ -123,9 +123,9 @@ function even(c: Pen, text: string, lines: string[], most: number): string[] {
   return best;
 }
 
-interface Block { lines: string[]; size: number; step: number; width: number; height: number }
+export interface Block { lines: string[]; size: number; step: number; width: number; height: number }
 /** Words as large as they can be in this space. */
-function block(c: Pen, text: string, weight: number, largest: number, smallest: number, most: number, tallest: number): Block {
+export function block(c: Pen, text: string, weight: number, largest: number, smallest: number, most: number, tallest: number): Block {
   for (let size = largest; ; size -= 2) {
     c.font = `${weight} ${size}px ${FONT}`;
     let lines = wrap(c, text, most);
@@ -133,7 +133,7 @@ function block(c: Pen, text: string, weight: number, largest: number, smallest: 
     if (size <= smallest || (lines.length * step <= tallest && lines.length <= (size > 60 ? 4 : 7))) { lines = even(c, text, lines, most); return { lines, size, step, width: Math.max(0, ...lines.map((l) => c.measureText(l).width)), height: lines.length * step }; }
   }
 }
-function write(c: Pen, b: Block, x: number, top: number, weight: number, ink: string, align: CanvasTextAlign = "center") {
+export function write(c: Pen, b: Block, x: number, top: number, weight: number, ink: string, align: CanvasTextAlign = "center") {
   c.font = `${weight} ${b.size}px ${FONT}`;
   c.fillStyle = ink;
   c.textAlign = align;
@@ -175,7 +175,7 @@ function words(c: Pen, plan: Lettering, s: Pick<Scene, "text">, w: number, h: nu
 }
 
 /** Behind white words the picture gets a little darker, so that they can be read on snow too. */
-function shade(c: Pen, plan: Pick<VideoPlan, "place">, w: number, h: number) {
+export function shade(c: Pen, plan: Pick<VideoPlan, "place">, w: number, h: number) {
   const g = c.createLinearGradient(0, 0, 0, h);
   const dark = (at: number, much: number) => g.addColorStop(at, `rgb(0 0 0 / ${much}%)`);
   if (plan.place === "top") { dark(0, 62); dark(0.55, 0); dark(1, 0); }
@@ -311,6 +311,35 @@ export function drawCover(c: Pen, p: Ready, how: CoverLook): void {
   if (!how.text.trim()) return;
   if (how.look === "clear") shade(c, how, w, h);
   words(c, { ...how, frame: h > w * 1.6 ? "story" : "wide" }, how, w, h, 1, w > h ? [170, 70, 0.62] : [140, 60, 0.4]);
+}
+
+export const LINE_LOOKS = { edge: "White with a dark edge", panel: "On a field in your colour" } as const;
+export type LineLook = keyof typeof LINE_LOOKS;
+export interface LineStyle { look: LineLook; place: VideoPlan["place"]; colour: string }
+/** What somebody says, as words in the picture. */
+export function drawLine(c: Pen, text: string, how: LineStyle): void {
+  if (!text.trim()) return;
+  const { width: w, height: h } = c.canvas, upright = h > w * 1.4;
+  const r = room({ frame: upright ? "story" : "wide" }, w, h), wide = w - 2 * Math.max(r.left, r.right), unit = Math.min(w, h) / 1080;
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const b = block(c, text, 700, (upright ? 62 : 54) * unit, 34 * unit, wide - 48 * unit, h * 0.2);
+  const top = how.place === "top" ? r.top : how.place === "middle" ? (h - b.height) / 2 : h - r.bottom - b.height, x = w / 2;
+  if (how.look === "panel") {
+    c.fillStyle = how.colour;
+    panel(c, x - b.width / 2 - 24 * unit, top - 14 * unit, b.width + 48 * unit, b.height + 28 * unit, 16 * unit);
+    write(c, b, x, top, 700, inkOn(how.colour));
+  } else {
+    c.font = `700 ${b.size}px ${FONT}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    c.lineWidth = b.size * 0.22;
+    c.strokeStyle = "rgb(0 0 0 / 82%)";
+    b.lines.forEach((l, i) => c.strokeText(l, x, top + b.step * (i + 0.5)));
+    write(c, b, x, top, 700, "#ffffff");
+  }
+  c.restore();
 }
 
 export const sizeOf = (plan: VideoPlan) => frame(plan.frame);

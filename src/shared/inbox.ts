@@ -58,6 +58,8 @@ export interface Talk {
   sending: boolean;
   /** The person who wrote last, if they are in the contacts. Not sure when only the name is the same. */
   contact: { id: number; name: string; sure: boolean } | null;
+  /** How often the person who wrote last commented in the last 90 days, if they are a regular. */
+  regular: number | null;
   /** The AI is looking at it right now. */
   reading: boolean;
 }

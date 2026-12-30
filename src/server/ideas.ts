@@ -26,6 +26,8 @@ export interface Idea {
   about: number | null;
   /** Otherwise the newest one that still waits, in case they mean it. */
   latest: number | null;
+  /** It was said in the browser, not on the phone. */
+  screen?: true;
 }
 export type Outcome =
   | { post: Post; fresh: boolean; notes: string[]; /** Channels that only wait for a picture. */ waiting: TargetInput[] }
@@ -37,7 +39,7 @@ const MEANWHILE = "This post was changed or approved in the meantime, so I left 
 
 const DAY = 86_400_000;
 /** These get a post only when the owner names them: letters to customers, whole articles, and a network where every post costs money. */
-const ONLY_NAMED = ["email", "wordpress", "x"];
+export const ONLY_NAMED = ["email", "wordpress", "x"];
 /** Networks for long texts. Such a post does not fit into a message, so the owner approves it in the app. */
 const LONG = ["email", "wordpress"];
 /** All versions together should fit into one message, or the owner could not approve them on the phone. */
@@ -117,7 +119,7 @@ export async function followIdea(ctx: Ctx, llm: Llm, idea: Idea, signal: AbortSi
 
   const read = await llm.json("writing", answer, {
     system: [
-      "The owner of the business described below makes posts for its channels from the phone. You read one message of the owner, typed or spoken, and note what they want. The app then does it. You publish nothing, and you approve nothing.",
+      `The owner of the business described below makes posts for its channels${idea.screen ? "" : " from the phone"}. You read one message of the owner, typed or spoken, and note what they want. The app then does it. You publish nothing, and you approve nothing.`,
       [
         "If a post is shown to you and the owner answered directly to it, the message is usually a change of this post. Without a direct answer, decide by what the message says: “shorter”, “without the price” or “on Monday instead” is a change, a new topic is a new post.",
         "A forwarded text or a note such as “new opening hours, from 9 now” is an idea for a post, even if it is not said.",
@@ -190,13 +192,13 @@ export async function followIdea(ctx: Ctx, llm: Llm, idea: Idea, signal: AbortSi
   const left = good.length ? checked.filter((c) => c.problems.length) : [];
   const targets: TargetInput[] = (good.length ? good : checked).map((c) => c.s.target);
   const draft = await writePost(ctx, llm, {
-    brief: [`Write a post from this idea. The owner of the business typed or spoke it on the phone, so correct slips and repetitions. ${aside}`, fence("idea", idea.words), about].filter(Boolean).join("\n"),
+    brief: [`Write a post from this idea. The owner of the business typed or spoke it${idea.screen ? "" : " on the phone"}, so correct slips and repetitions. ${aside}`, fence("idea", idea.words), about].filter(Boolean).join("\n"),
     targets, hasMedia: photos.length > 0, film: hasFilm(ctx, idea.media), longest: longest(targets),
   }, signal);
   const post = createPost(ctx, {
     title: draft.title, campaign: "", text: draft.text, mediaIds: idea.media, scheduledLocal: time?.local ?? null,
     targets: takeOver(targets, draft.versions),
   }, "agent", true);
-  if (left.length) notes.push(`Left out:\n${left.flatMap((c) => c.problems).join("\n")}\n${photos.length ? "In the app you can cut a photo and add the channel again." : "Send me a photo, and I put it in and add the channel."}`);
+  if (left.length) notes.push(`Left out:\n${left.flatMap((c) => c.problems).join("\n")}\n${photos.length ? "In the app you can cut a photo and add the channel again." : idea.screen ? "Add a photo to the post, and then the channel again." : "Send me a photo, and I put it in and add the channel."}`);
   return { post, fresh: true, notes, waiting: photos.length ? [] : left.map((c) => c.s.target) };
 }

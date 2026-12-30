@@ -2,7 +2,7 @@
 
 The app makes a short video from your pictures and from videos of your own, for example from your phone. A few words stand on the screen in your brand colours, a voice speaks if you want one, and your music plays under it. You watch it, change it, put it in a post and approve the post like any other.
 
-To cut or change a finished video by hand, use [the photo and video editor](editor.md).
+To cut or change a finished video by hand, use [the photo and video editor](editor.md). To get subtitles, or short clips from a long recording, see [subtitles and short clips](#subtitles-and-short-clips).
 
 ## Make one
 
@@ -32,6 +32,7 @@ Open **Videos** and press **Upload videos** at the top. The app takes **MP4** an
 
 - **Use in a new post**: starts a post with the whole video, without any change to what people see and hear.
 - **Start a video with it**: makes a scene of it, to cut it, write on it and add more scenes.
+- **Subtitles and clips**: writes down what is said, and cuts parts out of it. See [below](#subtitles-and-short-clips).
 
 **Files that networks do not take:** the app sends MP4 files of up to 50 MB. If yours is a MOV file or larger, your computer makes a fitting MP4 from it when you use it in a post. This takes a moment, so keep the page open. Nothing is cut off, and the picture has at most 1920 x 1080 points. It works for videos of up to 5 minutes. Your original stays as it is.
 
@@ -51,6 +52,36 @@ Write under **What can be seen in it?** what each video shows: the AI only reads
 Your videos are cut on your computer. They are not sent to an AI or to a video service.
 
 **From an iPhone:** its videos (HEVC) work if your computer can open them. If not, the app says so before it uploads anything. Then choose **Settings, Camera, Formats, Most Compatible** on the iPhone for new videos.
+
+## Subtitles and short clips
+
+For a talk, an interview, a lesson or anything else in which somebody speaks. An AI writes down what is said. From that you get subtitles, and suggestions for short clips.
+
+**Start with a long video:** open **Videos** and press **Choose a long video**. It can be up to three hours long and much larger than 300 MB, because the file stays on your computer. The app keeps only the words. If you come back another day, choose the same file once more to play and cut it.
+
+**Start with a video that is in the app already:** press **Subtitles and clips** under **Videos you uploaded**.
+
+Then:
+
+1. Press **Write down what is said**. The price stands below the button. Only the sound goes to the AI, not the picture, and silence is not sent. If something breaks off, press **Go on writing it down**: what is written down stays and is not paid again.
+2. Read the lines once and correct them. Names are often written wrong. Press a time to hear the line.
+3. Choose how long the clips should be, and press **Suggest parts**. Your AI reads the words and picks parts that make sense alone, with a title and a reason. It does not see the picture. **Choose a part myself** works without an AI.
+4. Press **Watch**. Move the start and the end by a second, or stop the video and press **Start here** or **End here**.
+5. Under **How the clips look**, choose the shape, which part of the picture stays, and how the subtitles look.
+6. Press **Make this clip** at the ones you like, and keep the page open. A clip of 22 seconds took about 10 seconds on the computer where this was tested.
+7. Press **Use in a new post**. Nothing is published until you approve the post. Finished clips are also under **Videos you uploaded**.
+
+A clip has 3 seconds to 5 minutes. If you change its start or end later, make it again. The older file stays among your videos.
+
+### Where subtitles go
+
+- **In the picture:** works on every network. Tick **Subtitles in the picture** for clips, or press **Make the video with subtitles** for a whole video of up to 5 minutes.
+- **As a file for the network:** YouTube and LinkedIn take subtitles that people can switch on and off. In the post, at the setting **Subtitles** of that channel, press **Take them from the sound**. LinkedIn takes only English ones, and YouTube wants to know the language of the video.
+- **As a file for you:** **Save as a subtitle file** gives you an .srt file for any other program.
+
+### How exact the times are
+
+It needs an API key of OpenAI or Google Gemini. A ChatGPT plan cannot listen. Google says when each word was spoken. OpenAI's model does not, so the app works it out from the pauses. In a test with a computer voice, every sentence began at the right moment within 0.2 seconds. With music or noise behind the voice it can be more. If all lines come too early or too late, open **The words come too early or too late?** below them.
 
 ## Your own photos
 
@@ -79,6 +110,9 @@ You do not want videos there? On the page **Weekly plan**, take the tick away at
 | A new picture | The price stands on the button, about $0.05 with OpenAI in good quality |
 | A computer voice | About $0.03 for a minute. The price stands under the button |
 | Your own voice, and music | Free |
+| Writing down what is said | About half a cent a minute with OpenAI, about a third of a cent with Google Gemini |
+| Suggesting short clips | A little. The AI reads all the words of the video |
+| Cutting clips, with or without subtitles | Free. Your computer does it |
 
 A sentence that was spoken once is not paid again. Only new or changed sentences are. Everything counts towards the monthly limit of that key.
 
@@ -132,6 +166,10 @@ A new version of **Chrome** or **Edge** on a computer. The browser makes the vid
 | The microphone cannot be used | Click the sign left of the web address, allow the microphone, and try again |
 | This computer cannot open this kind of video (HEVC) | Film with **Most Compatible** on the iPhone, or save the video as MP4 with H.264 |
 | This video is stored in many small pieces | Open it in a video program and save it as a normal MP4 file. Some recording programs write such files |
-| The video is larger than 300 MB | Cut it on your phone first |
-| This video has to become smaller for a post | It is longer than 5 minutes, and a MOV file or larger than 50 MB. Cut it on your phone, or show a part of it with **Start a video with it** |
+| The video is larger than 300 MB | Press **Choose a long video** on the page **Videos**, and cut the part out that you need |
+| This video has to become smaller for a post | It is longer than 5 minutes, and a MOV file or larger than 50 MB. Cut a part out of it with **Subtitles and clips** |
+| Writing down what is said needs an API key of OpenAI or Google Gemini | Add one in **Settings, AI models** |
+| This is another video | The words belong to one file. Choose the one with the name that is shown |
+| The browser cannot read the sound of this video | Save it as a normal MP4 file with AAC sound |
+| Your AI account cannot use the model that writes down speech | Look in your account at OpenAI or Google whether the key may use it |
 | The video was changed in the meantime | It is open in a second window. Load the page again |

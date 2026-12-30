@@ -7,6 +7,7 @@ import { useApp } from "./app.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { ago, JOB_PAGES, wordsFor } from "./jobs.ts";
 import { go, Link } from "./router.tsx";
+import { SpeakButton } from "./spoken.tsx";
 import { askChat } from "./tools.tsx";
 import { Button, Dialog } from "./ui.tsx";
 
@@ -58,6 +59,7 @@ export function AskBar() {
         <button type="submit" className="send" aria-label="Send" title={added.waiting ? "Wait until everything is added" : "Send"} disabled={nothing}><Icon name="send" /></button>
       </form>
       <div className="ideas">
+        <SpeakButton chip />
         {shown.map(([icon, name, ask]) => <button type="button" key={`${from}${name}`} className="idea" title={ask} onClick={() => { setText(ask); box.current?.focus(); }}><Icon name={icon} />{name}</button>)}
         <button type="button" className="idea other" onClick={() => setFrom((from + AT_ONCE) % IDEAS.length)}><Icon name="refresh" />Other ideas</button>
       </div>
@@ -123,8 +125,8 @@ export const Need = ({ icon, bad, title, children, to, action }: { icon: IconNam
 
 const PLACES: [icon: IconName, name: string, to: string, also: string][] = [
   ["plus", "New post", "/posts/new", "write create publish"], ["home", "Home", "/", "start overview"], ["inbox", "Inbox", "/inbox", "comments reviews answers"], ["chat", "Chat", "/chat", "assistant ask"],
-  ["plan", "Weekly plan", "/plan", "ideas week"], ["calendar", "Calendar", "/calendar", "planned dates"], ["posts", "Posts", "/posts", "drafts published search"], ["pictures", "Pictures", "/pictures", "photos images upload"], ["videos", "Videos", "/videos", "films clips upload"],
-  ["metrics", "Metrics", "/metrics", "numbers results charts views likes"], ["competitors", "Competitors", "/competitors", "others watch"], ["contacts", "Contacts", "/contacts", "customers people email"],
+  ["plan", "Weekly plan", "/plan", "week drafts"], ["bulb", "Ideas", "/ideas", "questions again old repeat why worked notes learn"], ["calendar", "Calendar", "/calendar", "planned dates"], ["posts", "Posts", "/posts", "drafts published search"], ["pictures", "Pictures", "/pictures", "photos images upload"], ["videos", "Videos", "/videos", "films clips upload"],
+  ["metrics", "Metrics", "/metrics", "numbers results charts views likes"], ["metrics", "Metrics: Reports", "/metrics/reports", "weekly monthly numbers email"], ["competitors", "Competitors", "/competitors", "others watch"], ["contacts", "Contacts", "/contacts", "customers people email"],
   ["channels", "Channels", "/channels", "networks connect facebook instagram"], ["tools", "Tools", "/tools", "build"], ["business", "Business", "/business", "profile company products"], ["settings", "Settings: AI models", "/settings", "openai key provider model test"],
   ["look", "Settings: Appearance", "/settings?tab=look", "dark light colour glass background design"], ["stop", "Settings: Publishing", "/settings?tab=publishing", "stop time zone late"], ["channels", "Settings: Your Wi-Fi", "/settings?tab=wifi", "phone tablet network open"], ["chat", "Settings: Your phone", "/settings?tab=phone", "telegram approve"], ["list", "Settings: Activity", "/settings?tab=activity", "history log"],
 ];

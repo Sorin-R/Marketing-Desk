@@ -14,7 +14,7 @@ export const makeReady = (item: MediaItem, progress: (part: number) => void, sto
     return { close: () => reel.close(), draw: async (c, at) => { if (await reel.show(Math.min(at, clip.film.seconds - 0.01))) c.drawImage(reel.canvas, 0, 0); } };
   }, progress, stop);
 
-const SIZES: Record<Shape, [number, number]> = { story: [1080, 1920], wide: [1920, 1080], square: [1080, 1080], portrait: [1080, 1350], tall: [1080, 1620] };
+export const SIZES: Record<Shape, [number, number]> = { story: [1080, 1920], wide: [1920, 1080], square: [1080, 1080], portrait: [1080, 1350], tall: [1080, 1620] };
 /** The whole film in another shape, for example upright. */
 export const makeShape = (item: MediaItem, to: Shape, how: { fit: Fit; focus: number }, progress: (part: number) => void, stop: AbortSignal): Promise<Blob> =>
   remake(item, (clip) => ({ ...aimFor(clip.film), width: SIZES[to][0], height: SIZES[to][1] }), (clip) => () => {

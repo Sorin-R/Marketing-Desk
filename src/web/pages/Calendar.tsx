@@ -5,6 +5,7 @@ import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { firstWeekday, postName, showLocal, showTime } from "../format.ts";
 import { go, Link } from "../router.tsx";
+import { SlotsDialog } from "../slots.tsx";
 import { Button, Loading, StatusBadge, useLoad } from "../ui.tsx";
 
 const DAY = 86_400_000;
@@ -15,6 +16,7 @@ export function Calendar() {
   const { settings } = useApp();
   const today = utcToLocal(Date.now(), settings.timezone).slice(0, 10);
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [times, setTimes] = useState(false);
   const { data: posts, error } = useLoad(() => api.get<Post[]>("/posts"), []);
   const days = useMemo(() => {
     const first = Date.parse(`${month}-01T00:00Z`);
@@ -38,8 +40,10 @@ export function Calendar() {
           <h2 className="month" aria-live="polite">{showLocal(`${month}-01T00:00`, { month: "long", year: "numeric" })}</h2>
           <Button aria-label="Next month" onClick={() => move(1)}>›</Button>
           <Button kind="quiet" onClick={() => setMonth(today.slice(0, 7))}>Today</Button>
+          <Button onClick={() => setTimes(true)}>Posting times</Button>
         </div>
       </div>
+      {times && <SlotsDialog onClose={() => setTimes(false)} />}
       <p className="muted">Times are in {settings.timezone.replaceAll("_", " ")}. You can change this in Settings.</p>
       <div className="calendar">
         {days.slice(0, 7).map((d) => <div key={d} className="weekday">{showLocal(`${d}T00:00`, { weekday: "short" })}</div>)}

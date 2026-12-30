@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { run } from "../src/server/db.ts";
 import { ABOUT, back, forward, keepDatabases, NEXT, OLD, PENDING } from "../src/server/swap.ts";
 import { type Machine, machineOf, Updates } from "../src/server/updates.ts";
@@ -234,4 +234,22 @@ describe.skipIf(!sh)("the helper on the server", { timeout: 60_000 }, () => {
       expect(r.log).not.toContain("compose stop");
     }
   });
+});
+
+test("nothing looks for a new version any more once the app is closed", () => {
+  vi.useFakeTimers();
+  try {
+    const { updates } = setup();
+    const look = vi.spyOn(updates, "look").mockResolvedValue();
+    updates.start();
+    updates.stop();
+    vi.advanceTimersByTime(2 * 3_600_000);
+    expect(look).not.toHaveBeenCalled();
+    updates.start();
+    vi.advanceTimersByTime(61_000);
+    expect(look).toHaveBeenCalledTimes(1);
+    updates.stop();
+  } finally {
+    vi.useRealTimers();
+  }
 });

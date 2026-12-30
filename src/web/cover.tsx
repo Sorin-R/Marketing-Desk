@@ -14,6 +14,11 @@ import { drawCover, loadPicture, prepare, type Ready } from "./video/draw.ts";
 export interface CoverPlace { key: string; name: string; shape: Shape; /** TikTok takes only a moment of the video, without words. */ moment: boolean }
 
 const SIZES: Record<Shape, [number, number]> = { wide: [1280, 720], story: [1080, 1920], square: [1080, 1080], portrait: [1080, 1350], tall: [1000, 1500] };
+/** A colour, with those of the business beside it. */
+export function ColourField({ value, colours, onChange }: { value: string; colours: string[]; onChange: (colour: string) => void }) {
+  return <Field label="Colour">{(p) => <div className="row colours"><input {...p} type="color" value={value} onChange={(e) => onChange(e.target.value)} />{colours.map((c) => <button key={c} type="button" className="plain" style={{ background: c }} aria-label={`Brand colour ${c}`} aria-pressed={c === value} onClick={() => onChange(c)} />)}</div>}</Field>;
+}
+
 type From = "moment" | "own" | "ai";
 
 function Preview({ of, ready, how, names }: { of: Shape; ready: Ready | null; how: Parameters<typeof drawCover>[2]; names: string }) {
@@ -112,7 +117,7 @@ export function CoverDialog({ film, title, post, places, first, onDone, onClose 
                 <div className="form-grid">
                   <Field label="Words stand">{(p) => <select {...p} value={look} onChange={(e) => setLook(e.target.value as WordLook)}>{Object.entries(WORD_LOOKS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}</Field>
                   <Field label="Place">{(p) => <select {...p} value={spot} onChange={(e) => setSpot(e.target.value as Spot)}>{Object.entries(PLACES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}</Field>
-                  {look !== "clear" && <Field label="Colour">{(p) => <div className="row colours"><input {...p} type="color" value={painted} onChange={(e) => setColour(e.target.value)} />{colours.map((c) => <button key={c} type="button" className="plain" style={{ background: c }} aria-label={`Brand colour ${c}`} aria-pressed={c === painted} onClick={() => setColour(c)} />)}</div>}</Field>}
+                  {look !== "clear" && <ColourField value={painted} colours={colours} onChange={setColour} />}
                 </div>
               )}
               <Field label="Picture">{(p) => <select {...p} value={fit} onChange={(e) => setFit(e.target.value as Fit)}>{Object.entries(FITS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}</Field>

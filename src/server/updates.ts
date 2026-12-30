@@ -51,6 +51,7 @@ export class Updates {
   #machine: Machine;
   #businesses: () => Ctx[];
   #timer: NodeJS.Timeout | undefined;
+  #first: NodeJS.Timeout | undefined;
   #work: { stage: string; done: Promise<void> } | null = null;
   #problem: string | null = null;
   /** Tests only. */
@@ -94,10 +95,12 @@ export class Updates {
       if (s.daily && this.#hub.now() - (s.lookedAt ?? 0) >= DAY) void this.look().catch(() => undefined);
     };
     this.#timer = setInterval(look, 3_600_000).unref();
-    setTimeout(look, 60_000).unref();
+    this.#first = setTimeout(look, 60_000).unref();
   }
   stop(): void {
     clearInterval(this.#timer);
+    // The app can be closed before its first look.
+    clearTimeout(this.#first);
   }
   idle = (): Promise<unknown> => Promise.resolve(this.#work?.done);
 

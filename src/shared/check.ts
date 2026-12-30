@@ -104,7 +104,7 @@ const weekdayOf = (name: string | undefined): number | null => {
   return WEEKDAYS.get(name.toLowerCase()) ?? (short >= 0 ? short : null);
 };
 
-function datesIn(text: string): Found[] {
+export function datesIn(text: string): Found[] {
   const found: Found[] = [];
   const add = (m: RegExpMatchArray, d: Omit<Found, "words" | "until">) => {
     const real = (day: number) => { const x = new Date(Date.UTC(d.year ?? 2024, d.month, day)); return x.getUTCMonth() === d.month && x.getUTCDate() === day; };

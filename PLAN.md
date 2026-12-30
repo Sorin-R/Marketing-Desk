@@ -57,7 +57,8 @@ flowchart LR
 - Pictures, short videos, and an editor for both
 - Weekly plan, metrics, inbox for comments and reviews, contacts, follow-up emails, sales tracking
 - Competitors: their public posts, what works for them, and changes on their websites
-- Tools that the assistant builds
+- Ideas from comments, old posts, the own website and the news, picture series, subtitles, short clips, and a sign-up form
+- Tools that the assistant builds, and use from other AI apps
 - Several businesses, approval on the phone, and moving everything between computer and server
 
 ## Next
@@ -89,5 +90,3 @@ In no fixed order. [Tell us](../../issues/new/choose) what would help your busin
 - Ready-made plans for restaurants, salons, shops, trades and others
 - Approval by clients, and reports with an agency's own logo
 - Ads with strict spending limits, where people approve every budget
-- News about competitors and trends in the area
-- Use from other AI apps

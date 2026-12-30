@@ -26,6 +26,7 @@ import { resultsForAi } from "./results.ts";
 import { MOST_ON, type Skill } from "../shared/skills.ts";
 import { ideaInput, type Learn, learnPrompt, suggestSkill } from "./skill-ideas.ts";
 import { getSkill, listSkills } from "./skills.ts";
+import { nextFor } from "./slots.ts";
 import { BUILDER_PROMPT, BUILDER_TOOLS, installedTools } from "./tools/agent-tools.ts";
 import { fence, WRITING_RULES } from "./write.ts";
 
@@ -123,6 +124,16 @@ export const TOOLS: AgentTool[] = [
       const { timezone } = getSettings(ctx);
       const at = (s: string | null) => (s ? localToUtc(s, timezone) : undefined);
       return { content: listPosts(ctx, { from: at(i.from_local), to: at(i.to_local), status: i.status ?? undefined, limit: 40 }).map(brief) };
+    },
+  }),
+  tool({
+    name: "next_free_time",
+    description: "The next posting time of the owner that no other post has, for one post in these channels. The owner sets fixed times for each channel on the page Calendar. Use it when a post should go out at the usual or next free time, one call for each post, after the post before it was saved.",
+    schema: z.object({ channels: z.array(z.object({ network: z.string(), account_id: z.number().int().nullable() })).min(1).max(20) }),
+    label: () => "Looked for the next free time",
+    run: async (i, ctx) => {
+      const next = nextFor(ctx, i.channels.map((c) => ({ network: c.network, accountId: c.account_id })));
+      return { content: next ? { scheduled_local: next.local, fixed_time_of: next.fits } : "The owner has set no fixed times for these channels, or all are taken. They can do that on the page Calendar, under Posting times." };
     },
   }),
   tool({
@@ -337,6 +348,7 @@ function systemPrompt(ctx: Ctx, recipe: ToolManifest["permissions"] | null, on: 
       "The button Edit beside a photo or video, on the pages Pictures and Videos and in a post, opens an editor where the owner changes a photo or cuts a video by hand. The owner chooses and connects it once in Settings, Photo and video editor. For now there is one, Qboboo, which needs a free key. You have no tool for it.",
       "The page Metrics shows the results as charts, for all channels or for the one chosen in the menu at its top, and its button Download saves them as an Excel or CSV file. Settings, Appearance changes the colours, the background, glass panels and light or dark. You cannot do either.",
       "The page Weekly plan makes three finished drafts from the results, one of them with a short video if a channel takes videos, once a week if the owner switches that on there. You cannot start it, but you can plan in the chat at any time.",
+      "The page Ideas has three parts: What people ask makes a list from the comments and reviews in the Inbox, Good old posts writes posts that did well and are at least 90 days old new as drafts, and Why it worked keeps notes from the strongest posts, which you see in read_results. You cannot press its buttons.",
       "The page Competitors shows what matters about other businesses as short points with a proof: changed prices, offers, new pages, posts that did far better than usual, and silence. Its part Cards has one card for each with facts, their proof and answers for customers who compare. Its part Prices has a table with their prices beside the own ones. Its part What works shows topics, hashtags, times and forms that do well for them, and puts a topic into the next weekly plan. Its part AI answers asks AI assistants the questions of customers and counts who is named. Its part Mentions counts how often people speak of the business and of the competitors on Bluesky, on Mastodon and in news lists that the owner adds; it is off until the owner presses Start counting. With Meta's free ad library, connected in its part Settings, the page of each competitor shows its ads on Facebook and Instagram. In its part Settings the owner chooses what to hear about, a monthly limit, and messages on Telegram. Its part Report shows one month with charts, and the button there saves it as a PDF. “Answer with a campaign” under a point makes several posts and an email from it, which wait for the owner. Only the owner adds or removes a competitor. Never copy their words, name them in a post or put them down.",
       "When the owner asks for a plan against their competitors: look at read_competitors and competitor_history first, say in a few sentences what you take from it, then make the posts with create_post, spread over the time they asked for. Show the own strong sides instead of answering prices with lower prices, and offer nothing that the business profile does not say.",
       "If posts have been published before, look at read_results first and let it guide topics, times and formats. Say in one sentence what you took from it. Take only real differences seriously, keep trying something new now and then, and never make up a number.",

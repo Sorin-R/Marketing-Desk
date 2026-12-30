@@ -6,6 +6,8 @@ import { api } from "../api.ts";
 import { apiAddress } from "../here.ts";
 import { useApp } from "../app.tsx";
 import { FollowUpEmails } from "../followups.tsx";
+import { RegularPeople } from "../regulars.tsx";
+import { SignUpForm } from "../signup.tsx";
 import { showLocal } from "../format.ts";
 import { ImportDialog } from "../import.tsx";
 import { go, Link, usePath, useTyped } from "../router.tsx";
@@ -21,20 +23,23 @@ const TONE: Record<Permission, "good" | "plain" | "warn"> = { yes: "good", no: "
 /** The customers, and the emails to them. What is chosen is part of the address, so that Back and bookmarks keep it. */
 export function Contacts() {
   const { query } = usePath();
-  const emails = query.get("show") === "emails";
+  const show = query.get("show") ?? "";
+  const tab = (key: string, name: string) => <button type="button" aria-current={show === key ? "page" : undefined} onClick={() => go(key ? `/contacts?show=${key}` : "/contacts")}>{name}</button>;
   const [importing, setImporting] = useState(false);
   const [turn, setTurn] = useState(0);
   return (
     <>
       <div className="page-head">
         <h1>Contacts</h1>
-        {!emails && <div className="actions"><Button onClick={() => setImporting(true)}>Add from a file</Button><Button kind="primary" onClick={() => openPerson("new")}>Add a person</Button></div>}
+        {!show && <div className="actions"><Button onClick={() => setImporting(true)}>Add from a file</Button><Button kind="primary" onClick={() => openPerson("new")}>Add a person</Button></div>}
       </div>
       <nav className="tabs" aria-label="Contacts">
-        <button type="button" aria-current={emails ? undefined : "page"} onClick={() => go("/contacts")}>People</button>
-        <button type="button" aria-current={emails ? "page" : undefined} onClick={() => go("/contacts?show=emails")}>Follow-up emails</button>
+        {tab("", "People")}
+        {tab("regulars", "Regulars")}
+        {tab("emails", "Follow-up emails")}
+        {tab("form", "Sign-up form")}
       </nav>
-      {emails ? <FollowUpEmails /> : <People key={turn} openFile={() => setImporting(true)} />}
+      {show === "regulars" ? <RegularPeople /> : show === "emails" ? <FollowUpEmails /> : show === "form" ? <SignUpForm /> : <People key={turn} openFile={() => setImporting(true)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} onDone={() => setTurn((n) => n + 1)} />}
     </>
   );
