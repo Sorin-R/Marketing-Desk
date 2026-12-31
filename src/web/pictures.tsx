@@ -282,7 +282,7 @@ export function PictureMaker({ setup, networks = [], wanted, post, change, onSta
 }
 
 /** Inside a post: make a picture for it, change one, or take one that exists. */
-export function PictureDialog({ networks, wanted, post, change, onUse, onClose }: { networks: string[]; wanted?: Shape[]; post: { title: string; text: string }; change: MediaItem | null; onUse: (p: Picture) => void; onClose: () => void }) {
+export function PictureDialog({ networks, wanted, post, change, useName = "Use this picture", onUse, onClose }: { networks: string[]; wanted?: Shape[]; post: { title: string; text: string }; change: MediaItem | null; useName?: string; onUse: (p: Picture) => void; onClose: () => void }) {
   const { data: studio, error } = useStudio();
   const { data: earlier } = useLoad(() => api.get<{ pictures: Picture[] }>("/pictures"), []);
   const [made, setMade] = useState<Picture | null>(null);
@@ -301,7 +301,7 @@ export function PictureDialog({ networks, wanted, post, change, onUse, onClose }
           <PictureSet item={made} />
           <p className="muted">Look closely before you use it: hands, writing and your product. It cost {cents(made.cost)}.</p>
           {working ? <p className="muted"><span className="spinner" aria-hidden /> The other shapes are being made.</p> : <div className="actions start">
-            <Button kind="primary" onClick={() => onUse(made)}>Use this picture</Button>
+            <Button kind="primary" onClick={() => onUse(made)}>{useName}</Button>
             <Button onClick={() => { setFrom(made); setMade(null); }}>Change it</Button>
           </div>}
         </div>

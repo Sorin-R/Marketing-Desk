@@ -9,6 +9,7 @@ import { cents, type StudioState, useStudio } from "../pictures.tsx";
 import { PostCard } from "../posts.tsx";
 import { PlannedVideo } from "../video/planned.tsx";
 import { Link } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 
 const DAY = { weekday: "long", day: "numeric", month: "long" } as const;
@@ -39,7 +40,7 @@ export function WeeklyPlan() {
   return (
     <>
       <div className="page-head">
-        <h1>Weekly plan</h1>
+        <Title help="plan">Weekly plan</Title>
         {plan && !making && !needs.length && <ConfirmButton kind="normal" tone="primary" busy={busy} confirm="Make a new plan" onConfirm={make}
           question={`Your AI looks at everything again and writes three new drafts. That costs ${plan.cost ? `about as much as the last plan, ${showMoney(plan.cost)}` : "a little at your AI provider"}.${open ? " The drafts that you see now are not lost. They stay on the page Posts." : ""}`}>Make a new plan</ConfirmButton>}
       </div>

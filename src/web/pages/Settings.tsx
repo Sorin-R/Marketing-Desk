@@ -14,11 +14,15 @@ import { PhoneSettings } from "../phone.tsx";
 import { cents, type StudioState } from "../pictures.tsx";
 import { go, usePath } from "../router.tsx";
 import type { LinkState } from "./ToolPage.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { UpdateSettings } from "../update.tsx";
 import { WifiSettings } from "../wifi.tsx";
 
 const TABS = [["ai", "AI models"], ["apps", "Other AI apps"], ["editor", "Photo and video editor"], ["look", "Appearance"], ["publishing", "Publishing"], ["phone", "Your phone"], ["wifi", "Your Wi-Fi"], ["server", "Your server"], ["email", "No more email"], ["login", "Login"], ["update", "Updates"], ["activity", "Activity"]] as const;
+
+/** The topic of the page Help for each part. */
+const HELP: Record<string, string> = { apps: "apps", editor: "editor", look: "look", publishing: "stop", phone: "phone", wifi: "wifi", server: "move", email: "unsubscribe", login: "login", update: "update" };
 
 export function Settings() {
   const { query } = usePath();
@@ -28,7 +32,7 @@ export function Settings() {
   const tab = tabs.find(([id]) => id === query.get("tab"))?.[0] ?? "ai";
   return (
     <>
-      <h1>Settings</h1>
+      <Title help={HELP[tab] ?? "key"}>Settings</Title>
       <div className="tabs" role="tablist" aria-label="Settings">{tabs.map(([id, label]) => <button type="button" key={id} role="tab" aria-selected={tab === id} onClick={() => go(`/settings?tab=${id}`)}>{id === "server" && state.mode === "server" ? "Your computer" : label}</button>)}</div>
       {tab === "ai" && <Models />}
       {tab === "apps" && <AiAppsSettings />}

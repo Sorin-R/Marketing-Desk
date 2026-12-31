@@ -5,6 +5,7 @@ import { api } from "../api.ts";
 import { showLocal } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { go, Link, usePath } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Button, ConfirmButton, Field, Loading, Notice, Segments, useAction, useLoad, useToast } from "../ui.tsx";
 
 const n = (value: number | null) => (value === null ? "–" : value.toLocaleString());
@@ -28,7 +29,7 @@ export function Reports() {
   });
   return (
     <>
-      <div className="page-head"><h1>Reports</h1><Link to="/metrics" className="button quiet no-print">Back to Metrics</Link></div>
+      <div className="page-head"><Title help="reports">Reports</Title><Link to="/metrics" className="button quiet no-print">Back to Metrics</Link></div>
       <p className="lead no-print">How your week or month went, in one page. It comes by itself, only to you. The app counts it without an AI, so it costs nothing.</p>
       <Choose key={JSON.stringify(data.settings)} data={data} set={set} />
       <div className="actions start no-print">

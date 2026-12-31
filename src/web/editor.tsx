@@ -1,7 +1,9 @@
 /** The window with the photo and video editor, and the buttons that open it. */
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { canEdit, EDITOR_IDS, EDITORS, type EditorId, type EditorPass, type EditorView, kindOf, needsMp4 } from "../shared/editor.ts";
+import type { SpokenFilm } from "../shared/said.ts";
 import type { MediaItem } from "../shared/types.ts";
+import type { VideoCard } from "../shared/videos.ts";
 import { api, errorText } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { whyNotHere } from "./editor-address.ts";
@@ -9,9 +11,10 @@ import { type Draft, type Handle, type Job, OPEN } from "./editor-kinds.ts";
 import { showMoment, showSize } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { colours, savedLook, shadeOf } from "./look.ts";
+import { PictureDialog } from "./pictures.tsx";
 import { mediaUrl } from "./posts.tsx";
 import { go, useUnsaved } from "./router.tsx";
-import { Badge, Button, Dialog, Loading, Notice, useAction } from "./ui.tsx";
+import { Badge, Button, Dialog, Loading, Notice, useAction, useLoad } from "./ui.tsx";
 import { PicturePicker, readyForPost, useInNewPost, useStop } from "./uploads.tsx";
 
 type Kind = "photo" | "video";
@@ -338,42 +341,90 @@ function ConnectFirst({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Looks first whether the editor is connected, so that nobody chooses a file for nothing. */
-function useEditor(): { busy: boolean; ask: (then: (editor: EditorId) => void) => void; first: ReactNode } {
+type Where = "ask" | "ai" | EditorId | "connect";
+interface EditProps {
+  item: MediaItem | null;
+  /** Something new may be in the app now. */
+  onSaved: (m?: MediaItem) => void;
+  use?: EditorProps["use"];
+  /** A post has its own window for pictures, because it knows the channels and the text. */
+  onAi?: () => void;
+  /** A slide of a series is changed in the series, where its words are. */
+  onSeries?: () => void;
+}
+
+/** Asks where to edit: with the tools of this app, or in the editor that is connected. An empty video goes to the editor at once. */
+function EditFlow({ item, onSaved, use, onAi, onSeries, onClose }: EditProps & { onClose: () => void }) {
+  const film = !!item && kindOf(item) === "video";
+  const { data, error } = useLoad(async () => {
+    const [view, own] = await Promise.all([api.get<EditorView>("/editor"), film ? api.get<{ videos: VideoCard[] }>("/videos") : null]);
+    // A video that was made here has scenes, which can still be changed.
+    return { used: view.used, made: own?.videos.find((v) => v.file?.id === item!.id)?.id ?? null };
+  }, []);
+  const [where, setWhere] = useState<Where>("ask");
   const [busy, run] = useAction();
-  const [missing, setMissing] = useState(false);
-  return {
-    busy, first: missing && <ConnectFirst onClose={() => setMissing(false)} />,
-    ask: (then) => void run(async () => { const { used } = await api.get<EditorView>("/editor"); if (used) then(used); else setMissing(true); }),
+  if (!data) return <Dialog key="wait" title="Edit" icon="pen" onClose={onClose}><Loading error={error} /></Dialog>;
+
+  const editor = data.used ?? EDITOR_IDS[0];
+  const there: Where = data.used ?? "connect";
+  const now = where === "ask" && !item ? there : where;
+  if (now === "connect") return <ConnectFirst onClose={onClose} />;
+  if (now === "ai") return <PictureDialog networks={[]} post={{ title: "", text: "" }} change={item} useName="Use in a new post" onClose={() => { onSaved(); onClose(); }} onUse={(p) => useInNewPost(p)} />;
+  if (now !== "ask") return <EditorWindow editor={now} item={item} use={use} onSaved={onSaved} onClose={onClose} />;
+
+  const series = !!item!.series && !!onSeries;
+  const leaves = use ? " You leave this post, so save it first." : "";
+  const about = series ? "Change the words, the colours and the order of the slides. This costs nothing."
+    : !film ? "Say what should be different, and your AI makes a new picture. You see the price first."
+    : data.made !== null ? `Change the scenes, the words, the voice and the colours. Then make the video again.${leaves}`
+    : `Add subtitles, or cut short clips from it.${leaves}`;
+  const here = () => {
+    if (series) { onClose(); return onSeries!(); }
+    if (!film) { if (!onAi) return setWhere("ai"); onClose(); return onAi(); }
+    if (data.made !== null) { onClose(); return go(`/videos/${data.made}`); }
+    void run(async () => { const { id } = await api.post<SpokenFilm>("/films", { media: item!.id }); onClose(); go(`/videos/films/${id}`); });
   };
+  const name = EDITORS[editor].name;
+  return (
+    <Dialog key="where" title="Where do you want to edit?" icon="pen" onClose={onClose}>
+      <p className="muted edit-name">{item!.name}</p>
+      <div className="edit-where">
+        <button type="button" data-first disabled={busy} onClick={here}>
+          <Icon name={film ? "videos" : "pictures"} />
+          <span><strong>Edit in Marketing Desk</strong><span className="help">{about}</span></span>
+        </button>
+        <button type="button" disabled={busy} onClick={() => setWhere(there)}>
+          <Icon name="pen" />
+          <span><strong>Edit in {name}</strong><span className="help">{film ? "Cut and change it by hand." : "Change it by hand."} The file goes to {name}.{!data.used && " Not connected yet."}</span></span>
+        </button>
+      </div>
+      <p className="help">The original stays as it is.</p>
+    </Dialog>
+  );
 }
 
 /** "Edit" on one photo or video. */
-export function EditButton({ item, use, onSaved, kind = "normal", disabled }: Pick<EditorProps, "use" | "onSaved"> & { item: MediaItem; kind?: "normal" | "quiet"; disabled?: boolean }) {
-  const editor = useEditor();
-  const [open, setOpen] = useState<EditorId | null>(null);
+export function EditButton({ item, kind = "normal", disabled, ...flow }: EditProps & { item: MediaItem; kind?: "normal" | "quiet"; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
   if (!canEdit(item)) return null;
   return (
     <>
-      <Button kind={kind} busy={editor.busy} disabled={disabled} aria-label={`Edit ${item.name}`} onClick={() => editor.ask(setOpen)}>Edit</Button>
-      {editor.first}
-      {open && <EditorWindow editor={open} item={item} use={use} onSaved={onSaved} onClose={() => setOpen(null)} />}
+      <Button kind={kind} disabled={disabled} aria-label={`Edit ${item.name}`} onClick={() => setOpen(true)}>Edit</Button>
+      {open && <EditFlow item={item} {...flow} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** The button at the top of the pages Pictures and Videos. */
 export function EditHere({ kind, onChanged }: { kind: "photos" | "videos"; onChanged: () => void }) {
-  const editor = useEditor();
-  const [choosing, setChoosing] = useState<EditorId | null>(null);
-  const [open, setOpen] = useState<{ editor: EditorId; item: MediaItem | null } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [open, setOpen] = useState<{ item: MediaItem | null } | null>(null);
   const photos = kind === "photos";
   return (
     <>
-      <Button busy={editor.busy} onClick={() => editor.ask(setChoosing)}><Icon name="pen" />{photos ? "Edit a photo" : "Edit a video"}</Button>
-      {editor.first}
-      {choosing && <PicturePicker use={photos ? "photo" : "film"} onClose={() => setChoosing(null)} onAdded={onChanged} onUse={(list) => { setChoosing(null); setOpen({ editor: choosing, item: list[0] ?? null }); }} />}
-      {open && <EditorWindow editor={open.editor} item={open.item} onSaved={onChanged} onClose={() => setOpen(null)} />}
+      <Button onClick={() => setChoosing(true)}><Icon name="pen" />{photos ? "Edit a photo" : "Edit a video"}</Button>
+      {choosing && <PicturePicker use={photos ? "photo" : "film"} onClose={() => setChoosing(false)} onAdded={onChanged} onUse={(list) => { setChoosing(false); setOpen({ item: list[0] ?? null }); }} />}
+      {open && <EditFlow item={open.item} onSaved={onChanged} onClose={() => setOpen(null)} />}
     </>
   );
 }

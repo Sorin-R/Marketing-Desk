@@ -11,6 +11,7 @@ import { MetaDialog } from "./MetaDialog.tsx";
 import { LinkedInDialog } from "./LinkedInDialog.tsx";
 import { SignInDialog } from "./SignInDialog.tsx";
 import { ThreadsDialog } from "./ThreadsDialog.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Notice, useAction, useToast } from "../ui.tsx";
 
 export function Channels() {
@@ -40,7 +41,7 @@ export function Channels() {
     });
   return (
     <>
-      <h1>Channels</h1>
+      <Title help="how">Channels</Title>
       <section aria-labelledby="mine">
         <h2 id="mine">Connected</h2>
         {!accounts.length && <p className="muted">Nothing is connected yet. Start with one from the list below.</p>}

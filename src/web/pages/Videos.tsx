@@ -8,6 +8,7 @@ import { EditButton, EditHere } from "../editor.tsx";
 import { showMoment } from "../format.ts";
 import { MediaThumb, mediaUrl } from "../posts.tsx";
 import { go, Link } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Field, Loading, useAction, useLoad, useToast } from "../ui.tsx";
 import { FILMS, PicturePicker, showLength, UploadButton, UploadHere, Uploads, useInNewPost } from "../uploads.tsx";
 import { keepOpen, openFile } from "../video/cut.ts";
@@ -38,7 +39,7 @@ export function Videos() {
   });
   return (
     <>
-      <div className="page-head"><h1>Videos</h1><div className="actions start"><EditHere kind="videos" onChanged={() => void reload()} /><UploadHere kind="videos" onChanged={reload} /></div></div>
+      <div className="page-head"><Title help="video">Videos</Title><div className="actions start"><EditHere kind="videos" onChanged={() => void reload()} /><UploadHere kind="videos" onChanged={reload} /></div></div>
       <p>Short videos from your pictures and your own videos, with a few words and a voice if you want one. They suit TikTok, reels on Instagram and Facebook, YouTube, LinkedIn and more. To post a video that is finished already, press “Upload videos”, then “Use in a new post”.</p>
       <section className="card ai" aria-labelledby="start">
         <h2 id="start">Start a video</h2>

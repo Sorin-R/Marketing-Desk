@@ -1,0 +1,38 @@
+/* The page Help, and the small sign beside the name of a page */
+.title { display: flex; align-items: center; gap: 4px; }
+.title .icon-button { translate: 0 2px; }
+.help-page { max-width: 900px; display: grid; gap: 18px; }
+.help-page > *, .help-page section { min-width: 0; }
+.help-page section:not(.card) { display: grid; gap: 14px; }
+.help-find label { display: block; font-weight: 600; margin-bottom: 6px; }
+.help-find input { width: 100%; max-width: 460px; min-height: 46px; }
+.help-find p { margin-top: 8px; }
+.help-key { max-width: 64ch; }
+.help-page b { font-weight: 620; background: color-mix(in srgb, var(--accent) 13%, transparent); border-radius: 5px; padding: 1px 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.help-page q { quotes: none; border-bottom: 1.5px dashed var(--accent); }
+.help-parts { columns: 2 330px; column-gap: 14px; }
+.help-parts .card { break-inside: avoid; margin: 0 0 14px; }
+.help-parts h2 { font-size: 1.08rem; }
+.help-parts ol { margin: 8px 0 0; padding-left: 2.1em; }
+.help-parts li { padding: 4px 0 4px 4px; }
+.help-parts li::marker, .help-topic ol li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.help-parts li a { text-decoration: none; }
+.help-parts li a:hover { text-decoration: underline; }
+.help-topic { display: grid; gap: 10px; scroll-margin-top: 4px; overflow-wrap: anywhere; outline: none; }
+.help-topic > * { min-width: 0; }
+.help-topic h3 { display: flex; gap: 12px; align-items: baseline; font-size: 1.2rem; }
+.help-topic h3 .number { color: var(--accent); font-variant-numeric: tabular-nums; flex: none; }
+.help-topic p, .help-topic li, .help-topic dd { max-width: 64ch; }
+.help-topic ol { margin: 4px 0 0; padding-left: 1.8em; display: grid; gap: 8px; line-height: 1.6; }
+.help-topic li { padding-left: 4px; }
+.help-topic dl { display: grid; gap: 10px; margin: 4px 0 0; }
+.help-topic dt { font-weight: 620; }
+.help-topic dd { margin: 0; }
+.help-topic .care { background: color-mix(in srgb, var(--warn) 13%, transparent); border-radius: 9px; padding: 10px 12px; }
+.help-topic .shot { justify-self: start; display: block; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: none; cursor: zoom-in; max-width: 100%; }
+.help-topic .shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.help-topic .shot img { display: block; width: auto; height: auto; max-width: 100%; max-height: 520px; }
+dialog:has(.help-large) { width: min(1420px, 96vw); max-width: none; }
+.help-large { overflow: auto; }
+.help-large img { display: block; max-width: 100%; height: auto; margin: auto; }
+@media (max-width: 700px) { .help-large img { max-width: none; width: 820px; } }

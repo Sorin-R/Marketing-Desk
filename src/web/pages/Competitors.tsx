@@ -22,6 +22,7 @@ import { go, Link, usePath } from "../router.tsx";
 import { AiAnswers } from "../asked.tsx";
 import { Mentions } from "../talk.tsx";
 import { Trade } from "../trade.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Menu, Notice, Segments, useAction, useLoad, useToast } from "../ui.tsx";
 import { AdOptions, LongAds, OneAds } from "../ads.tsx";
 import { count, FULL, hostOf, Out, Points, Seen, showDay, useIdea, WatchOptions } from "../watching.tsx";
@@ -72,7 +73,7 @@ export function Competitors() {
   return (
     <>
       <div className="page-head">
-        <h1>Competitors</h1>
+        <Title help="comp-add">Competitors</Title>
         {competitors.length > 0 && (
           <div className={open ? "toolbar" : "toolbar with-finder"}>
             <Which list={competitors} now={null} />

@@ -20,6 +20,7 @@ import { Channels } from "./pages/Channels.tsx";
 import { Chat } from "./pages/Chat.tsx";
 import { Competitors, OneCompetitor } from "./pages/Competitors.tsx";
 import { Contacts } from "./pages/Contacts.tsx";
+import { Help } from "./pages/Help.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Inbox } from "./pages/Inbox.tsx";
 import { Pictures } from "./pages/Pictures.tsx";
@@ -104,7 +105,7 @@ const GROUPS: { title?: string; pages: [to: string, label: string, icon: IconNam
   { pages: [["/", "Home", "home"], ["/inbox", "Inbox", "inbox"], ["/chat", "Chat", "chat"]] },
   { title: "Publish", pages: [["/plan", "Weekly plan", "plan"], ["/ideas", "Ideas", "bulb"], ["/calendar", "Calendar", "calendar"], ["/posts", "Posts", "posts"], ["/pictures", "Pictures", "pictures"], ["/videos", "Videos", "videos"]] },
   { title: "Results", pages: [["/metrics", "Metrics", "metrics"], ["/competitors", "Competitors", "competitors"], ["/contacts", "Contacts", "contacts"]] },
-  { title: "Set up", pages: [["/channels", "Channels", "channels"], ["/tools", "Tools", "tools"], ["/business", "Business", "business"], ["/settings", "Settings", "settings"]] },
+  { title: "Set up", pages: [["/channels", "Channels", "channels"], ["/tools", "Tools", "tools"], ["/business", "Business", "business"], ["/settings", "Settings", "settings"], ["/help", "Help", "help"]] },
 ];
 /** The ones at the thumb. All others are behind "More". */
 const ON_PHONE = ["/", "/inbox", "/chat", "/posts"];
@@ -277,6 +278,7 @@ function Page({ path }: { path: string }): ReactNode {
   if (path === "/channels") return <Channels />;
   if (path === "/business") return <Business />;
   if (path === "/settings") return <Settings />;
+  if (path === "/help") return <Help />;
   if (path === "/posts/new") return <PostPage key="new" id={null} />;
   const post = /^\/posts\/(\d+)$/.exec(path);
   if (post) return <PostPage key={post[1]} id={+post[1]!} />;

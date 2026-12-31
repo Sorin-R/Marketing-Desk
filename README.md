@@ -100,7 +100,7 @@ The Home page guides you through these:
 3. **Channels.** Connect one. Each form lists the steps for that network.
 4. **Chat** or **New post.** Prepare something, look at it, and approve it.
 
-[The guide](docs/guide.md) explains every page, and [all documents](docs/README.md) has the instructions for each network.
+In the app, the page **Help** shows every step with pictures. [The guide](docs/guide.md) explains every page, and [all documents](docs/README.md) has the instructions for each network.
 
 ## Safety
 

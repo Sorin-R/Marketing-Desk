@@ -3,6 +3,7 @@ import type { ToolDetail, ToolRequestView, ToolSummary } from "../../shared/tool
 import { api } from "../api.ts";
 import { go, Link } from "../router.tsx";
 import { askChat, Needs, RequestCard, ToolBadge } from "../tools.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, Loading, useAction, useLoad } from "../ui.tsx";
 
 export interface ToolList { tools: ToolSummary[]; waiting: ToolRequestView[]; examples: { id: string; name: string; description: string; added: boolean }[] }
@@ -16,7 +17,7 @@ export function Tools() {
   const examples = data.examples.filter((e) => !e.added);
   return (
     <>
-      <h1>Tools</h1>
+      <Title help="tools">Tools</Title>
       <form className="card ai" onSubmit={(e) => { e.preventDefault(); askChat(text.trim(), true); }}>
         <h2><label htmlFor="new-tool">What should the new tool do?</label></h2>
         <textarea id="new-tool" rows={2} required maxLength={4000} placeholder="Add a tool to send promotions by email" value={text} onChange={(e) => setText(e.target.value)} aria-describedby="new-tool-help" />

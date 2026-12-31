@@ -12,6 +12,7 @@ import { showLocal } from "../format.ts";
 import { ImportDialog } from "../import.tsx";
 import { go, Link, usePath, useTyped } from "../router.tsx";
 import { FoundFields, Purchases } from "../sales.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 
 const PAGE = 50;
@@ -30,7 +31,7 @@ export function Contacts() {
   return (
     <>
       <div className="page-head">
-        <h1>Contacts</h1>
+        <Title help="contacts">Contacts</Title>
         {!show && <div className="actions"><Button onClick={() => setImporting(true)}>Add from a file</Button><Button kind="primary" onClick={() => openPerson("new")}>Add a person</Button></div>}
       </div>
       <nav className="tabs" aria-label="Contacts">

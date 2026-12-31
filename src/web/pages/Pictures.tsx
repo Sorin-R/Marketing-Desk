@@ -5,6 +5,7 @@ import { api } from "../api.ts";
 import { EditButton, EditHere } from "../editor.tsx";
 import { showMoment } from "../format.ts";
 import { cents, NeedsPictureAi, orderShapes, PictureMaker, PictureSet, useStudio } from "../pictures.tsx";
+import { Title } from "../title.tsx";
 import { Button, ConfirmButton, Dialog, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { UploadHere, Uploads, useInNewPost } from "../uploads.tsx";
 
@@ -31,7 +32,7 @@ export function Pictures() {
   };
   return (
     <>
-      <div className="page-head"><h1>Pictures</h1><div className="actions start"><EditHere kind="photos" onChanged={() => void reload()} /><UploadHere kind="photos" onChanged={reload} /></div></div>
+      <div className="page-head"><Title help="picture">Pictures</Title><div className="actions start"><EditHere kind="photos" onChanged={() => void reload()} /><UploadHere kind="photos" onChanged={reload} /></div></div>
       {!studio.setup ? <NeedsPictureAi /> : (
         <section className="card ai" aria-labelledby="make" ref={top}>
           <div className="row between"><h2 id="make">{change ? "Change a picture" : "Make a picture"}</h2>{change && <Button kind="quiet" onClick={() => setChange(null)}>Start a new one instead</Button>}</div>

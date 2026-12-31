@@ -24,6 +24,13 @@ If the app has several editors one day, you can connect more than one. **Edit** 
 
 ## Edit
 
+The app first asks where you want to edit:
+
+- **Edit in Marketing Desk:** a photo is changed by your AI, from what you write. A video made in the app opens with its scenes. Any other video opens the page for subtitles and short clips. A picture series in a post opens with its slides.
+- **Edit in Qboboo:** the editor opens in a window of the app, and you change the file by hand.
+
+You begin in one of three places:
+
 - **From the top of the pages Pictures and Videos:** press **Edit a photo** or **Edit a video**, and choose a file or add a new one.
 - **From one photo or video:** press **Edit** beside it.
 - **In a post:** press **Edit** beside the picture or the video. At the end, press **Put it in the post**, and the new one takes the place of the old one.

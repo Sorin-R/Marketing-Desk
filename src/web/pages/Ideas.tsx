@@ -8,6 +8,7 @@ import { OwnNews } from "../own-news.tsx";
 import { mediaUrl } from "../posts.tsx";
 import { InTheNews } from "../trends.tsx";
 import { go, Link } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { useIdea } from "../watching.tsx";
 
@@ -30,7 +31,7 @@ export function Ideas() {
   const auto = (on: boolean) => void run(async () => set(await api.put<LearnView>("/learn/auto", { on })));
   return (
     <>
-      <div className="page-head"><h1>Ideas</h1></div>
+      <div className="page-head"><Title help="own-news">Ideas</Title></div>
       <p className="lead">Ideas for posts from what is there already: your new articles and videos, news that fits, your own good posts, and what people write to you.</p>
       {!data.hasAi && <Notice>The app finds the posts and counts by itself. To write and to read, it needs an AI model. <Link to="/settings">Add one in Settings</Link></Notice>}
       {data.problem && <Notice kind="bad" title="Your AI could not read it">{data.problem}</Notice>}

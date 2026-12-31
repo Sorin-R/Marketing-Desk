@@ -124,6 +124,7 @@ export const Need = ({ icon, bad, title, children, to, action }: { icon: IconNam
 );
 
 const PLACES: [icon: IconName, name: string, to: string, also: string][] = [
+  ["help", "Help", "/help", "how guide instructions topics learn"],
   ["plus", "New post", "/posts/new", "write create publish"], ["home", "Home", "/", "start overview"], ["inbox", "Inbox", "/inbox", "comments reviews answers"], ["chat", "Chat", "/chat", "assistant ask"],
   ["plan", "Weekly plan", "/plan", "week drafts"], ["bulb", "Ideas", "/ideas", "questions again old repeat why worked notes learn"], ["calendar", "Calendar", "/calendar", "planned dates"], ["posts", "Posts", "/posts", "drafts published search"], ["pictures", "Pictures", "/pictures", "photos images upload"], ["videos", "Videos", "/videos", "films clips upload"],
   ["metrics", "Metrics", "/metrics", "numbers results charts views likes"], ["metrics", "Metrics: Reports", "/metrics/reports", "weekly monthly numbers email"], ["competitors", "Competitors", "/competitors", "others watch"], ["contacts", "Contacts", "/contacts", "customers people email"],

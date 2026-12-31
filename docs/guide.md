@@ -1,6 +1,6 @@
 # Guide
 
-How to work with Marketing Desk, page by page. To install it, see the [README](../README.md).
+How to work with Marketing Desk, page by page. To install it, see the [README](../README.md). In the app, the page **Help** in the menu shows the same work step by step, with pictures.
 
 - **Every week:** [weekly plan](#weekly-plan), [posts](#posts), [settings for each network](#settings-for-each-network), [inbox](#inbox), [metrics](#metrics), [competitors](#competitors)
 - **Pictures and films:** [pictures](#pictures), [short videos](#short-videos), [editing](#editing-photos-and-videos)
@@ -351,7 +351,7 @@ Everything you upload is kept on the pages **Pictures** and **Videos**, and **Us
 
 ## Editing photos and videos
 
-**Edit** on the pages **Pictures** and **Videos** and in every post opens an editor in a window of the app. You choose and connect it in **Settings, Photo and video editor**. For now there is one, Qboboo, a service of another company with a free account and a key of your own. The file you open goes to Qboboo, and the result comes back as a new file. [The photo and video editor](editor.md) explains the steps, the limits and what is sent.
+**Edit** on the pages **Pictures** and **Videos** and in every post asks where you want to edit. **Edit in Marketing Desk** changes a photo with your AI, opens the scenes of a video you made here, or adds subtitles and cuts clips from any other video. The second choice opens an editor in a window of the app, where you work by hand. You choose and connect it in **Settings, Photo and video editor**. For now there is one, Qboboo, a service of another company with a free account and a key of your own. The file you open goes to Qboboo, and the result comes back as a new file. [The photo and video editor](editor.md) explains the steps, the limits and what is sent.
 
 ## Contacts
 

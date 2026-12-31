@@ -6,6 +6,7 @@ import { useApp } from "../app.tsx";
 import { firstWeekday, postName, showLocal, showTime } from "../format.ts";
 import { go, Link } from "../router.tsx";
 import { SlotsDialog } from "../slots.tsx";
+import { Title } from "../title.tsx";
 import { Button, Loading, StatusBadge, useLoad } from "../ui.tsx";
 
 const DAY = 86_400_000;
@@ -34,7 +35,7 @@ export function Calendar() {
   return (
     <>
       <div className="page-head">
-        <h1>Calendar</h1>
+        <Title help="calendar">Calendar</Title>
         <div className="row">
           <Button aria-label="Previous month" onClick={() => move(-1)}>‹</Button>
           <h2 className="month" aria-live="polite">{showLocal(`${month}-01T00:00`, { month: "long", year: "numeric" })}</h2>

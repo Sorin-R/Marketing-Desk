@@ -2,6 +2,11 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.4
+
+- **Help:** the whole guide is in the app now, with 77 topics, 52 pictures and a search. It is in the menu, and the question mark beside the name of a page opens the right topic
+- **Edit asks where:** choose between the tools of Marketing Desk and Qboboo for each photo and video
+
 ## 0.1.3
 
 - **Ideas:** a new page with three parts. **What people ask** makes a list of the questions, complaints and wishes in your Inbox. **Good old posts** writes posts that did well months ago new, as drafts. **Why it worked** notes what your strongest posts have in common, and the weekly plan, the chat and the Write button use it

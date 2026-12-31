@@ -10,6 +10,7 @@ import "./competitors.css";
 import "./editor.css";
 import "./look.css";
 import "./agent.css";
+import "./help/help.css";
 
 startLook();
 

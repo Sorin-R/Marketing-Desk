@@ -23,6 +23,7 @@ import { FitPicture, fitPicture, fitShape, PictureDialog, refuse, ShapesInPost, 
 import { EditButton } from "../editor.tsx";
 import { ApproveDialog, Counter, FilesThere, MediaThumb, TargetResult, usesTitle } from "../posts.tsx";
 import { go, Link, usePath, useUnsaved } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Button, ConfirmButton, Dialog, Field, Loading, Notice, StatusBadge, useAction, useLoad, useToast } from "../ui.tsx";
 
 interface Choice {
@@ -288,7 +289,7 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
 
   return (
     <>
-      <div className="page-head"><h1>{post ? "Edit post" : "New post"}</h1>{post && <StatusBadge status={post.status} />}</div>
+      <div className="page-head"><Title help="write" apart>{post ? "Edit post" : "New post"}</Title>{post && <StatusBadge status={post.status} />}</div>
       {published.length > 0 && <Notice title="Part of this post is already online">{published.map((t) => t.networkName).join(", ")} will not change. Your edits apply to the other channels only.</Notice>}
       <div className="editor">
         <div className="editor-main">
@@ -383,7 +384,7 @@ function Editor({ post, start, onSaved }: { post: Post | null; start: Draft; onS
                       <FilmShapes item={m} uses={usesOf(m)} onOpen={(to) => setShaping({ item: m, to, key: null })} />
                     </div>
                     <div className="media-do">
-                      <EditButton item={m} kind="quiet" disabled={uploading} onSaved={() => undefined} use={{ label: "Put it in the post", take: (next) => swap(m, next) }} />
+                      <EditButton item={m} kind="quiet" disabled={uploading} onSaved={() => undefined} onAi={() => setDrawing(m)} onSeries={() => setSliding({ open: m.id })} use={{ label: "Put it in the post", take: (next) => swap(m, next) }} />
                       {!m.series && studio?.setup && /^image\/(jpeg|png|webp)$/.test(m.mime) && <Button kind="quiet" aria-label={`Change ${m.name} with AI`} onClick={() => setDrawing(m)}>Change with AI</Button>}
                       <Button kind="quiet" aria-label={`Remove ${m.name}`} onClick={() => change({ media: draft.media.filter((x) => x.id !== m.id) })}>Remove</Button>
                     </div>

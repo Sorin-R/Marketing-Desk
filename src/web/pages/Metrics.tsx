@@ -12,6 +12,7 @@ import { Ranking, Unknown } from "../ranking.tsx";
 import { go, Link, usePath } from "../router.tsx";
 import { Customers } from "../sales.tsx";
 import { askChat } from "../tools.tsx";
+import { Title } from "../title.tsx";
 import { Button, Loading, Menu, type MenuGroup, Notice, Segments, useAction, useLoad, useToast } from "../ui.tsx";
 
 const NAMES: Record<Measure, string> = { views: "Views", responses: "Responses", rate: "Response rate", followers: "Followers", posts: "Posts" };
@@ -73,7 +74,7 @@ export function Metrics() {
   return (
     <div className={`metrics ${data.days !== days ? "stale" : ""}`}>
       <div className="page-head">
-        <h1>Metrics<span className="print-only">: {shown}, last {customers ? salesDays : days} days</span></h1>
+        <Title help={customers ? "sales" : "metrics"}>Metrics<span className="print-only">: {shown}, last {customers ? salesDays : days} days</span></Title>
         <div className="toolbar no-print">
           <Menu label={`Show: ${shown}. Change`} button={<>{channel && <i className="key" style={{ background: colour(channel.key) }} />}<span className="grow">{shown}</span><Icon name="down" /></>} className="button normal choose" groups={[
             { items: [{ key: "all", label: "All channels", on: !channel && !customers, pick: () => open("") }] },

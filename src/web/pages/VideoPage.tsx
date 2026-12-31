@@ -10,6 +10,7 @@ import { showSize } from "../format.ts";
 import { cents, orderScene, useStudio } from "../pictures.tsx";
 import { MediaThumb, mediaUrl } from "../posts.tsx";
 import { go, Link, useUnsaved } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Button, ConfirmButton, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { aimOf, whyNot } from "../video/make.ts";
 import { openSound, Preview, usePictures } from "../video/preview.tsx";
@@ -167,7 +168,7 @@ function Editor({ video, brain, voices, tracks, onTracks, onVideo }: { video: Vi
 
   return (
     <>
-      <div className="page-head"><h1>Video</h1><Link to="/videos">All videos</Link></div>
+      <div className="page-head"><Title help="video" apart>Video</Title><Link to="/videos">All videos</Link></div>
       {video.file && (
         <section className="card" aria-labelledby="film" ref={film}>
           <h2 id="film">{ready ? "Your video is ready" : "The video as you made it last"}</h2>

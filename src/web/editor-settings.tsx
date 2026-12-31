@@ -27,7 +27,7 @@ export function EditorSettings() {
     <>
       <section className="card" aria-labelledby="photo-editor">
         <h2 id="photo-editor">Photo and video editor</h2>
-        <p>Press <strong>Edit</strong> on any photo or video on the pages <Link to="/pictures">Pictures</Link> and <Link to="/videos">Videos</Link>, or in a post, and the editor opens inside this app. The result is always a new file, and the original stays as it is.</p>
+        <p>Press <strong>Edit</strong> on any photo or video on the pages <Link to="/pictures">Pictures</Link> and <Link to="/videos">Videos</Link>, or in a post. The app asks where you want to edit: in Marketing Desk, or in the editor that you connect here. It opens inside this app. The result is always a new file, and the original stays as it is.</p>
         <fieldset className="editor-choices" disabled={busy}>
           <legend>Which editor do you want to use?</legend>
           {EDITOR_IDS.map((e) => (

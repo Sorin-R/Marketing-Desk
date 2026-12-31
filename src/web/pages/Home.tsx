@@ -62,6 +62,7 @@ export function Home() {
               </li>
             ))}
           </ol>
+          <p><Link to="/help">How to use Marketing Desk</Link> <span className="muted">shows every step with pictures.</span></p>
         </section>
       )}
 

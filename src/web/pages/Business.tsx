@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { DeleteBusiness } from "../businesses.tsx";
 import { Link, useUnsaved } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Button, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 
 export function Business() {
@@ -53,7 +54,7 @@ function Profile({ saved, onSaved }: { saved: Brain; onSaved: (b: Brain) => void
 
   return (
     <>
-      <h1>Your business</h1>
+      <Title help="profile">Your business</Title>
       <p>The AI reads this before it writes. The better it is, the less you have to correct.</p>
       <section className="card ai" aria-labelledby="read">
         <h2 id="read">Fill it in from your website</h2>

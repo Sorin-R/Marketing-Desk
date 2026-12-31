@@ -8,6 +8,7 @@ import { showLocal, showMoney } from "../format.ts";
 import { Copy } from "../guide.tsx";
 import { Counter } from "../posts.tsx";
 import { go, Link, usePath } from "../router.tsx";
+import { Title } from "../title.tsx";
 import { Badge, Button, copyText, Dialog, Field, Loading, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { Connect } from "./Channels.tsx";
 
@@ -53,14 +54,14 @@ export function Inbox() {
   if (!data.channels.length) {
     return (
       <>
-        <h1>Inbox</h1>
+        <Title help="inbox">Inbox</Title>
         <Notice title="There is no channel with comments yet">Connect {new Intl.ListFormat("en", { type: "disjunction" }).format(data.possible)} under <Link to="/channels">Channels</Link>. The comments under your posts then appear here, also under posts that you made elsewhere, and so do your reviews on Google.</Notice>
       </>
     );
   }
   return (
     <>
-      <div className="page-head"><h1>Inbox</h1><Button busy={busy || data.checking} onClick={() => act(() => api.post("/inbox/check"))}>{data.checking ? "Checking" : "Check now"}</Button></div>
+      <div className="page-head"><Title help="inbox">Inbox</Title><Button busy={busy || data.checking} onClick={() => act(() => api.post("/inbox/check"))}>{data.checking ? "Checking" : "Check now"}</Button></div>
       <Keys channels={data.channels} connect={(network, missing) => setConnecting({ network, missing })} />
       <Helper data={data} busy={busy} act={act} />
       <nav className="tabs" aria-label="Where the comments stand">

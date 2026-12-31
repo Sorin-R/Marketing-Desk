@@ -21,6 +21,16 @@ dialog.editor-window { width: 100vw; max-width: none; height: 100dvh; max-height
 .shelf .grow { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .editor-window > header h2 .icon { display: none; } .editor-window > header { padding-left: 12px; } }
 
+/* The question before it: here or there */
+.edit-name { overflow-wrap: anywhere; }
+.edit-where { display: grid; gap: 10px; }
+.edit-where button { display: flex; gap: 14px; align-items: flex-start; width: 100%; padding: 14px 16px; text-align: left; font: inherit; color: inherit; background: var(--surface, transparent); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.edit-where button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.edit-where button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.edit-where button:disabled { opacity: .6; cursor: default; }
+.edit-where .icon { flex: none; margin-top: 2px; color: var(--accent); }
+.edit-where .help { display: block; margin-top: 3px; }
+
 /* Its settings */
 .editor-choices { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 .editor-choices legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
