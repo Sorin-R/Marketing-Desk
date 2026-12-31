@@ -1,6 +1,6 @@
 # Guide
 
-How to work with Marketing Desk, page by page. To install it, see the [README](../README.md). In the app, the page **Help** in the menu shows the same work step by step, with pictures.
+How to work with Marketing Desk, page by page. To install it, see the [README](../README.md). [How to use Marketing Desk](how-to.md) shows the same work step by step, with pictures. In the app, it is the page **Help** in the menu.
 
 - **Every week:** [weekly plan](#weekly-plan), [posts](#posts), [settings for each network](#settings-for-each-network), [inbox](#inbox), [metrics](#metrics), [competitors](#competitors)
 - **Pictures and films:** [pictures](#pictures), [short videos](#short-videos), [editing](#editing-photos-and-videos)

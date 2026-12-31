@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { howTo } from "../scripts/how-to.ts";
 import { PARTS } from "../src/web/help/topics.ts";
 
 const topics = PARTS.flatMap((p) => p.topics);
@@ -29,9 +30,17 @@ describe("The page Help", () => {
     for (const id of used) expect(topics.map((t) => t.id)).toContain(id);
   });
 
+  it("says the same on GitHub", () => {
+    const page = howTo();
+    // Different? Run: npm run how-to
+    expect(fs.readFileSync("docs/how-to.md", "utf8").replaceAll("\r\n", "\n")).toBe(page);
+    for (const [, id] of page.matchAll(/\]\(#([\w-]+)\)/g)) expect(page).toContain(`<a id="${id}"></a>`);
+    for (const [, file] of page.matchAll(/<img src="\.\.\/([^"]+)"/g)) expect(fs.existsSync(file!)).toBe(true);
+  });
+
   it("names only what the app says", () => {
     // The names on pages of other companies stand in the guides of the app and in the documents.
-    const said = [...files("src").filter((f) => !f.includes("topics.ts")), "README.md", ...fs.readdirSync("docs").filter((f) => f.endsWith(".md")).map((f) => `docs/${f}`)].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("&nbsp;", " ");
+    const said = [...files("src").filter((f) => !f.includes("topics.ts")), "README.md", ...fs.readdirSync("docs").filter((f) => f.endsWith(".md") && f !== "how-to.md").map((f) => `docs/${f}`)].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("&nbsp;", " ");
     const missing = topics.flatMap((t) => words(t).flatMap((text) => [...text.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]!.replace(/:$/, "")).filter((name) => !said.includes(name)).map((name) => `${t.id}: ${name}`)));
     // "Assets" is on the page of GitHub. The heading of the best posts is put together from two words.
     expect(missing.filter((m) => !["windows: Assets", "metrics: Best posts by views", "chatgpt: On a server or from a phone,"].includes(m))).toEqual([]);

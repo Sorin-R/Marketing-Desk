@@ -7,8 +7,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (f: string) => fs.readFileSync(path.join(root, f), "utf8").replaceAll("\r\n", "\n");
 const pages = [...fs.readdirSync(root), ...fs.readdirSync(path.join(root, "docs")).map((f) => `docs/${f}`)].filter((f) => f.endsWith(".md"));
 const withoutCode = (text: string) => text.replace(/^```[\s\S]*?^```$/gm, "");
-/** The address GitHub gives to a heading. */
-const anchors = (text: string) => new Set([...withoutCode(text).matchAll(/^#{1,6} (.+)$/gm)].map((m) => m[1]!.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replaceAll(" ", "-")));
+/** The address GitHub gives to a heading, and the ones a page sets itself. */
+const anchors = (text: string) => new Set([...[...text.matchAll(/^<a id="([\w-]+)"><\/a>$/gm)].map((m) => m[1]!), ...[...withoutCode(text).matchAll(/^#{1,6} (.+)$/gm)].map((m) => m[1]!.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replaceAll(" ", "-"))]);
 
 describe("the project as visitors find it", () => {
   test("the version is the same everywhere", () => {

@@ -1,6 +1,6 @@
 # All documents
 
-**Start here:** [install the app](../README.md#install), [the guide](guide.md), [what works today](status.md)
+**Start here:** [install the app](../README.md#install), [how to use it, step by step](how-to.md), [the guide](guide.md), [what works today](status.md)
 
 ## Connect a network
 

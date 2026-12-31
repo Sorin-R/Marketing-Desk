@@ -13,6 +13,7 @@
     "dev:web": "vite",
     "build": "vite build",
     "start": "node src/server/main.ts",
+    "how-to": "node scripts/how-to.ts",
     "demo": "npm run build && node scripts/demo.ts",
     "package:windows": "node scripts/package-windows.ts",
     "package:server": "node scripts/package-server.ts",

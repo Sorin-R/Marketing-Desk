@@ -6,6 +6,8 @@
 
 **[Watch the video](https://github.com/Sorin-R/Marketing-Desk/raw/main/docs/video/marketing-desk.mp4)** (2 minutes, 9 MB). Your browser may download it first.
 
+**[How to use Marketing Desk](docs/how-to.md):** every step with pictures, from installing to publishing.
+
 > **Version 0.1, the first release.** It is ready to try. Some networks were used with real accounts, others only with pretended ones. [What works today](docs/status.md) says which, honestly.
 
 ## What it does
@@ -100,7 +102,7 @@ The Home page guides you through these:
 3. **Channels.** Connect one. Each form lists the steps for that network.
 4. **Chat** or **New post.** Prepare something, look at it, and approve it.
 
-In the app, the page **Help** shows every step with pictures. [The guide](docs/guide.md) explains every page, and [all documents](docs/README.md) has the instructions for each network.
+**[How to use Marketing Desk](docs/how-to.md)** shows every step with pictures. In the app, it is the page **Help**. [The guide](docs/guide.md) explains every page, and [all documents](docs/README.md) has the instructions for each network.
 
 ## Safety
 
