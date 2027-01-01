@@ -242,6 +242,8 @@ export interface MediaItem {
   seconds: number | null;
   /** Made by an AI in the picture studio. */
   ai: boolean;
+  /** A video that an AI made as a whole. */
+  shot?: true;
   /** A slide of a picture series, which can be opened again. */
   series?: true;
   /** The same picture in other shapes. Every network gets the one that suits it. */

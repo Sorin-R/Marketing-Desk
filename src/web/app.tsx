@@ -47,7 +47,7 @@ export interface AppState {
   businesses?: BusinessView[];
 }
 export interface AppSettings {
-  timezone: string; paused: boolean; lateMinutes: number; allowRestricted: boolean; checkFacts: boolean; roles: Partial<Record<"default" | "chat" | "writing" | "checking" | "learning", number>>; dataDir: string;
+  timezone: string; paused: boolean; lateMinutes: number; allowRestricted: boolean; checkFacts: boolean; roles: Partial<Record<"default" | "chat" | "writing" | "checking" | "learning", number>>; dataDir: string; voice?: string;
 }
 interface Shared {
   state: AppState;

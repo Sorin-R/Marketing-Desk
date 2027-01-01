@@ -349,6 +349,8 @@ Everything you upload is kept on the pages **Pictures** and **Videos**, and **Us
 
 **Subtitles and short clips:** on the page **Videos**, press **Choose a long video**, or **Subtitles and clips** at one that you uploaded. An AI writes down what is said, for about half a cent a minute, and suggests parts that work as short videos. You watch them, choose, and your computer cuts them, with the words in the picture if you like. In a post for YouTube or LinkedIn, **Take them from the sound** adds the subtitles. It needs an API key of OpenAI or Google Gemini. [How it works](videos.md#subtitles-and-short-clips).
 
+An AI can also film a scene from your words, or bring a photo to life, under **Make a video with AI**. The price stands on the button, and a monthly limit holds for all businesses together. [Short videos](videos.md#a-video-from-an-ai) explains the services.
+
 ## Editing photos and videos
 
 **Edit** on the pages **Pictures** and **Videos** and in every post asks where you want to edit. **Edit in Marketing Desk** changes a photo with your AI, opens the scenes of a video you made here, or adds subtitles and cuts clips from any other video. The second choice opens an editor in a window of the app, where you work by hand. You choose and connect it in **Settings, Photo and video editor**. For now there is one, Qboboo, a service of another company with a free account and a key of your own. The file you open goes to Qboboo, and the result comes back as a new file. [The photo and video editor](editor.md) explains the steps, the limits and what is sent.
@@ -406,7 +408,7 @@ With your **Google Business Profile**, your reviews arrive in the Inbox, and pos
 
 ## Your AI, and who pays for it
 
-Add a model in **Settings, AI models**. You can have several, choose which one does what, and name a backup.
+Add a model in **Settings, AI models**. You can have several, and name a backup. Under **Which AI does what**, choose one for text, pictures, videos, voice and music.
 
 | Way | Who pays | Good to know |
 | --- | --- | --- |

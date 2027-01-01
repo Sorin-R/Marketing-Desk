@@ -8,6 +8,7 @@ import { EditButton, EditHere } from "../editor.tsx";
 import { showMoment } from "../format.ts";
 import { MediaThumb, mediaUrl } from "../posts.tsx";
 import { go, Link } from "../router.tsx";
+import { AiVideos } from "../shots.tsx";
 import { Title } from "../title.tsx";
 import { Badge, Button, ConfirmButton, Field, Loading, useAction, useLoad, useToast } from "../ui.tsx";
 import { FILMS, PicturePicker, showLength, UploadButton, UploadHere, Uploads, useInNewPost } from "../uploads.tsx";
@@ -65,13 +66,14 @@ export function Videos() {
         )}
         <p className="help">For a post that you have already, open the post and press “Make a video”.</p>
       </section>
+      <AiVideos clips={data.clips} onChanged={() => void reload()} />
       <LongVideos />
       <section aria-labelledby="mine">
         <h2 id="mine">Your videos</h2>
         {!data.videos.length && <p className="muted">Videos you make appear here. Nothing is published until you put a video in a post and approve it.</p>}
         <div className="gallery films">{data.videos.map((v) => <Card key={v.id} video={v} onChanged={() => void reload()} />)}</div>
       </section>
-      <Uploads kind="videos" items={data.clips} onChanged={() => void reload()} />
+      <Uploads kind="videos" items={data.clips.filter((c) => !c.shot)} onChanged={() => void reload()} />
       {picking && <PicturePicker use="scenes" onClose={() => setPicking(false)} onUse={(list) => { setPicking(false); start(list); }} />}
     </>
   );

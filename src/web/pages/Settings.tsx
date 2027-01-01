@@ -9,6 +9,7 @@ import { type AppSettings, useApp } from "../app.tsx";
 import { Appearance } from "../appearance.tsx";
 import { showMoment, showMoney } from "../format.ts";
 import { EmptyServer, MoveOut } from "../move.tsx";
+import { MusicJob, VideoJob, VoiceJob } from "../jobs.tsx";
 import { EditorSettings } from "../editor-settings.tsx";
 import { PhoneSettings } from "../phone.tsx";
 import { cents, type StudioState } from "../pictures.tsx";
@@ -136,10 +137,13 @@ function Models() {
           </ul>
         </div>
       )}
-      {connections.length > 1 && (
-        <div className="card form-grid">
-          <h3 className="wide">Which model does what</h3>
-          {([["default", "Main model"], ["chat", "Chat"], ["writing", "Writing posts"], ["checking", "Checking posts before you approve them"], ["learning", "Reading your website"]] as const).map(([role, label]) => (
+      <h2 className="jump" id="jobs">Which AI does what</h2>
+      <p className="muted">Text, pictures, videos, voice and music can each have their own AI. This counts for all your businesses.</p>
+      <div className="card form-grid">
+        <h3 className="wide">Text</h3>
+        {!connections.length ? <p className="wide">Add a model above. It writes your posts and answers in the chat.</p>
+          : connections.length === 1 ? <p className="wide">{connections[0]!.label} ({connections[0]!.model}) does all the writing. With a second model, you can choose here which one does what.</p>
+          : ([["default", "Main model"], ["chat", "Chat"], ["writing", "Writing posts"], ["checking", "Checking posts before you approve them"], ["learning", "Reading your website"]] as const).map(([role, label]) => (
             <Field key={role} label={label}>{(p) => (
               <select {...p} value={settings.roles[role] ?? ""} disabled={busy} onChange={(e) => void setRole(role, e.target.value)}>
                 {role !== "default" && <option value="">Same as the main model</option>}
@@ -147,9 +151,11 @@ function Models() {
               </select>
             )}</Field>
           ))}
-        </div>
-      )}
-      {connections.length > 0 && <PictureSettings key={connections.map((c) => `${c.id}${c.provider}`).join()} onSpent={() => void reload()} />}
+      </div>
+      <PictureSettings key={connections.map((c) => `${c.id}${c.provider}`).join()} onSpent={() => void reload()} />
+      <VideoJob onSpent={() => void reload()} />
+      <VoiceJob voice={settings.voice ?? ""} />
+      <MusicJob />
       {editing && <ModelDialog providers={providers} connection={editing === "new" || "tab" in editing ? null : editing} begin={editing !== "new" && "tab" in editing ? editing : undefined} onClose={closed} onSaved={(c) => void saved(c)} />}
     </section>
   );

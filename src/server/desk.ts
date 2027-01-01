@@ -32,6 +32,7 @@ import { SignUps } from "./signup.ts";
 import { Trends } from "./trends.ts";
 import { Films } from "./films.ts";
 import { Spoken } from "./spoken.ts";
+import { Shots } from "./shots.ts";
 import { Studio } from "./studio.ts";
 import { Tools } from "./tools/service.ts";
 import { Videos } from "./videos.ts";
@@ -51,6 +52,7 @@ export class Running {
   readonly llm: Llm;
   readonly tools: Tools;
   readonly studio: Studio;
+  readonly shots: Shots;
   readonly videos: Videos;
   readonly editor: Editor;
   readonly agent: Agent;
@@ -86,6 +88,7 @@ export class Running {
     this.tools = new Tools(ctx, this.llm);
     this.studio = new Studio(ctx, this.llm);
     this.videos = new Videos(ctx, this.llm);
+    this.shots = new Shots(ctx, this.llm);
     this.editor = new Editor(ctx);
     this.agent = new Agent(ctx, this.llm);
     this.publisher = new Publisher(ctx);
@@ -109,11 +112,11 @@ export class Running {
     this.films = new Films(ctx, this.llm);
     this.digests = new Digests(ctx);
     ctx.digests = this.digests;
-    this.workers = [this.publisher, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.checker, this.competitors, this.learn, this.ownNews, this.trends, this.spoken, this.digests];
+    this.workers = [this.publisher, this.shots, this.tools, this.results, this.online, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.checker, this.competitors, this.learn, this.ownNews, this.trends, this.spoken, this.digests];
   }
 
   start(): void {
-    for (const w of [this.publisher, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.competitors, this.learn, this.ownNews, this.trends, this.digests]) w.start();
+    for (const w of [this.publisher, this.shots, this.tools, this.results, this.#keys, this.planner, this.inbox, this.followups, this.signUps, this.phone, this.competitors, this.learn, this.ownNews, this.trends, this.digests]) w.start();
   }
 
   stop = (): Promise<unknown> => Promise.all(this.workers.map((w) => w.stop()));

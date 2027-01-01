@@ -26,6 +26,31 @@ Then:
 
 If you change something later, press **Make the video** again. Drafts that have the old video get the new one. Posts that you approved already keep what you saw. If you approve posts on your phone, the video comes along in Telegram, and you can watch it there.
 
+## A video from an AI
+
+An AI can film a scene that you describe, or bring one of your photos to life. Open **Videos**, and go to **Make a video with AI**.
+
+1. In **Settings, AI models**, under **Videos**, choose who makes it. **Test** is free: it checks the key and asks for a price.
+2. Say what happens in the video. For a photo, press **Bring a photo to life**.
+3. Choose the shape, the length and the quality. The price stands on the button.
+4. The video is made without your browser, so you can leave the page. It appears under **Videos made with AI**.
+
+| Service | What you need | Good to know |
+| --- | --- | --- |
+| Google Gemini | the API key that you use for text | Videos with sound, 3 to 15 seconds. Of 5 seconds, 360p costs about $0.12, 720p $0.35, 1080p $0.52 and 4K $1.04. In the United Kingdom, Switzerland and the EU, Google takes no photos with children |
+| OpenRouter | its API key, and credit there | Models of many companies. The ones that do not say their price before you order are left out |
+| Higgsfield | money on [open.higgsfield.ai](https://open.higgsfield.ai) and a key of two parts | Kling, Seedance, Wan and MiniMax. It may use what you send to train its AI |
+
+**The limit.** Videos have their own limit for each month, for all businesses together. It starts at $10. A video counts from the moment you order it. If the service refuses or fails, the amount is taken off again.
+
+**If the price went up** between the page and your press, nothing is ordered, and the button shows the new price.
+
+**"Please check"** stands at a video when the connection or the app stopped at the wrong moment. Then nobody knows whether it was made. Look in your account at the service before you order it again.
+
+**Honesty.** The app asks for no prices, claims, logos or famous people, and for photos that stay true. An AI can still get things wrong, so watch the video first. Networks that ask are told that an AI made it.
+
+The prices are those of 31 December 2026. The services can change them.
+
 ## Your own videos
 
 Open **Videos** and press **Upload videos** at the top. The app takes **MP4** and **MOV** files of up to 300 MB. They are kept further down on that page, under **Videos you uploaded**, together with the videos that you add in a post. Each one has these buttons:
@@ -94,6 +119,8 @@ Under **Music**, press **Add music from this device** and choose a file: MP3, M4
 The music comes in softly and goes out softly. When somebody speaks, or when a video plays with its own sound, the music gets quieter by itself.
 
 **Use only music that you may use for advertising.** A song that you bought or stream is not enough: networks find such songs, and mute or remove the video. Safe are music that you made yourself, and music with a licence for commercial use, for example from a library for businesses. The app has no music of its own.
+
+**Music from an AI.** Under **Music**, press **Make music with AI** and say how it should sound. It needs a key of Google Gemini and costs about $0.10 for each piece. It is always without singing, and it stays in the list for your other videos.
 
 ## In the weekly plan
 

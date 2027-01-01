@@ -549,6 +549,13 @@ export const MIGRATIONS: string[] = [
   ) STRICT;
   CREATE INDEX signups_address ON signups (address);
   `,
+  `
+  -- Videos from an AI. state: making, ready, failed, unknown. "job" is its number at the service, "used" its line among the costs of the AI models.
+  CREATE TABLE shots (
+    id INTEGER PRIMARY KEY, state TEXT NOT NULL, connection_id INTEGER NOT NULL, model TEXT NOT NULL, name TEXT NOT NULL, idea TEXT NOT NULL, shape TEXT NOT NULL, seconds INTEGER NOT NULL, size TEXT NOT NULL,
+    photo INTEGER, cost REAL NOT NULL, used INTEGER, job TEXT, next_at INTEGER NOT NULL DEFAULT 0, error TEXT, media_id INTEGER, at INTEGER NOT NULL
+  ) STRICT;
+  `,
 ];
 /** The last step of the time when the app knew only one business. */
 export const ONE_BUSINESS = 15;

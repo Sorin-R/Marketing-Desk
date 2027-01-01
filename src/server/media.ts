@@ -91,7 +91,7 @@ const withVersions = (ctx: Ctx, rows: Stored[]): MediaRow[] => {
 };
 
 /** What the screens may know about a file. */
-export const mediaView = (m: MediaRow): MediaItem => ({ id: m.id, name: m.name, mime: m.mime, size: m.size, alt: m.alt, width: m.width, height: m.height, seconds: m.seconds, ai: m.ai, versions: m.versions.map(mediaView), ...(m.made?.includes('"series"') && "series" in (JSON.parse(m.made) as object) && { series: true as const }) });
+export const mediaView = (m: MediaRow): MediaItem => ({ id: m.id, name: m.name, mime: m.mime, size: m.size, alt: m.alt, width: m.width, height: m.height, seconds: m.seconds, ai: m.ai, versions: m.versions.map(mediaView), ...(m.made?.includes('"shot"') && { shot: true as const }), ...(m.made?.includes('"series"') && "series" in (JSON.parse(m.made) as object) && { series: true as const }) });
 export const folder = (ctx: Ctx) => path.join(ctx.env.dataDir, "media");
 export const mediaPath = (ctx: Ctx, row: MediaRow) => path.join(folder(ctx), row.file);
 
@@ -107,7 +107,7 @@ async function sweep(dir: string): Promise<void> {
 }
 
 /** Takes a film from a phone or a camera, to cut it into videos. It goes straight to the disk, because it can be larger than the memory of a small server. */
-export async function addClip(ctx: Ctx, name: string, body: ReadableStream<Uint8Array> | null): Promise<MediaItem> {
+export async function addClip(ctx: Ctx, name: string, body: ReadableStream<Uint8Array> | null, more: { alt?: string; made?: object } = {}): Promise<MediaItem> {
   if (!body) throw new UserError("Choose a file.");
   const dir = folder(ctx);
   await fs.mkdir(dir, { recursive: true });
@@ -131,8 +131,8 @@ export async function addClip(ctx: Ctx, name: string, body: ReadableStream<Uint8
     await fs.rename(part, path.join(dir, file));
     part = path.join(dir, file);
     const added = run(
-      ctx.db, "INSERT INTO media (name, mime, size, sha256, file, alt, width, height, seconds, created_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?)",
-      cleanName(name, mime), mime, size, hash.digest("hex"), file, film.width, film.height, film.seconds, ctx.now(),
+      ctx.db, "INSERT INTO media (name, mime, size, sha256, file, alt, width, height, seconds, made, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      cleanName(name, mime), mime, size, hash.digest("hex"), file, more.alt ?? "", film.width, film.height, film.seconds, more.made ? JSON.stringify(more.made) : null, ctx.now(),
     );
     return mediaView(getMedia(ctx, added.id));
   } catch (e) {
@@ -327,10 +327,10 @@ export async function removeMedia(ctx: Ctx, id: number): Promise<void> {
 export const madePictures = (ctx: Ctx, limit: number): MediaRow[] => withVersions(ctx, all<Stored>(ctx.db, `SELECT ${COLUMNS} FROM media WHERE made IS NOT NULL AND ${NO_COVER} AND mime LIKE 'image/%' AND version_of IS NULL ORDER BY id DESC LIMIT ?`, limit));
 /** All pictures of the business, its own photos too, newest first. */
 export const allPictures = (ctx: Ctx, limit: number): MediaRow[] => withVersions(ctx, all<Stored>(ctx.db, `SELECT ${COLUMNS} FROM media WHERE mime LIKE 'image/%' AND ${NO_COVER} AND version_of IS NULL ORDER BY id DESC LIMIT ?`, limit));
-/** Films that the owner added, and those that came out of the editor. Finished videos of the page Videos are not among them. */
-const isOwnFilm = (m: Pick<MediaRow, "mime" | "made">): boolean => m.mime.startsWith("video/") && (m.made === null || "edited" in (JSON.parse(m.made) as object));
+/** Films that the owner added, those that came out of the editor, and those from an AI ("shot"). Finished videos of the page Videos are not among them. */
+const isOwnFilm = (m: Pick<MediaRow, "mime" | "made">): boolean => m.mime.startsWith("video/") && (m.made === null || ((x: object) => "edited" in x || "shot" in x)(JSON.parse(m.made) as object));
 /** The same as a question to the database. */
-const OWN_FILM = "(mime LIKE 'video/%' AND (made IS NULL OR json_extract(made, '$.edited') IS NOT NULL))";
+const OWN_FILM = "(mime LIKE 'video/%' AND (made IS NULL OR json_extract(made, '$.edited') IS NOT NULL OR json_extract(made, '$.shot') IS NOT NULL))";
 /** One that can be cut. A few kinds of files can only be posted as they are. */
 export const isClip = (m: Pick<MediaRow, "mime" | "made" | "seconds">): boolean => isOwnFilm(m) && m.seconds !== null;
 export const allClips = (ctx: Ctx, limit: number): MediaRow[] => withVersions(ctx, all<Stored>(ctx.db, `SELECT ${COLUMNS} FROM media WHERE ${OWN_FILM} AND seconds IS NOT NULL ORDER BY id DESC LIMIT ?`, limit));

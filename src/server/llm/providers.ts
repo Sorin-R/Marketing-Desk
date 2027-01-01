@@ -16,6 +16,8 @@ interface Provider extends ProviderInfo {
    * Not for Gemini: Google does not allow an app to visit the websites that its search has found.
    */
   search?: number;
+  /** It makes videos and cannot write. So it is nowhere among the models for text. */
+  makesOnly?: true;
 }
 
 const main = "Main providers";
@@ -69,6 +71,7 @@ export const PROVIDERS: Provider[] = [
   { id: "llamacpp", name: "llama.cpp", group: local, adapter: "openai", baseUrl: `http://${here}:8080/v1`, needsKey: false, editUrl: true },
   { id: "vllm", name: "vLLM", group: local, adapter: "openai", baseUrl: `http://${here}:8000/v1`, needsKey: false, editUrl: true },
 
+  { id: "higgsfield", name: "Higgsfield", group: other, adapter: "openai", baseUrl: "https://api.higgsfield.ai", needsKey: true, keyUrl: "https://open.higgsfield.ai", noModelList: true, makesOnly: true },
   { id: "custom", name: "Custom (OpenAI-compatible)", group: "Anything else", adapter: "openai", baseUrl: "https://", needsKey: false, editUrl: true, note: "Any service that accepts OpenAI-style requests." },
 ];
 
@@ -81,7 +84,7 @@ export function provider(id: string): Provider {
 }
 
 export function publicProviders(): (ProviderInfo & { noModelList: boolean })[] {
-  return PROVIDERS.map(({ id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, signIn, noModelList }) => ({
+  return PROVIDERS.filter((p) => !p.makesOnly).map(({ id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, signIn, noModelList }) => ({
     id, name, group, baseUrl, needsKey, keyUrl, note, editUrl, signIn, noModelList: !!noModelList,
   }));
 }

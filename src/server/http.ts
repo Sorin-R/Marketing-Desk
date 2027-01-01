@@ -69,6 +69,7 @@ import { pictureRoutes } from "./studio-routes.ts";
 import { editorSources } from "./editor.ts";
 import { editorRoutes } from "./editor-routes.ts";
 import { sendFile } from "./send-file.ts";
+import { shotRoutes } from "./shot-routes.ts";
 import { videoRoutes } from "./video-routes.ts";
 import { aiAppRoutes, mcpRoute, opens } from "./ai-apps.ts";
 import { unsubscribe } from "./tools/mailer.ts";
@@ -482,6 +483,7 @@ function businessApp(r: Running, moves: Moves, aiSignIns: AiSignIns): Hono {
   });
 
   pictureRoutes(app, { studio: r.studio, read });
+  shotRoutes(app, { shots: r.shots, read });
   videoRoutes(app, { videos: r.videos, read });
   editorRoutes(app, { editor: r.editor, read });
 

@@ -15,6 +15,7 @@
 - **A plan for every week.** It counts what worked, suggests three things to do and says why, and writes the drafts.
 - **One post, many networks.** Each channel has its own text, title, cover and settings, and the app says what a network would refuse before you approve.
 - **You approve every post.** The AI cannot publish. After your yes, ordinary code sends exactly what you saw, once, at its planned time. You can also approve on your phone, in Telegram.
+- **Videos and music from an AI:** describe a scene or bring a photo to life, with the price on the button and a monthly limit
 - **Pictures and short videos** in your brand colours, from an idea, your own photos or films from your phone. Also picture series to swipe through, subtitles from the sound, and short clips from a long video.
 - **Ideas from what you have.** What people ask in the comments, good old posts in new words, new articles on your website, and news that fits your business.
 - **An inbox for comments and reviews,** with suggested answers. People who may want to buy come first.

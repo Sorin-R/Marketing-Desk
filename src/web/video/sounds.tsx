@@ -1,8 +1,11 @@
 /** Music under a video, and the owner's own voice in a scene. */
 import { useEffect, useRef, useState } from "react";
 import { LOUDNESS, type Loudness, MOST_SPOKEN, type Music, type Sound, type Track } from "../../shared/videos.ts";
+import { type Tune, TUNE_LENGTHS, type TuneView } from "../../shared/shots.ts";
 import { api } from "../api.ts";
-import { Button, ConfirmButton, Field, Notice, useAction, useToast } from "../ui.tsx";
+import { cents } from "../pictures.tsx";
+import { Link } from "../router.tsx";
+import { Button, ConfirmButton, Dialog, Field, Notice, useAction, useLoad, useToast } from "../ui.tsx";
 import { showLength, UploadButton } from "../uploads.tsx";
 import { sendTrack, trackUrl } from "./music.ts";
 import { type Recording, startRecording, toVoice } from "./record.ts";
@@ -12,21 +15,26 @@ const SOUNDS = "audio/*,.mp3,.m4a,.wav,.ogg,.flac";
 export function MusicCard({ tracks, music, onTracks, onChange }: { tracks: Track[]; music: Music | undefined; onTracks: (list: Track[]) => void; onChange: (m: Music | undefined) => void }) {
   const [busy, run] = useAction();
   const toast = useToast();
+  const [making, setMaking] = useState(false);
   const track = tracks.find((t) => t.id === music?.track);
   const choose = (id: number | null) => onChange(id === null ? undefined : { track: id, from: 0, loud: music?.loud ?? "medium" });
+  const arrived = (t: Track) => {
+    onTracks([...tracks.filter((x) => x.id !== t.id), t].sort((a, b) => a.name.localeCompare(b.name)));
+    choose(t.id);
+  };
   const add = (files: FileList | null) => {
     const file = files?.[0];
     if (file) void run(async () => {
       const t = await sendTrack(file);
-      onTracks([...tracks.filter((x) => x.id !== t.id), t].sort((a, b) => a.name.localeCompare(b.name)));
-      choose(t.id);
+      arrived(t);
       toast("Your music is under the video now. Press Play in the preview to hear both together.");
     });
   };
   return (
     <section className="card" aria-labelledby="music">
-      <div className="row between"><h2 id="music">Music</h2><UploadButton busy={busy} step="Adding…" accept={SOUNDS} many={false} onFiles={add}>Add music from this device</UploadButton></div>
-      {tracks.length === 0 && !music ? <p>Add a music file (MP3, M4A or WAV, up to 30 MB). It comes and goes softly, and gets quieter while somebody speaks. This costs nothing.</p> : (
+      <div className="row between"><h2 id="music">Music</h2><div className="actions start"><UploadButton busy={busy} step="Adding…" accept={SOUNDS} many={false} onFiles={add}>Add music from this device</UploadButton><Button disabled={busy} onClick={() => setMaking(true)}>Make music with AI</Button></div></div>
+      {making && <MakeMusic onClose={() => setMaking(false)} onMade={(t) => { arrived(t.track); setMaking(false); toast(`The new music is under the video now. It cost about ${cents(t.cost)}.`); }} />}
+      {tracks.length === 0 && !music ? <p>Add a music file (MP3, M4A or WAV, up to 30 MB). It comes and goes softly, and gets quieter while somebody speaks. This costs nothing. Or let an AI make music for you.</p> : (
         <div className="form-grid">
           <Field label="Which music">
             {(p) => (
@@ -56,6 +64,27 @@ export function MusicCard({ tracks, music, onTracks, onChange }: { tracks: Track
       )}
       <p className="help">Use only music that you may use for advertising: your own, or music with a licence for it. Networks switch the sound off or delete videos with other songs, and their owners can ask for money.</p>
     </section>
+  );
+}
+
+/** A new piece of music from an AI. It stays in the list for other videos too. */
+function MakeMusic({ onClose, onMade }: { onClose: () => void; onMade: (t: Tune) => void }) {
+  const { data, error } = useLoad(() => api.get<TuneView>("/tunes"), []);
+  const [mood, setMood] = useState("");
+  const [seconds, setSeconds] = useState(TUNE_LENGTHS[0]!.seconds);
+  const [busy, run] = useAction();
+  const s = data?.setup;
+  return (
+    <Dialog title="Make music with AI" onClose={onClose}>
+      {!data ? <p className="muted">{error ?? "Loading…"}</p> : !s ? <Notice title="This needs Google Gemini">Add it with an API key in <Link to="/settings">Settings</Link>, under AI models.</Notice> : (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void run(async () => onMade(await api.post<Tune>("/tunes", { mood, seconds }))); }}>
+          <Field label="How should it sound?" help="Name the mood, the instruments and the speed. No names of singers, bands or songs.">{(p) => <textarea {...p} rows={3} maxLength={1000} value={mood} disabled={busy} onChange={(e) => setMood(e.target.value)} placeholder="Warm acoustic guitar and soft drums, relaxed, medium speed" />}</Field>
+          <Field label="Length" help="The music can become a little shorter or longer.">{(p) => <select {...p} value={seconds} disabled={busy} onChange={(e) => setSeconds(+e.target.value)}>{TUNE_LENGTHS.map((l) => <option key={l.seconds} value={l.seconds}>{l.name}</option>)}</select>}</Field>
+          <p className="help">Instrumental, without singing. Keep this window open. It can take some minutes.</p>
+          <div className="actions"><Button disabled={busy} onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={mood.trim().length < 3}>{busy ? "Making the music" : `Make it for about ${cents(s.model.price)}`}</Button></div>
+        </form>
+      )}
+    </Dialog>
   );
 }
 

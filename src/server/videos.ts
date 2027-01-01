@@ -163,7 +163,9 @@ export class Videos {
       ...(pictures.length ? pictures.map((m, i) => emptyScene(randomUUID(), { picture: m.id, text: i ? "" : words, ...cutOf(m) })) : [emptyScene(randomUUID(), { text: words })]),
       ...(brain.name.trim() || brain.website.trim() ? [emptyScene(randomUUID(), { kind: "end", text: short(brain.name, 80), small: short(siteName(brain.website), 80) })] : []),
     ];
-    const plan: VideoPlan = { ...EMPTY_PLAN, ...(colour && { colour: colour.toLowerCase() }), scenes };
+    // The usual voice is written down here, so that a video keeps its voice when the owner chooses another usual one.
+    const speaker = this.voices().flatMap((v) => v.speakers).find((s) => s.id === this.#llm.usualVoice())?.id ?? "";
+    const plan: VideoPlan = { ...EMPTY_PLAN, speaker, ...(colour && { colour: colour.toLowerCase() }), scenes };
     const now = this.#ctx.now();
     const { id } = run(db, "INSERT INTO videos (title, plan, post_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", from.title?.trim() || words || "New video", JSON.stringify(plan), post?.id ?? null, now, now);
     return this.get(id);

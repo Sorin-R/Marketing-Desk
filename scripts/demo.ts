@@ -34,7 +34,8 @@ import { firstWords } from "../src/shared/signup.ts";
 import type { Place as MarketPlace } from "../src/server/market.ts";
 import { type FakePublic, fakeNetworks } from "../tests/helpers/fake-competitors.ts";
 import { pageKey } from "../tests/helpers/fake-meta.ts";
-import { cleverEnough, likeOpenAi, mailServer, openAiVoice, serve as serveAi, streamAnswer } from "../tests/helpers/fake-services.ts";
+import { filming, studio } from "../tests/helpers/fake-filming.ts";
+import { cleverEnough, likeOpenAi, mailServer, openAiVoice, reply, serve as serveAi, streamAnswer } from "../tests/helpers/fake-services.ts";
 import { fakeThreads, LASTING } from "../tests/helpers/fake-threads.ts";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR, now = Date.now();
@@ -299,6 +300,16 @@ const moves = new Moves(hub, auth, desk);
 const { ctx, llm, planner, inbox, competitors, ownNews, trends, signUps, digests } = desk.first();
 await auth.setup(LOGIN, "local");
 const model = llm.create({ provider: "openai", label: "Pretend AI", baseUrl: `${ai.url}/v1`, apiKey: "sk-invented-for-the-demo", model: "fake-1", effort: "medium", priceIn: 2, priceOut: 10, monthlyLimit: 20 });
+// DEMO_FILMING=1 adds a pretended Google that "films" with a ready-made video. It is extra, because it changes the choices for pictures and voices.
+if (process.env.DEMO_FILMING) {
+  const stage = studio(fs.readFileSync(path.join(root, "docs/video/marketing-desk.mp4")));
+  const films = await serveAi(async (req, res) => {
+    // Some time passes, so that the page can show that it waits.
+    if (req.path.startsWith("/v1beta/interactions")) await new Promise((r) => setTimeout(r, 9_000));
+    if (!(await filming(stage)(req, res))) reply(res, 404, {});
+  });
+  llm.create({ provider: "gemini", label: "Pretend Google", baseUrl: films.url, apiKey: "invented-for-the-demo", model: "gemini-3.5-flash", effort: "auto", priceIn: 1, priceOut: 5, monthlyLimit: null });
+}
 await testConnection(ctx, llm, model.id, () => undefined);
 saveSettings(ctx, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 saveBrain(ctx, {

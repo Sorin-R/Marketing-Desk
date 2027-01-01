@@ -23,6 +23,13 @@ export interface Settings {
   roles: Partial<Record<"default" | "chat" | "writing" | "checking" | "learning", number>>;
   /** Which connection makes pictures. Without a choice the app takes the first one that can. */
   pictures?: { connectionId: number; model: string; quality: Quality };
+  /** Which connection makes videos, and which one music. */
+  shots?: { connectionId: number; model: string };
+  tunes?: { connectionId: number; model: string };
+  /** Dollars a month for videos from an AI. null: no limit. */
+  videoLimit?: number | null;
+  /** The usual voice, such as "openai:marin". */
+  voice?: string;
   /** The business's own websites. Links to them get a mark in posts and emails. Empty: no marks. */
   sites: string[];
   /** An AI compares the facts in a post with the business profile before the owner approves it. */
@@ -32,7 +39,7 @@ export interface Settings {
 }
 
 /** The AI models belong to all businesses, and so does the choice which one does which job. */
-const SHARED = ["roles", "pictures"] as const;
+const SHARED = ["roles", "pictures", "shots", "tunes", "videoLimit", "voice"] as const;
 
 const DEFAULTS: Settings = { timezone: "UTC", paused: false, lateMinutes: 120, allowRestricted: false, roles: {}, sites: [], checkFacts: true };
 

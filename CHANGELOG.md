@@ -2,6 +2,14 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.5
+
+- **Make a video with AI:** describe a scene, or bring one of your photos to life, upright for reels or wide for YouTube. It is on the page **Videos**. Google Gemini, OpenRouter or Higgsfield film it
+- **The price stands on the button** before you order a video. If it went up in the meantime, nothing is ordered. Videos have their own monthly limit, which starts at 10 US dollars
+- **Which AI does what:** in **Settings, AI models**, choose one for text, pictures, videos, voice and music
+- **Make music with AI** for your videos, with a key of Google Gemini
+- Videos and music from an AI are new and were tested with pretended services only. Start with a short one, and please report problems
+
 ## 0.1.4
 
 - **Help:** the whole guide is in the app now, with 77 topics, 52 pictures and a search. It is in the menu, and the question mark beside the name of a page opens the right topic

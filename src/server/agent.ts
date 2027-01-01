@@ -311,7 +311,8 @@ function aboutVideos(ctx: Ctx): string {
   const music = listMusic(ctx).slice(0, 30);
   return [
     "Short videos: use make_video when the owner asks for a video, a reel, a Short or a TikTok, or when a channel takes nothing else, as YouTube and TikTok do. For a post, save the post first, then plan its video.",
-    "On the page Videos the owner can change every scene, cut films of their own, speak in their own voice, and add music from a file. You cannot do that for them, and you cannot make films with an AI.",
+    "On the page Videos the owner can change every scene, cut films of their own, speak in their own voice, and add music from a file. You cannot do that for them.",
+    "An AI can also film a scene from words, or bring a photo to life: the owner does that on the page Videos, under Make a video with AI, where the price stands on the button. An AI can make music on the page of a video, under Music. You cannot order either one. You can write the description for them.",
     music.length ? `Music of the owner, only if they want some: ${music.map((m) => `${m.id} = ${m.name}`).join("; ")}.` : "The owner has added no music yet. They can do it on the page of a video, with Add music from this device.",
   ].join("\n");
 }

@@ -112,6 +112,10 @@ export class Llm {
   #account = (id: number): Target["account"] => ({ key: (refused) => accessKey(this.#ctx.hub, id, refused), fetch: this.#ctx.hub.fetch });
 
   list(): Connection[] {
+    return this.every().filter((c) => !provider(c.provider).makesOnly);
+  }
+  /** Also services that make videos and cannot write. */
+  every(): Connection[] {
     return all<Row>(this.#ctx.hub.db, "SELECT * FROM llm_connections ORDER BY id").map((r) => this.#view(r));
   }
 
@@ -163,7 +167,7 @@ export class Llm {
       input.monthlyLimit ?? null, input.priceIn ?? null, input.priceOut ?? null, input.backupId ?? null, account, this.#ctx.now(),
     );
     const { roles } = getSettings(this.#ctx);
-    if (roles.default === undefined) saveSettings(this.#ctx, { roles: { ...roles, default: id } });
+    if (roles.default === undefined && !p.makesOnly) saveSettings(this.#ctx, { roles: { ...roles, default: id } });
     return this.get(id);
   }
 
@@ -193,7 +197,7 @@ export class Llm {
     run(this.#ctx.hub.db, "DELETE FROM llm_connections WHERE id = ?", id);
     const roles = Object.fromEntries(Object.entries(getSettings(this.#ctx).roles).filter(([, v]) => v !== id));
     if (roles.default === undefined) {
-      const next = one<{ id: number }>(this.#ctx.hub.db, "SELECT id FROM llm_connections ORDER BY id LIMIT 1");
+      const next = this.list()[0];
       if (next) roles.default = next.id;
     }
     saveSettings(this.#ctx, { roles });
@@ -261,9 +265,19 @@ export class Llm {
   }
 
   /** Pictures and voice notes have prices of their own. They count towards the same monthly limit. */
-  recordOther(id: number, purpose: "picture" | "voice", r: { model: string; tokensIn: number; tokensOut: number; cost: number }): void {
-    run(this.#ctx.hub.db, "INSERT INTO llm_usage (connection_id, model, purpose, tokens_in, tokens_out, cost, at, business) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, r.model, purpose, r.tokensIn, r.tokensOut, r.cost, this.#ctx.now(), this.#ctx.business);
+  recordOther(id: number, purpose: "picture" | "voice" | "video" | "music", r: { model: string; tokensIn: number; tokensOut: number; cost: number }): number {
+    return run(this.#ctx.hub.db, "INSERT INTO llm_usage (connection_id, model, purpose, tokens_in, tokens_out, cost, at, business) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, r.model, purpose, r.tokensIn, r.tokensOut, r.cost, this.#ctx.now(), this.#ctx.business).id;
   }
+  /** A video is counted when it is ordered, so that the limit knows about it. Afterwards the real cost takes that place. */
+  correct(usage: number, r: { cost: number; tokensIn?: number; tokensOut?: number }): void {
+    run(this.#ctx.hub.db, "UPDATE llm_usage SET cost = ?, tokens_in = ?, tokens_out = ? WHERE id = ?", r.cost, r.tokensIn ?? 0, r.tokensOut ?? 0, usage);
+  }
+  /** Dollars this month for one kind of work, by all AIs and for all businesses. */
+  spentOn(purpose: "video"): number {
+    return one<{ cost: number }>(this.#ctx.hub.db, "SELECT COALESCE(SUM(cost), 0) cost FROM llm_usage WHERE purpose = ? AND at >= ?", purpose, this.#monthStart())!.cost;
+  }
+  /** The voice that new videos get, such as "openai:marin". */
+  usualVoice = (): string => getSettings(this.#ctx).voice ?? "";
 
   /** Stops before the money is spent, not after. */
   checkLimit(id: number, expected: number): void {

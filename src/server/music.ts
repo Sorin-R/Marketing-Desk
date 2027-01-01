@@ -22,6 +22,19 @@ export function soundKind(b: Uint8Array): keyof typeof KINDS | null {
   return null;
 }
 
+/** How long an MP3 is, from its first frame. null when it is something else. Enough for files from a service, which all have one steady rate. */
+export function mp3Seconds(b: Uint8Array): number | null {
+  let at = 0;
+  if (String.fromCharCode(...b.subarray(0, 3)) === "ID3") at = 10 + ((b[6]! & 127) << 21) + ((b[7]! & 127) << 14) + ((b[8]! & 127) << 7) + (b[9]! & 127);
+  for (const end = Math.min(b.length - 4, at + 8192); at < end; at++) {
+    // Only MPEG 1, layer 3: that is what music with 44.1 or 48 kHz is.
+    if (b[at] !== 0xff || (b[at + 1]! & 0xfe) !== 0xfa) continue;
+    const kbit = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][b[at + 2]! >> 4];
+    if (kbit) return ((b.length - at) * 8) / (kbit * 1000);
+  }
+  return null;
+}
+
 const cleanName = (name: string) => path.parse(name.replaceAll("\\", "/")).name.replace(/[^\p{L}\p{N} ._()&'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Music";
 const view = ({ id, name, seconds, size }: Row): Track => ({ id, name, seconds, size });
 

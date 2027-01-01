@@ -125,7 +125,7 @@ export function Uploads({ kind, items, onChanged }: { kind: "photos" | "videos";
   );
 }
 
-function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }) {
+export function UploadCard({ item, note, onChanged }: { item: Upload; note?: string; onChanged: () => void }) {
   const [alt, setAlt] = useState(item.alt);
   const [step, setStep] = useState("");
   const [busy, run] = useAction();
@@ -161,7 +161,7 @@ function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }
       {film ? <video src={mediaUrl(item)} controls preload="metadata" aria-label={item.alt || item.name} /> : <MediaThumb item={item} />}
       <div className="stack">
         <h3>{item.name}</h3>
-        <p className="muted">{showMoment(item.createdAt)}, {item.seconds !== null && `${showLength(item.seconds)}, `}{showSize(item.size)}{item.posts > 0 && `, in ${item.posts} ${item.posts === 1 ? "post" : "posts"}`}</p>
+        <p className="muted">{showMoment(item.createdAt)}, {item.seconds !== null && `${showLength(item.seconds)}, `}{showSize(item.size)}{item.posts > 0 && `, in ${item.posts} ${item.posts === 1 ? "post" : "posts"}`}{note && <><br />{note}</>}</p>
         <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await save(); toast("Saved."); onChanged(); }); }}>
           <Field label="What can be seen in it?">{(p) => <textarea {...p} rows={2} maxLength={1000} value={alt} onChange={(e) => setAlt(e.target.value)} placeholder={film ? "Our cook stirs a pot of soup" : "A bowl of pumpkin soup"} />}</Field>
           {changed && <div className="actions start"><Button type="submit" busy={busy}>Save</Button></div>}
@@ -179,10 +179,10 @@ function UploadCard({ item, onChanged }: { item: Upload; onChanged: () => void }
   );
 }
 
-const TITLES = { scenes: "Choose pictures or videos", scene: "Choose a picture or a video", logo: "Choose a picture", post: "Choose from your pictures and videos", chat: "Choose from your pictures and videos", photo: "Which photo do you want to edit?", film: "Which video do you want to edit?" };
+const TITLES = { scenes: "Choose pictures or videos", scene: "Choose a picture or a video", logo: "Choose a picture", post: "Choose from your pictures and videos", chat: "Choose from your pictures and videos", photo: "Which photo do you want to edit?", "photo-alive": "Which photo comes to life?", film: "Which video do you want to edit?" };
 /** All pictures and videos of the business, and a way to add new ones. */
 export function PicturePicker({ use, without = [], most: limit, onUse, onAdded, onClose }: { use: keyof typeof TITLES; /** Those that are there already. */ without?: number[]; /** So many at once. */ most?: number; /** For "film", an empty list means that the owner starts without one. */ onUse: (list: MediaItem[]) => void; /** A new file is in the app now, whatever the owner does next. */ onAdded?: () => void; onClose: () => void }) {
-  const chat = use === "chat", post = use === "post" || chat, edit = use === "photo" || use === "film", still = use === "logo" || use === "photo", many = post || use === "scenes";
+  const chat = use === "chat", post = use === "post" || chat, edit = use === "photo" || use === "film", still = use === "logo" || use === "photo" || use === "photo-alive", many = post || use === "scenes";
   const { data: all, error, set } = useLoad(() => api.get<MediaItem[]>(post || edit ? "/media" : "/videos/pictures"), []);
   const [chosen, setChosen] = useState<MediaItem[]>([]);
   const [busy, run] = useAction();
