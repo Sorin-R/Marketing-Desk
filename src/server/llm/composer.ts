@@ -1,6 +1,7 @@
 import type { TuneModel } from "../../shared/shots.ts";
 import { LlmError, toLlmError } from "./errors.ts";
 import { client } from "./filming.ts";
+import { heed } from "./stop.ts";
 import type { Target } from "./types.ts";
 
 /** Music from Google, the only service here that says how it hands over music. Names and prices: its public documents, read on 31 December 2026. */
@@ -15,7 +16,7 @@ interface Answer { status?: string; output_text?: string; errors?: { message?: s
 export async function compose(t: Target, prompt: string, signal: AbortSignal): Promise<Uint8Array> {
   try {
     // No second try by itself: every piece is paid.
-    const r = await client(t, COMPOSES).interactions.create({ model: t.model, store: false, input: prompt } as never, { fetchOptions: { signal }, timeout: COMPOSES, maxRetries: 0 }) as unknown as Answer;
+    const r = await heed(signal, client(t, COMPOSES).interactions.create({ model: t.model, store: false, input: prompt } as never, { fetchOptions: { signal }, timeout: COMPOSES, maxRetries: 0 })) as unknown as Answer;
     const data = r.output_audio?.data ?? r.steps?.flatMap((s) => s.content ?? []).find((c) => c.type === "audio" && c.data)?.data;
     if (!data) throw new LlmError("output", r.output_text ?? r.errors?.[0]?.message ?? r.status ?? "", NO);
     return Buffer.from(data, "base64");

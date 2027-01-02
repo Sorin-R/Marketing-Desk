@@ -4,6 +4,7 @@ import { type Quality, type Shape, shape } from "../../shared/pictures.ts";
 import type { PictureModel } from "../../shared/types.ts";
 import { LlmError, toLlmError } from "./errors.ts";
 import { openai } from "./openai.ts";
+import { heed } from "./stop.ts";
 import type { Target } from "./types.ts";
 
 export interface PictureFile {
@@ -114,14 +115,14 @@ const googlePainter: Painter = {
   async paint(t, req) {
     if (req.sources.reduce((n, s) => n + s.bytes.length, 0) > GOOGLE_SOURCES) throw new LlmError("request", "", "Your photos are too large for Google. Together they can have 14 MB.");
     const g = google(t.model);
-    const r = await googleClient(t).interactions.create(
+    const r = await heed(req.signal, googleClient(t).interactions.create(
       {
         model: t.model, store: false,
         input: [{ type: "text", text: req.prompt }, ...req.sources.map((s) => ({ type: "image" as const, mime_type: s.mime, data: Buffer.from(s.bytes).toString("base64") }))],
         response_format: { type: "image", aspect_ratio: shape(req.shape).ratio, image_size: req.quality === "finest" && g.k2 ? "2K" : "1K", mime_type: "image/jpeg" },
       },
       { fetchOptions: { signal: req.signal }, timeout: TIMEOUT, maxRetries: 0 },
-    );
+    ));
     const u = r.usage;
     const tokensIn = u?.total_input_tokens ?? 0;
     const picture = u?.output_tokens_by_modality?.find((m) => m.modality === "image")?.tokens;

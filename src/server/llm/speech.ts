@@ -6,6 +6,7 @@ import { MOST_SAID } from "../../shared/sound.ts";
 import { LlmError, toLlmError } from "./errors.ts";
 import { provider } from "./providers.ts";
 import type { Llm } from "./service.ts";
+import { heed } from "./stop.ts";
 import type { Target } from "./types.ts";
 import { lengthOf, readWav, writeWav } from "./voice.ts";
 
@@ -62,28 +63,28 @@ const EARS: Record<string, Ear> = {
     model: "gemini-transcribe-1", perMinute: 0.0032,
     async listen(t, r, names, signal) {
       const client = new GoogleGenAI({ apiKey: t.apiKey ?? "", httpOptions: { baseUrl: t.baseUrl, timeout: TIMEOUT } });
-      const answer = await client.interactions.create(
+      const answer = await heed(signal, client.interactions.create(
         {
           model: this.model, store: false,
           input: [{ type: "audio", mime_type: GOOGLE_NAME[KINDS[r.mime]!]!, data: Buffer.from(r.bytes).toString("base64") }],
           ...(names.length && { generation_config: { transcription_config: { custom_vocabulary: names } } }),
         },
         { fetchOptions: { signal }, timeout: TIMEOUT, maxRetries: 0 },
-      );
+      ));
       const tokensIn = answer.usage?.total_input_tokens ?? 0;
       const tokensOut = answer.usage?.total_output_tokens ?? 0;
       return { text: answer.output_text ?? "", tokensIn, tokensOut, cost: tokensIn ? (tokensIn * 1.25 + tokensOut * 7.5) / 1e6 : (r.seconds / 60) * this.perMinute };
     },
     async timed(t, r, names, signal) {
       const client = new GoogleGenAI({ apiKey: t.apiKey ?? "", httpOptions: { baseUrl: t.baseUrl, timeout: TIMEOUT } });
-      const answer = await client.interactions.create(
+      const answer = await heed(signal, client.interactions.create(
         {
           model: this.model, store: false,
           input: [{ type: "audio", mime_type: GOOGLE_NAME[KINDS[r.mime]!]!, data: Buffer.from(r.bytes).toString("base64") }],
           generation_config: { transcription_config: { mode: { type: "verbatim", timestamp_granularities: ["word"] }, ...(names.length && { custom_vocabulary: names }) } },
         },
         { fetchOptions: { signal }, timeout: TIMEOUT, maxRetries: 0 },
-      );
+      ));
       const tokensIn = answer.usage?.total_input_tokens ?? 0, tokensOut = answer.usage?.total_output_tokens ?? 0;
       const words = (answer.steps ?? []).flatMap((s) => (s.type === "model_output" ? (s.content ?? []) : [])).flatMap((c) => (c.type === "text" ? timesIn(c.text, (c.annotations ?? []) as Noted[]) : []));
       return { text: answer.output_text ?? "", words, tokensIn, tokensOut, cost: tokensIn ? (tokensIn * 1.25 + tokensOut * 7.5) / 1e6 : (r.seconds / 60) * this.perMinute };

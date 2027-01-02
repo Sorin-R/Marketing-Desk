@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { LENGTHS, RATIO, type ShotModel, type ShotShape } from "../../shared/shots.ts";
 import { LlmError, toLlmError } from "./errors.ts";
+import { heed } from "./stop.ts";
 import type { Target } from "./types.ts";
 
 /** Services that make videos. Rules and prices: their public documents, read on 31 December 2026. */
@@ -70,14 +71,14 @@ const google: Filmer = {
   },
   async begin(t, net, o, agree, signal) {
     agree(await this.price(t, net, { ...o, photo: !!o.photo }, signal));
-    const r = await client(t).interactions.create(
+    const r = await heed(signal, client(t).interactions.create(
       {
         model: t.model, store: false,
         input: [...(o.photo ? [{ type: "image" as const, mime_type: o.photo.mime, data: base64(o.photo.bytes) }] : []), { type: "text", text: o.prompt }],
         response_format: { type: "video", aspect_ratio: RATIO[o.shape], resolution: o.size === "4K" ? "4k" : o.size, duration: `${o.seconds}s` },
       } as never,
       { fetchOptions: { signal }, timeout: GOOGLE_WAITS, maxRetries: 0 },
-    ) as unknown as Omni;
+    )) as unknown as Omni;
     const data = r.output_video?.data ?? r.steps?.flatMap((s) => s.content ?? []).find((c) => c.type === "video" && c.data)?.data;
     if (!data) throw new LlmError("output", r.output_text ?? r.errors?.[0]?.message ?? r.status ?? "", BLOCKED);
     const made = r.usage?.output_tokens_by_modality?.find((m) => m.modality === "video")?.tokens;

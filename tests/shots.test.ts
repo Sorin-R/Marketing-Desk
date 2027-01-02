@@ -1,3 +1,5 @@
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { beforeEach, expect, test } from "vitest";
 import type { ShotOrder } from "../src/shared/shots.ts";
 import { createBusiness, openBusiness } from "../src/server/businesses.ts";
@@ -268,8 +270,12 @@ test("closing the app does not wait for a video that Google is still making", as
   let open!: () => void;
   s.gate = new Promise<void>((r) => { open = r; });
   await shots.make(order(), 1);
+  // Cleaning up the memory made Google's library forget that it should stop.
+  setFlagsFromString("--expose-gc");
+  const cleaning = setInterval(runInNewContext("gc") as () => void, 20);
+  later(() => { clearInterval(cleaning); open(); });
   const before = Date.now();
-  await shots.stop(50);
+  await shots.stop(300);
   open();
   expect(Date.now() - before).toBeLessThan(4_000);
   expect(shots.list()).toMatchObject([{ state: "unknown", error: expect.stringContaining("Nobody knows") }]);

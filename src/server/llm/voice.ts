@@ -5,6 +5,7 @@ import { sayingTime, saidAsWritten } from "../../shared/videos.ts";
 import { UserError } from "../context.ts";
 import { LlmError, toLlmError } from "./errors.ts";
 import type { Llm } from "./service.ts";
+import { heed } from "./stop.ts";
 import type { Target } from "./types.ts";
 
 /** Sound as plain numbers: 16 bit, one channel. */
@@ -54,14 +55,14 @@ const MOUTHS: Record<string, Mouth> = {
     ],
     async speak(t, o, signal) {
       const client = new GoogleGenAI({ apiKey: t.apiKey ?? "", httpOptions: { baseUrl: t.baseUrl, apiVersion: "v1beta", timeout: TIMEOUT } });
-      const answer = await client.interactions.create(
+      const answer = await heed(signal, client.interactions.create(
         {
           model: this.model, store: false,
           input: [{ type: "user_input", content: [{ type: "text", text: o.text, annotations: [{ type: "speech_metadata", style: HOW[o.tone] }] }] }],
           response_format: { type: "audio" }, generation_config: { speech_config: [{ voice: o.speaker }] },
         },
         { fetchOptions: { signal }, timeout: TIMEOUT, maxRetries: 0 },
-      );
+      ));
       const sound = readWav(Buffer.from(answer.output_audio?.data ?? "", "base64"));
       const tokensIn = answer.usage?.total_input_tokens ?? Math.ceil(o.text.length / 3);
       const tokensOut = answer.usage?.total_output_tokens ?? Math.ceil(lengthOf(sound) * 25);

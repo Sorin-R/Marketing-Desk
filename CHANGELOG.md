@@ -5,6 +5,7 @@ What is new in each version, for the people who use the app. The newest is at th
 ## 0.1.6
 
 - **Connect Higgsfield** has one field now. Paste the whole API key there, as its website gives it to you
+- **No endless waiting for Google:** a picture, a voice, music or a video from Google could wait for ever when no answer came. Now it stops after the time limit
 
 ## 0.1.5
 
