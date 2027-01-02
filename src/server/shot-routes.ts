@@ -6,7 +6,7 @@ import type { Shots } from "./shots.ts";
 
 const id = z.number().int().positive();
 const form = { shape: z.enum(SHOT_SHAPES), seconds: z.number().int().refine((n) => LENGTHS.includes(n), "Choose a length from the list."), size: z.string().max(20), photo: id.nullable() };
-const part = z.string().trim().min(4, "Enter both parts of the key: the key ID and the secret.").max(300).regex(/^[^\s:]+$/, "Copy the key ID and the secret without spaces.");
+const key = z.string().trim().min(4, "Paste the whole API key.").max(600).regex(/^\S+$/, "Paste only the API key, without spaces or other words.");
 
 export function shotRoutes(app: Hono<any>, { shots, read }: { shots: Shots; read: <T extends z.ZodType>(c: Context, schema: T) => Promise<z.infer<T>> }): void {
   app.get("/api/shots", async (c) => c.json(await shots.view()));
@@ -26,7 +26,7 @@ export function shotRoutes(app: Hono<any>, { shots, read }: { shots: Shots; read
   });
   app.post("/api/shots/test", async (c) => c.json(await shots.test()));
   app.post("/api/shots/higgsfield", async (c) => {
-    await shots.connect(await read(c, z.object({ id: part, secret: part })));
+    await shots.connect((await read(c, z.object({ key }))).key);
     return c.json(await shots.view());
   });
   app.delete("/api/shots/:id", async (c) => {

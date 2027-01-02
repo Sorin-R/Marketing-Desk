@@ -83,21 +83,20 @@ function Limit({ limit, spent, onSaved }: { limit: number | null; spent: number;
 }
 
 function JoinHiggsfield({ onClose, onDone }: { onClose: () => void; onDone: (v: ShotView) => void }) {
-  const [id, setId] = useState("");
-  const [secret, setSecret] = useState("");
+  const [key, setKey] = useState("");
   const [busy, run] = useAction();
   return (
     <Dialog title="Connect Higgsfield" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); void run(async () => onDone(await api.post<ShotView>("/shots/higgsfield", { id, secret }))); }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); void run(async () => onDone(await api.post<ShotView>("/shots/higgsfield", { key }))); }}>
         <ol>
           <li>Open <a href="https://open.higgsfield.ai" target="_blank" rel="noreferrer">open.higgsfield.ai</a> and sign in.</li>
           <li>Add some money to your balance there. A plan for the normal website does not count here.</li>
-          <li>Create an API key. It has two parts. Copy both into this window.</li>
+          <li>Create an API key. In the window that appears, press <strong>Copy API key</strong>.</li>
+          <li>Paste it here, exactly as it is.</li>
         </ol>
-        <Field label="Key ID">{(p) => <input {...p} type="password" autoComplete="off" value={id} onChange={(e) => setId(e.target.value)} />}</Field>
-        <Field label="Secret">{(p) => <input {...p} type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />}</Field>
+        <Field label="API key">{(p) => <input {...p} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />}</Field>
         <Notice kind="warn">Higgsfield may use your texts, photos and videos to train its AI. Do not send photos that must stay private.</Notice>
-        <div className="actions"><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!id.trim() || !secret.trim()}>Check and save</Button></div>
+        <div className="actions"><Button onClick={onClose}>Cancel</Button><Button kind="primary" type="submit" busy={busy} disabled={!key.trim()}>Check and save</Button></div>
       </form>
     </Dialog>
   );

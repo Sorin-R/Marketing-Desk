@@ -39,7 +39,7 @@ An AI can film a scene that you describe, or bring one of your photos to life. O
 | --- | --- | --- |
 | Google Gemini | the API key that you use for text | Videos with sound, 3 to 15 seconds. Of 5 seconds, 360p costs about $0.12, 720p $0.35, 1080p $0.52 and 4K $1.04. In the United Kingdom, Switzerland and the EU, Google takes no photos with children |
 | OpenRouter | its API key, and credit there | Models of many companies. The ones that do not say their price before you order are left out |
-| Higgsfield | money on [open.higgsfield.ai](https://open.higgsfield.ai) and a key of two parts | Kling, Seedance, Wan and MiniMax. It may use what you send to train its AI |
+| Higgsfield | money on [open.higgsfield.ai](https://open.higgsfield.ai) and an API key from there | Kling, Seedance, Wan and MiniMax. It may use what you send to train its AI |
 
 **The limit.** Videos have their own limit for each month, for all businesses together. It starts at $10. A video counts from the moment you order it. If the service refuses or fails, the amount is taken off again.
 

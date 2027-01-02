@@ -383,7 +383,7 @@ Each job can have its own AI: text, pictures, videos, voice and music.
 
 *You should see:* “The key works”, with the price of a short video.
 
-*Good to know:* For Kling, Seedance, Wan and MiniMax, press **Connect Higgsfield**. It needs money on its own website, and a key of two parts. The limit counts the videos of all your businesses together. It starts at 10 US dollars.
+*Good to know:* For Kling, Seedance, Wan and MiniMax, press **Connect Higgsfield**. It needs money on its own website, and an API key from there. The limit counts the videos of all your businesses together. It starts at 10 US dollars.
 
 [Back to the contents](#contents)
 

@@ -205,7 +205,7 @@ export const PARTS: Part[] = [
           "Under **Voice**, choose the **Usual voice**. Under **Music**, choose the **Music model**.",
         ],
         see: "“The key works”, with the price of a short video.",
-        know: "For Kling, Seedance, Wan and MiniMax, press **Connect Higgsfield**. It needs money on its own website, and a key of two parts. The limit counts the videos of all your businesses together. It starts at 10 US dollars.",
+        know: "For Kling, Seedance, Wan and MiniMax, press **Connect Higgsfield**. It needs money on its own website, and an API key from there. The limit counts the videos of all your businesses together. It starts at 10 US dollars.",
         picture: { shows: "The choices for videos, voice and music in the settings", width: 1725, height: 1025 },
         since: "0.1.5",
       },

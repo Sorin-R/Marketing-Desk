@@ -148,9 +148,9 @@ export class Shots {
     return { model: model.name, seconds, size, price: await this.price({ shape: model.shapes[0]!, seconds, size, photo: null }) };
   }
 
-  /** Higgsfield has a key of two parts, and nothing but videos. */
-  async connect(key: { id: string; secret: string }): Promise<void> {
-    const input = { provider: "higgsfield", apiKey: `${key.id.trim()}:${key.secret.trim()}`, model: filmer("higgsfield").defaultModel, effort: "auto" as const };
+  /** Higgsfield has nothing but videos. Its website gives the key as one text to copy: the ID and the secret, with a colon between them. */
+  async connect(apiKey: string): Promise<void> {
+    const input = { provider: "higgsfield", apiKey, model: filmer("higgsfield").defaultModel, effort: "auto" as const };
     const t: Target = { provider: "higgsfield", baseUrl: this.#house, apiKey: input.apiKey, model: input.model, effort: "auto", capabilities: {} };
     const signal = AbortSignal.timeout(20_000);
     // First it is tried, for free. So a wrong key is never saved.

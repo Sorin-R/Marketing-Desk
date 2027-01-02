@@ -163,11 +163,11 @@ test("while the service cannot be reached, the app goes on trying", async () => 
   expect(shots.list()).toMatchObject([{ state: "ready", error: null }]);
 });
 
-test("Higgsfield: a key of two parts, a price before each order, and no key for strangers", async () => {
+test("Higgsfield: a key in one piece, a price before each order, and no key for strangers", async () => {
   const ctx = app(), shots = begin(ctx), llm = new Llm(ctx);
-  await expect(shots.connect({ id: "my-id", secret: "wrong" })).rejects.toThrow("the key ID and the secret");
+  await expect(shots.connect("my-id:wrong")).rejects.toThrow("paste all of it here");
   expect(llm.every()).toEqual([]);
-  await shots.connect({ id: "my-id", secret: "my-secret" });
+  await shots.connect("my-id:my-secret");
   // It cannot write, so it is no model for text, and no main model.
   expect(llm.list()).toEqual([]);
   expect(getSettings(ctx).roles).toEqual({});
@@ -189,14 +189,14 @@ test("Higgsfield: a key of two parts, a price before each order, and no key for 
   expect(s.orders[1]!.body.image_url).toBe("https://cdn.example.com/input/soup.png");
   expect(s.leaks).toBe(0);
   // A new key takes the place of the old one.
-  await shots.connect({ id: "my-id", secret: "my-secret" });
+  await shots.connect("my-id:my-secret");
   expect(llm.every()).toHaveLength(1);
 });
 
 test("when Higgsfield does not say a price, only a model with a public price can be ordered", async () => {
   const ctx = app(), shots = begin(ctx);
   s.second = null;
-  await shots.connect({ id: "my-id", secret: "my-secret" });
+  await shots.connect("my-id:my-secret");
   await expect(shots.price(order())).rejects.toThrow("did not say what this video costs");
   await shots.choose({ connectionId: new Llm(ctx).every()[0]!.id, model: "kling-video/v4.5-preview" });
   expect(await shots.price(order({ size: "1080p" }))).toBeCloseTo(0.985);
@@ -205,7 +205,7 @@ test("when Higgsfield does not say a price, only a model with a public price can
 
 test("nothing is ordered when the price went up after the owner saw it", async () => {
   const ctx = app(), shots = begin(ctx);
-  await shots.connect({ id: "my-id", secret: "my-secret" });
+  await shots.connect("my-id:my-secret");
   const seen = await shots.price(order());
   s.second = 0.3;
   await expect(shots.make(order(), seen)).rejects.toThrow("The price has changed to about $1.50");

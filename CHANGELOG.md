@@ -2,6 +2,10 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.6
+
+- **Connect Higgsfield** has one field now. Paste the whole API key there, as its website gives it to you
+
 ## 0.1.5
 
 - **Make a video with AI:** describe a scene, or bring one of your photos to life, upright for reels or wide for YouTube. It is on the page **Videos**. Google Gemini, OpenRouter or Higgsfield film it

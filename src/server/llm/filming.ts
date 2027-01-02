@@ -232,7 +232,7 @@ export function filmError(e: unknown, t: Target, signal: AbortSignal): LlmError 
   if (known.message === BLOCKED) return known;
   if (/safety|policy|moderat|prohibited|sensitive|blocked/i.test(known.detail) && ["request", "access", "output"].includes(known.kind)) return new LlmError("output", known.detail, BLOCKED);
   if (t.provider === "higgsfield") {
-    if (known.kind === "auth") return new LlmError("auth", known.detail, "Higgsfield did not accept the key. Copy both parts again from its website: the key ID and the secret.");
+    if (known.kind === "auth") return new LlmError("auth", known.detail, "Higgsfield did not accept the key. Create a new one on its website, press Copy API key there, and paste all of it here.");
     if (["access", "credit"].includes(known.kind) && /balance|credit|fund/i.test(known.detail)) return new LlmError("credit", known.detail, "Your Higgsfield account has too little money for this video. Add some on its website. A plan for its website does not count here.");
   }
   if (known.kind === "timeout") return new LlmError("timeout", known.detail, "The service took too long.");
