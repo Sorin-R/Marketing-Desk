@@ -17,7 +17,7 @@ export function PostActions({ post, onChange, onDeleted }: { post: Post; onChang
   const waiting = post.status === "approved" && post.targets.some((t) => t.status === "queued" || t.status === "missed" || t.status === "assist");
   const name = postName(post);
   const takeBack = () => run(async () => { onChange(await api.post<Post>(`/posts/${post.id}/withdraw`)); go(`/posts/${post.id}`); });
-  const copy = () => go("/posts/new", { state: { copy: { title: post.title, campaign: post.campaign, text: post.text, media: post.media, targets: post.targets.map(({ network, accountId, text, title, options }) => ({ network, accountId, text, title, options: forCopy(network, options) })), scheduledLocal: null } } });
+  const copy = () => go("/posts/new", { state: { copy: { title: post.title, campaign: post.campaign, text: post.text, media: post.media, targets: post.targets.map(({ network, accountId, text, title, options, media }) => ({ network, accountId, text, title, options: forCopy(network, options), media: media && media.map((m) => m.id).join() !== post.media.map((m) => m.id).join() ? media : null })), scheduledLocal: null } } });
   return (
     <div className="actions start" role="group" aria-label={`Actions for ${name}`}>
       {open && <Link to={`/posts/${post.id}`} className="button normal">Edit</Link>}

@@ -2,7 +2,7 @@
 
 # How to use Marketing Desk
 
-Every step from installing to publishing: 80 topics, with pictures. The same guide is in the app, on the page **Help**, where you can also search it.
+Every step from installing to publishing: 81 topics, with pictures. The same guide is in the app, on the page **Help**, where you can also search it.
 
 Words in **bold** are buttons and names on the screen. Words `like this` are for you to type. In the pictures, an orange frame shows the important button. The business in them is invented.
 
@@ -60,68 +60,69 @@ Words in **bold** are buttons and names on the screen. Words `like this` are for
 34. [Ask the assistant](#chat)
 35. [Teach the assistant a skill](#skills)
 36. [Write a post](#write)
-37. [Speak a post](#speak)
-38. [Find a better first line](#openings)
-39. [Check whether a text is easy to read](#easy)
-40. [Make a picture series](#series)
-41. [Use your usual posting times](#slots)
-42. [Say yes to a post](#approve)
-43. [See everything in the calendar](#calendar)
-44. [Change or delete a post that is online](#online)
-45. [Stop everything at once](#stop)
+37. [Another video for one channel](#own-files)
+38. [Speak a post](#speak)
+39. [Find a better first line](#openings)
+40. [Check whether a text is easy to read](#easy)
+41. [Make a picture series](#series)
+42. [Use your usual posting times](#slots)
+43. [Say yes to a post](#approve)
+44. [See everything in the calendar](#calendar)
+45. [Change or delete a post that is online](#online)
+46. [Stop everything at once](#stop)
 
 **Plans and ideas**
 
-46. [Let the app plan your week](#plan)
-47. [Turn new articles and videos into posts](#own-news)
-48. [Post about the news of your trade](#news)
-49. [Answer what people ask](#asked)
-50. [Write good old posts new](#old)
-51. [Learn why a post worked](#why)
+47. [Let the app plan your week](#plan)
+48. [Turn new articles and videos into posts](#own-news)
+49. [Post about the news of your trade](#news)
+50. [Answer what people ask](#asked)
+51. [Write good old posts new](#old)
+52. [Learn why a post worked](#why)
 
 **Comments and numbers**
 
-52. [Answer comments](#inbox)
-53. [See how your posts do](#metrics)
-54. [Get a report every week or month](#reports)
-55. [See which posts bring customers](#sales)
+53. [Answer comments](#inbox)
+54. [See how your posts do](#metrics)
+55. [Get a report every week or month](#reports)
+56. [See which posts bring customers](#sales)
 
 **Watch your competitors**
 
-56. [Add a competitor](#comp-add)
-57. [Act on what matters now](#comp-now)
-58. [Add something you saw](#comp-saw)
-59. [Look deeper](#comp-parts)
+57. [Add a competitor](#comp-add)
+58. [Act on what matters now](#comp-now)
+59. [Add something you saw](#comp-saw)
+60. [Look deeper](#comp-parts)
 
 **Pictures and videos**
 
-60. [Make a picture with AI](#picture)
-61. [Make a short video](#video)
-62. [Make a video with AI](#ai-video)
-63. [Make music with AI](#ai-music)
-64. [Put subtitles into a video](#subtitles)
-65. [Cut short clips from a long video](#clips)
-66. [Send subtitles to YouTube and LinkedIn](#captions)
-67. [Edit a photo or a video](#editor)
+61. [Make a picture with AI](#picture)
+62. [Make a short video](#video)
+63. [Make a video with AI](#ai-video)
+64. [Make music with AI](#ai-music)
+65. [Put subtitles into a video](#subtitles)
+66. [Cut short clips from a long video](#clips)
+67. [Send subtitles to YouTube and LinkedIn](#captions)
+68. [Edit a photo or a video](#editor)
 
 **Customers and emails**
 
-68. [Add your customers](#contacts)
-69. [Send an email to your customers](#emails)
-70. [Let people sign up for your emails](#signup)
-71. [When somebody wants no more emails](#unsubscribe)
-72. [Thank your regulars](#regulars)
+69. [Add your customers](#contacts)
+70. [Send an email to your customers](#emails)
+71. [Let people sign up for your emails](#signup)
+72. [When somebody wants no more emails](#unsubscribe)
+73. [Thank your regulars](#regulars)
 
 **Phone, look and safety**
 
-73. [Approve posts on your phone](#phone)
-74. [Open the app on another device at home](#wifi)
-75. [Move everything to your server](#move)
-76. [Change the look](#look)
-77. [Make your own tool](#tools)
-78. [Ask about your business in Claude or ChatGPT](#apps)
-79. [Update the app](#update)
-80. [Make a copy of your data](#backup)
+74. [Approve posts on your phone](#phone)
+75. [Open the app on another device at home](#wifi)
+76. [Move everything to your server](#move)
+77. [Change the look](#look)
+78. [Make your own tool](#tools)
+79. [Ask about your business in Claude or ChatGPT](#apps)
+80. [Update the app](#update)
+81. [Make a copy of your data](#backup)
 
 ## Install and sign in
 
@@ -905,13 +906,34 @@ One post, with a text for each channel.
 
 *You should see:* The post is under **Posts**, **Drafts**. Nothing is online.
 
-*Good to know:* Above the text, each channel has a tab with its own text and settings, such as covers, tags and reels. **Ready for each channel?** says what a network would refuse.
+*Good to know:* Above the text, each channel has a tab with its own text and settings, such as covers, tags and reels. A channel can also get its own pictures or video: see [37](#own-files). **Ready for each channel?** says what a network would refuse.
+
+[Back to the contents](#contents)
+
+<a id="own-files"></a>
+
+### 37. Another video for one channel
+
+One post, with one video for Facebook and another for YouTube, for example.
+
+*Cost and needs:* Free.
+
+1. Open the post, or press **New post** at the top of the menu, and choose your channels.
+2. Under **Pictures and video**, press **Add files**, and choose the video that most channels get.
+3. In the row of channel names above the text, press the channel that gets another video, such as **YouTube**.
+4. Scroll down to **What YouTube gets**, and press **Use other files for YouTube**.
+5. Press **Remove** beside the old video. Then press **Add files** or **Choose from my files**, and choose the other video.
+6. Look at **Ready for each channel?**, and press **Save draft** or **Review and approve**.
+
+*You should see:* Before you approve, the window shows every channel with its own video.
+
+*Good to know:* It works with pictures too. To go back, open the tab of the channel, and press **Use the files of all channels**.
 
 [Back to the contents](#contents)
 
 <a id="speak"></a>
 
-### 37. Speak a post
+### 38. Speak a post
 
 Say what is new, and your AI writes a version for every channel.
 
@@ -934,7 +956,7 @@ Say what is new, and your AI writes a version for every channel.
 
 <a id="openings"></a>
 
-### 38. Find a better first line
+### 39. Find a better first line
 
 Your AI writes up to five other beginnings, and you choose one.
 
@@ -956,7 +978,7 @@ Your AI writes up to five other beginnings, and you choose one.
 
 <a id="easy"></a>
 
-### 39. Check whether a text is easy to read
+### 40. Check whether a text is easy to read
 
 Under every text the app says how easy it is to read, with tips.
 
@@ -975,7 +997,7 @@ Under every text the app says how easy it is to read, with tips.
 
 <a id="series"></a>
 
-### 40. Make a picture series
+### 41. Make a picture series
 
 Your text on several slides that people swipe through. The app draws them itself.
 
@@ -998,7 +1020,7 @@ Your text on several slides that people swipe through. The app draws them itself
 
 <a id="slots"></a>
 
-### 41. Use your usual posting times
+### 42. Use your usual posting times
 
 Set your times once. One press in a post takes the first free one.
 
@@ -1020,7 +1042,7 @@ Set your times once. One press in a post takes the first free one.
 
 <a id="approve"></a>
 
-### 42. Say yes to a post
+### 43. Say yes to a post
 
 Only this step publishes.
 
@@ -1038,13 +1060,13 @@ Only this step publishes.
 
 *You should see:* “Approved and planned.” The post stands under **Planned**.
 
-*Good to know:* If you change the post afterwards, it needs your yes again. You can approve on your phone too, see number [73](#phone).
+*Good to know:* If you change the post afterwards, it needs your yes again. You can approve on your phone too, see number [74](#phone).
 
 [Back to the contents](#contents)
 
 <a id="calendar"></a>
 
-### 43. See everything in the calendar
+### 44. See everything in the calendar
 
 All posts of a month on one page.
 
@@ -1063,7 +1085,7 @@ All posts of a month on one page.
 
 <a id="online"></a>
 
-### 44. Change or delete a post that is online
+### 45. Change or delete a post that is online
 
 From the app, where the network allows it.
 
@@ -1084,7 +1106,7 @@ From the app, where the network allows it.
 
 <a id="stop"></a>
 
-### 45. Stop everything at once
+### 46. Stop everything at once
 
 An emergency stop for all posts of this business.
 
@@ -1105,7 +1127,7 @@ When you do not know what to post.
 
 <a id="plan"></a>
 
-### 46. Let the app plan your week
+### 47. Let the app plan your week
 
 It looks back at what worked, suggests three things to do, and writes the drafts.
 
@@ -1127,7 +1149,7 @@ It looks back at what worked, suggests three things to do, and writes the drafts
 
 <a id="own-news"></a>
 
-### 47. Turn new articles and videos into posts
+### 48. Turn new articles and videos into posts
 
 A new article on your website, or a new YouTube video, becomes a draft by itself.
 
@@ -1149,7 +1171,7 @@ A new article on your website, or a new YouTube video, becomes a draft by itself
 
 <a id="news"></a>
 
-### 48. Post about the news of your trade
+### 49. Post about the news of your trade
 
 Your AI picks news that fits your business.
 
@@ -1171,7 +1193,7 @@ Your AI picks news that fits your business.
 
 <a id="asked"></a>
 
-### 49. Answer what people ask
+### 50. Answer what people ask
 
 A list of the questions, complaints and wishes from your Inbox.
 
@@ -1191,7 +1213,7 @@ A list of the questions, complaints and wishes from your Inbox.
 
 <a id="old"></a>
 
-### 50. Write good old posts new
+### 51. Write good old posts new
 
 Posts that did well months ago, with new words.
 
@@ -1211,7 +1233,7 @@ Posts that did well months ago, with new words.
 
 <a id="why"></a>
 
-### 51. Learn why a post worked
+### 52. Learn why a post worked
 
 Notes about what your strongest posts have in common. The weekly plan and the chat use them.
 
@@ -1236,7 +1258,7 @@ What people write, and how your posts do.
 
 <a id="inbox"></a>
 
-### 52. Answer comments
+### 53. Answer comments
 
 The comments from Facebook, Instagram and Threads on one page, and your Google reviews.
 
@@ -1260,7 +1282,7 @@ The comments from Facebook, Instagram and Threads on one page, and your Google r
 
 <a id="metrics"></a>
 
-### 53. See how your posts do
+### 54. See how your posts do
 
 Views, responses and followers of all channels.
 
@@ -1282,7 +1304,7 @@ Views, responses and followers of all channels.
 
 <a id="reports"></a>
 
-### 54. Get a report every week or month
+### 55. Get a report every week or month
 
 How it went, on one page.
 
@@ -1303,7 +1325,7 @@ How it went, on one page.
 
 <a id="sales"></a>
 
-### 55. See which posts bring customers
+### 56. See which posts bring customers
 
 Note how people found you, and the app adds it up.
 
@@ -1326,7 +1348,7 @@ The app reads only what everybody can see. They are not told.
 
 <a id="comp-add"></a>
 
-### 56. Add a competitor
+### 57. Add a competitor
 
 Up to 30 businesses that you want to follow.
 
@@ -1348,7 +1370,7 @@ Up to 30 businesses that you want to follow.
 
 <a id="comp-now"></a>
 
-### 57. Act on what matters now
+### 58. Act on what matters now
 
 New prices, offers, new pages and posts that did far better than usual.
 
@@ -1367,7 +1389,7 @@ New prices, offers, new pages and posts that did far better than usual.
 
 <a id="comp-saw"></a>
 
-### 58. Add something you saw
+### 59. Add something you saw
 
 A video, a leaflet, a price list or a newsletter of a competitor.
 
@@ -1384,7 +1406,7 @@ A video, a leaflet, a price list or a newsletter of a competitor.
 
 <a id="comp-parts"></a>
 
-### 59. Look deeper
+### 60. Look deeper
 
 The buttons under “Part of this page” open more.
 
@@ -1410,7 +1432,7 @@ Making a video needs a new version of Chrome or Edge on a computer.
 
 <a id="picture"></a>
 
-### 60. Make a picture with AI
+### 61. Make a picture with AI
 
 A picture for your post, in the right shape for each network.
 
@@ -1433,7 +1455,7 @@ A picture for your post, in the right shape for each network.
 
 <a id="video"></a>
 
-### 61. Make a short video
+### 62. Make a short video
 
 From your pictures and videos, with words, music and a voice, if you like.
 
@@ -1457,7 +1479,7 @@ From your pictures and videos, with words, music and a voice, if you like.
 
 <a id="ai-video"></a>
 
-### 62. Make a video with AI
+### 63. Make a video with AI
 
 The AI films a scene that you describe, or brings one of your photos to life.
 
@@ -1477,13 +1499,13 @@ The AI films a scene that you describe, or brings one of your photos to life.
 
 *You should see:* A short video with the mark of an AI. Nothing goes out without your yes.
 
-*Good to know:* If it was not made, the reason stands there. In the United Kingdom, Switzerland and the EU, Google takes no photos with children. To put words, music and other scenes around it, choose it as a scene in number [61](#video).
+*Good to know:* If it was not made, the reason stands there. In the United Kingdom, Switzerland and the EU, Google takes no photos with children. To put words, music and other scenes around it, choose it as a scene in number [62](#video).
 
 [Back to the contents](#contents)
 
 <a id="ai-music"></a>
 
-### 63. Make music with AI
+### 64. Make music with AI
 
 A new piece of music to lie under your videos.
 
@@ -1503,7 +1525,7 @@ A new piece of music to lie under your videos.
 
 <a id="subtitles"></a>
 
-### 64. Put subtitles into a video
+### 65. Put subtitles into a video
 
 An AI writes down what is said, with the time of every line.
 
@@ -1525,7 +1547,7 @@ An AI writes down what is said, with the time of every line.
 
 <a id="clips"></a>
 
-### 65. Cut short clips from a long video
+### 66. Cut short clips from a long video
 
 The AI finds the good parts of a talk, and your computer cuts them.
 
@@ -1549,7 +1571,7 @@ The AI finds the good parts of a talk, and your computer cuts them.
 
 <a id="captions"></a>
 
-### 66. Send subtitles to YouTube and LinkedIn
+### 67. Send subtitles to YouTube and LinkedIn
 
 People can switch them on in the player.
 
@@ -1570,7 +1592,7 @@ People can switch them on in the player.
 
 <a id="editor"></a>
 
-### 67. Edit a photo or a video
+### 68. Edit a photo or a video
 
 The app asks where: with its own tools, or by hand in Qboboo, an editor of another company that opens inside the app.
 
@@ -1596,7 +1618,7 @@ The app writes only to people who agreed.
 
 <a id="contacts"></a>
 
-### 68. Add your customers
+### 69. Add your customers
 
 A simple list, with groups.
 
@@ -1617,7 +1639,7 @@ A simple list, with groups.
 
 <a id="emails"></a>
 
-### 69. Send an email to your customers
+### 70. Send an email to your customers
 
 A welcome, a “we miss you”, or one email to a group.
 
@@ -1643,7 +1665,7 @@ A welcome, a “we miss you”, or one email to a group.
 
 <a id="signup"></a>
 
-### 70. Let people sign up for your emails
+### 71. Let people sign up for your emails
 
 A form for your website or as a link. People confirm by email.
 
@@ -1666,7 +1688,7 @@ A form for your website or as a link. People confirm by email.
 
 <a id="unsubscribe"></a>
 
-### 71. When somebody wants no more emails
+### 72. When somebody wants no more emails
 
 Each email has a link to stop. The app remembers it for good.
 
@@ -1686,7 +1708,7 @@ Each email has a link to stop. The app remembers it for good.
 
 <a id="regulars"></a>
 
-### 72. Thank your regulars
+### 73. Thank your regulars
 
 See who comments often, and say thank you.
 
@@ -1713,7 +1735,7 @@ Settings that make the work easier.
 
 <a id="phone"></a>
 
-### 73. Approve posts on your phone
+### 74. Approve posts on your phone
 
 Each post comes to you in Telegram. You press Approve or Not now. You can also send an idea and get a finished post back.
 
@@ -1735,7 +1757,7 @@ Each post comes to you in Telegram. You press Approve or Not now. You can also s
 
 <a id="wifi"></a>
 
-### 74. Open the app on another device at home
+### 75. Open the app on another device at home
 
 For a phone or a second computer in the same Wi-Fi.
 
@@ -1757,7 +1779,7 @@ For a phone or a second computer in the same Wi-Fi.
 
 <a id="move"></a>
 
-### 75. Move everything to your server
+### 76. Move everything to your server
 
 From your computer to the server, with one button, and back.
 
@@ -1778,7 +1800,7 @@ From your computer to the server, with one button, and back.
 
 <a id="look"></a>
 
-### 76. Change the look
+### 77. Change the look
 
 Dark or light, your colour, the background.
 
@@ -1799,7 +1821,7 @@ Dark or light, your colour, the background.
 
 <a id="tools"></a>
 
-### 77. Make your own tool
+### 78. Make your own tool
 
 Say what you need, and the assistant builds it, for example a tool for bookings.
 
@@ -1823,7 +1845,7 @@ Say what you need, and the assistant builds it, for example a tool for bookings.
 
 <a id="apps"></a>
 
-### 78. Ask about your business in Claude or ChatGPT
+### 79. Ask about your business in Claude or ChatGPT
 
 Other AI apps on your computer can read your posts and numbers. They can change nothing.
 
@@ -1841,7 +1863,7 @@ Other AI apps on your computer can read your posts and numbers. They can change 
 
 <a id="update"></a>
 
-### 79. Update the app
+### 80. Update the app
 
 The app looks once a day for a new version. It never updates without your press.
 
@@ -1861,7 +1883,7 @@ The app looks once a day for a new version. It never updates without your press.
 
 <a id="backup"></a>
 
-### 80. Make a copy of your data
+### 81. Make a copy of your data
 
 So that nothing is lost if your computer breaks.
 

@@ -313,6 +313,8 @@ export interface Target {
   /** Its own title and text. null: the same as the post. */
   title: string | null;
   text: string | null;
+  /** Its own pictures or video. null: the same files as the post. Empty: none. */
+  media: MediaItem[] | null;
   /** Settings that were chosen for this post on this channel. null: none. */
   options: Options | null;
   /** All settings that count, with the usual ones of the channel. After the approval, exactly what was approved. */
@@ -362,6 +364,8 @@ export interface TargetInput {
   title?: string | null;
   /** null: only the usual ones. Missing: as they are. */
   options?: Options | null;
+  /** Files for this channel alone. null: those of the post. Missing: as they are. */
+  mediaIds?: number[] | null;
 }
 
 /** Cards below an answer: posts, tools that were built, and things that wait for a yes. */

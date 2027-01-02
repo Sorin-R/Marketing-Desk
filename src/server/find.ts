@@ -11,7 +11,7 @@ import { channelKey } from "./results.ts";
 
 interface Row {
   id: number; title: string; campaign: string; text: string; media: string; status: PostStatus; scheduled_at: number | null; updated_at: number;
-  network: string | null; account_id: number | null; target_status: TargetStatus; sent_at: number | null; own_title: string | null; own_text: string | null; numbers: string | null; gone: number | null;
+  own_media: string | null; network: string | null; account_id: number | null; target_status: TargetStatus; sent_at: number | null; own_title: string | null; own_text: string | null; numbers: string | null; gone: number | null;
 }
 
 /** "café" is found by "cafe". */
@@ -22,7 +22,7 @@ export function findPosts(ctx: Ctx, filter: PostFilter): FoundPosts {
   const { timezone } = getSettings(ctx);
   const rows = all<Row>(
     ctx.db,
-    `SELECT p.id, p.title, p.campaign, p.text, p.media, p.status, p.scheduled_at, p.updated_at, t.network, t.account_id, t.status AS target_status, t.sent_at, t.title AS own_title, t.text AS own_text, r.numbers, r.gone
+    `SELECT p.id, p.title, p.campaign, p.text, p.media, p.status, p.scheduled_at, p.updated_at, t.network, t.account_id, t.status AS target_status, t.sent_at, t.title AS own_title, t.text AS own_text, t.media AS own_media, r.numbers, r.gone
      FROM posts p LEFT JOIN post_targets t ON t.post_id = p.id LEFT JOIN results r ON r.target_id = t.id ORDER BY p.id DESC, t.id`,
   );
   const videos = new Set(all<{ id: number }>(ctx.db, "SELECT id FROM media WHERE mime LIKE 'video/%'").map((m) => m.id));
@@ -35,7 +35,7 @@ export function findPosts(ctx: Ctx, filter: PostFilter): FoundPosts {
     const targets = list.filter((r) => r.network !== null && (!filter.channel || channelKey(r.network, r.account_id) === filter.channel));
     if (filter.channel && !targets.length) continue;
     if (filter.campaign && p.campaign !== filter.campaign) continue;
-    if (filter.kind && kindOf(p.media) !== filter.kind) continue;
+    if (filter.kind && !(targets.length ? targets : [p]).some((t) => kindOf(t.own_media ?? p.media) === filter.kind)) continue;
     if (words.length) {
       const text = plain([p.title, p.text, p.campaign, ...targets.flatMap((t) => [t.own_title ?? "", t.own_text ?? ""])].join(" "));
       if (!words.every((w) => text.includes(w))) continue;

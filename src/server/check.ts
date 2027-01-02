@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { arrangeWarnings, looksWrong, plain, type PostCheck, type Warning, wrongDates } from "../shared/check.ts";
 import { linksIn, siteOf } from "../shared/links.ts";
-import { hasOf, wordsInOptions } from "../shared/options.ts";
+import { filesFor, filesInUse, hasOf, wordsInOptions } from "../shared/options.ts";
 import { utcToLocal } from "../shared/time.ts";
 import type { Post } from "../shared/types.ts";
 import { describeBrain, getBrain } from "./brain.ts";
@@ -84,7 +84,7 @@ export class Checker {
     if (!post || !open.length) return null;
     const c = contentOf(post, open);
     // The words in a video are public too.
-    const film = mediaByIds(this.#ctx, post.media.map((m) => m.id)).map(wordsIn).filter(Boolean).join("\n");
+    const film = mediaByIds(this.#ctx, filesInUse({ media: post.media, targets: open }).map((m) => m.id)).map(wordsIn).filter(Boolean).join("\n");
     return film ? { ...c, texts: [...c.texts, { where: ["the screen and in the voice of the video"], text: film }] } : c;
   }
 
@@ -202,7 +202,7 @@ function contentOf(post: Post, targets: Post["targets"]): Content {
   // A story goes out without its text.
   const groups = Map.groupBy(targets.filter((t) => t.settled.as !== "story"), (t) => (t.text ?? post.text).trim());
   const texts = [...groups].filter(([text]) => text).map(([text, list]) => ({ text, where: list.map((t) => t.networkName) }));
-  const beside = targets.flatMap((t) => { const text = t.assisted ? "" : wordsInOptions(t.network, t.settled, hasOf(t.paper ? [] : post.media)); return text ? [{ text, where: [`the settings of ${t.networkName}`] }] : []; });
+  const beside = targets.flatMap((t) => { const text = t.assisted ? "" : wordsInOptions(t.network, t.settled, hasOf(t.paper ? [] : filesFor(post, t))); return text ? [{ text, where: [`the settings of ${t.networkName}`] }] : []; });
   const titles = new Set([post.title, ...targets.map((t) => t.title ?? "")].map((t) => t.trim()).filter(Boolean));
   return { title: [...titles].join("\n"), texts: [...texts, ...beside], when: post.scheduledLocal };
 }

@@ -2,6 +2,10 @@
 
 What is new in each version, for the people who use the app. The newest is at the top.
 
+## 0.1.7
+
+- **Another video for one channel:** in one post, each channel can have its own pictures or video. Open the tab of the channel, such as **YouTube**, and press **Use other files for YouTube**
+
 ## 0.1.6
 
 - **Connect Higgsfield** has one field now. Paste the whole API key there, as its website gives it to you

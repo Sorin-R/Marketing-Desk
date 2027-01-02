@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PostCheck } from "../shared/check.ts";
 import { hasXLink, textLength, textLimit } from "../shared/limits.ts";
-import { hasOf } from "../shared/options.ts";
+import { filesFor, filesInUse, hasOf } from "../shared/options.ts";
 import { composeUrl, type Network } from "../shared/networks.ts";
 import { pictureFor } from "../shared/pictures.ts";
 import { hasNumbers } from "../shared/results.ts";
@@ -65,8 +65,8 @@ function Checked({ check, error, onSkip }: { check: PostCheck | null; error: str
 
 /** The files as one channel gets them, with its cover, or the PDF that it gets instead. */
 export function FilesThere({ post, target: t }: { post: Pick<Post, "media">; target: Target }) {
-  if (t.paper) return <p><a href={mediaUrl(t.paper)} target="_blank" rel="noreferrer">{t.paper.name}</a> <span className="muted">goes out as a document{post.media.length > 0 && ", without the pictures"}</span></p>;
-  const files = t.settled.as === "story" ? post.media.slice(0, 1) : post.media;
+  if (t.paper) return <p><a href={mediaUrl(t.paper)} target="_blank" rel="noreferrer">{t.paper.name}</a> <span className="muted">goes out as a document{filesFor(post, t).length > 0 && ", without the pictures"}</span></p>;
+  const all = filesFor(post, t), files = t.settled.as === "story" ? all.slice(0, 1) : all;
   if (!files.length && !t.cover) return null;
   return (
     <div className="thumbs whole">
@@ -110,12 +110,12 @@ export function ApproveDialog({ post, onClose, onDone }: { post: Post; onClose: 
             {t.settled.as !== "story" && <p className="post-text">{t.marked ?? t.text ?? post.text}</p>}
             {t.settled.as !== "story" && t.marked !== null && <p className="help">The link to your website has a mark. Your visitor counter can then show who came from this post.</p>}
             <FilesThere post={post} target={t} />
-            <OptionLines target={t} has={hasOf(t.paper ? [] : post.media)} />
+            <OptionLines target={t} has={hasOf(t.paper ? [] : filesFor(post, t))} />
             {t.hints.filter((h) => !t.problems.some((p) => p.endsWith(h.say))).map((h) => <p key={h.say} className="help">{h.say}</p>)}
-            {t.network === "instagram" && !t.assisted && post.media.some((m) => m.ai) && <p className="help">The app tells Instagram that something here was made with AI. Instagram may show a label.</p>}
-            {["pinterest", "youtube", "tiktok", "x"].includes(t.network) && !t.assisted && post.media.some((m) => m.ai) && <p className="help">The app tells {t.networkName} that something here was made with AI.</p>}
+            {t.network === "instagram" && !t.assisted && filesFor(post, t).some((m) => m.ai) && <p className="help">The app tells Instagram that something here was made with AI. Instagram may show a label.</p>}
+            {["pinterest", "youtube", "tiktok", "x"].includes(t.network) && !t.assisted && filesFor(post, t).some((m) => m.ai) && <p className="help">The app tells {t.networkName} that something here was made with AI.</p>}
             {!t.assisted && accounts.find((a) => a.id === t.accountId)?.limits.approve && <p className="help">{accounts.find((a) => a.id === t.accountId)!.limits.approve}</p>}
-            {t.network === "x" && !t.assisted && <p className="help">{costAtX(t.text ?? post.text, post.media)}</p>}
+            {t.network === "x" && !t.assisted && <p className="help">{costAtX(t.text ?? post.text, filesFor(post, t))}</p>}
           </li>
         ))}
       </ul>
@@ -137,7 +137,7 @@ export function AssistPanel({ post, target, onChange }: { post: Post; target: Ta
   const [busy, run] = useAction();
   const toast = useToast();
   const text = target.marked ?? target.text ?? post.text;
-  const media = post.media.map((m) => pictureFor(target.network, m, target.settled));
+  const media = filesFor(post, target).map((m) => pictureFor(target.network, m, target.settled));
   const title = target.title ?? post.title;
   const act = (action: "posted" | "skip") => run(async () => onChange(await api.post<Post>(`/targets/${target.id}`, { action, ...(link.trim() && { url: link.trim() }) })));
   const share = () =>
@@ -234,7 +234,7 @@ export function PostCard({ post, onChange, onRemoved }: { post: Post; onChange: 
       </div>
       <h3><Link to={`/posts/${post.id}`}>{postName(post)}</Link></h3>
       <p className="post-text clamp">{post.text}</p>
-      {post.media.length > 0 && <div className="thumbs small">{post.media.map((m) => <MediaThumb key={m.id} item={m} />)}</div>}
+      {filesInUse(post).length > 0 && <div className="thumbs small">{filesInUse(post).map((m) => <MediaThumb key={m.id} item={m} />)}</div>}
       <p className="chips">{post.targets.map((t) => <span key={t.id} className="chip">{t.networkName}</span>)}{!post.targets.length && <span className="muted">No channel chosen yet</span>}</p>
       {problems.length > 0 && <p className="bad-text">{problems.join(" ")}</p>}
       {waiting && (

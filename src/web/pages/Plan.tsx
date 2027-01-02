@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { filesInUse } from "../../shared/options.ts";
 import { suggestShapes } from "../../shared/pictures.ts";
 import { type EarlierIdea, type Fate, type Finding, type Plan, type PlanIdea, type PlanNeed, type PlanPage, WEEKDAYS } from "../../shared/plan.ts";
 import type { Post } from "../../shared/types.ts";
@@ -142,14 +143,14 @@ function Idea({ idea, number, findings, studio, onChange, set }: { idea: PlanIde
   }).then(onChange);
   const film = () => void runPaint(async () => set(await api.post<PlanPage>(`/plan/ideas/${idea.id}/video`)));
   const working = painting || idea.painting;
-  const filmed = !!post?.media.some((m) => m.mime.startsWith("video/"));
+  const filmed = !!post && filesInUse(post).some((m) => m.mime.startsWith("video/"));
   return (
     <li className="card">
       <div className="stack">
         <h3>{number}. {idea.title}</h3>
         {idea.why && <p>{idea.why}</p>}
         {basis.length ? <div><p className="label">It builds on</p><ul className="findings muted">{basis.map((f) => <li key={f.id}>{f.text}</li>)}</ul></div> : <p><Badge tone="info">Something new to try</Badge></p>}
-        {idea.picture && open && !post.media.length && (
+        {idea.picture && open && !filesInUse(post).length && (
           <div>
             <p className="label">Idea for a picture</p>
             <p className="muted">{idea.picture}{idea.words && ` With the words “${idea.words}”.`}</p>

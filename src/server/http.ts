@@ -97,7 +97,7 @@ const password = z.string().min(10, "Use a password of at least 10 characters.")
 const localTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).nullable();
 /** What fits a network is looked at in shared/options.ts. */
 const options = z.record(z.string().max(40), z.union([z.string().max(400_000), z.number(), z.boolean(), z.array(z.string().max(500)).max(100)]));
-const targets = z.array(z.object({ network: z.string().max(60), accountId: z.number().int().nullish(), text: z.string().max(100_000).nullish(), title: z.string().max(300).nullable().optional(), options: options.nullable().optional() })).max(200);
+const targets = z.array(z.object({ network: z.string().max(60), accountId: z.number().int().nullish(), text: z.string().max(100_000).nullish(), title: z.string().max(300).nullable().optional(), options: options.nullable().optional(), mediaIds: z.array(z.number().int()).max(20).nullable().optional() })).max(200);
 const post = z.object({
   title: z.string().max(300), campaign: z.string().max(200), text: z.string().max(100_000), mediaIds: z.array(z.number().int()).max(20),
   targets, scheduledLocal: localTime, submit: z.boolean().default(false),

@@ -9,7 +9,7 @@ import { Llm } from "../src/server/llm/service.ts";
 import { readWav, trim, voices, writeWav } from "../src/server/llm/voice.ts";
 import { addMedia, allPictures, getMedia, madePictures } from "../src/server/media.ts";
 import { FILE, mediaFiles } from "../src/server/parcel.ts";
-import { approvePost, createPost, getPost } from "../src/server/posts.ts";
+import { approvePost, createPost, deletePost, getPost } from "../src/server/posts.ts";
 import { type SuggestInput, Videos } from "../src/server/videos.ts";
 import { writeMp4 } from "../src/web/video/mp4.ts";
 import { EMPTY_BRAIN } from "../src/shared/types.ts";
@@ -283,6 +283,8 @@ test("the finished film: only from the newest version, in drafts it is exchanged
   expect([v.fresh, v.file?.mime, v.file?.ai, v.file?.alt]).toEqual([true, "video/mp4", false, "A short video. On the screen: Soup."]);
   expect(videos.place(v.id).media.map((m) => m.id)).toEqual([v.file!.id]);
   expect(getPost(ctx, post.id).status).toBe("draft");
+  // Another draft has it on one channel only.
+  const apart = createPost(ctx, { title: "", campaign: "", text: "Soup", mediaIds: [photo.id], targets: [{ network: "discord", accountId: account.id, mediaIds: [v.file!.id] }], scheduledLocal: null }, "user", false);
 
   // A change makes it old. The new film takes its place in the draft, and the old file is deleted.
   const old = v.file!.id;
@@ -291,6 +293,8 @@ test("the finished film: only from the newest version, in drafts it is exchanged
   expect(() => videos.place(v.id)).toThrow("Make the video first");
   v = await videos.finish(v.id, v.updatedAt, film(2));
   expect(getPost(ctx, post.id).media.map((m) => m.id)).toEqual([v.file!.id]);
+  expect([getPost(ctx, apart.id).media[0]!.id, getPost(ctx, apart.id).targets[0]!.media!.map((m) => m.id)]).toEqual([photo.id, [v.file!.id]]);
+  deletePost(ctx, apart.id);
   expect(() => getMedia(ctx, old)).toThrow("no longer exists");
   expect(files().filter((f) => f.endsWith(".mp4")).length).toBe(1);
 

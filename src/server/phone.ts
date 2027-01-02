@@ -7,7 +7,7 @@ import { APP_NAME } from "../shared/app.ts";
 import { NEEDS_YOU, postName } from "../shared/find.ts";
 import { checkText } from "../shared/check.ts";
 import type { PhoneView, Tell } from "../shared/phone.ts";
-import { describeOptions, hasOf } from "../shared/options.ts";
+import { describeOptions, filesFor, filesInUse, hasOf } from "../shared/options.ts";
 import { utcToLocal } from "../shared/time.ts";
 import type { Post } from "../shared/types.ts";
 import type { Checker } from "./check.ts";
@@ -539,15 +539,15 @@ export class Phone {
     const texts = [...Map.groupBy(open, (t) => (t.settled.as === "story" ? "" : (t.text ?? view.text).trim()))];
     const when = view.scheduledLocal && showWhen(view.scheduledLocal);
     // Every shape that goes out somewhere, each one once.
-    const ids = JSON.parse(post.media) as number[];
-    const files = mediaByIds(ctx, ids);
-    const out = open.map((t) => filesOf(ctx, t.network, ids, t.settled));
+    const files = filesInUse({ media: view.media, targets: open });
+    const out = open.map((t) => filesOf(ctx, t.network, filesFor(view, t).map((m) => m.id), t.settled));
     const once = (list: (MediaRow | null)[]) => [...new Map(list.flatMap((m) => (m ? [[m.id, m] as const] : []))).values()];
     const shapes = once(out.flatMap((f) => [...f.media, f.story]));
     const covers = once(out.map((f) => f.cover)).filter((m) => !shapes.some((s) => s.id === m.id));
     const papers = once(out.map((f) => f.paper));
     const settings = auto.flatMap((t) => {
-      const lines = describeOptions(t.network, t.settled, hasOf(t.paper ? [] : files), showWhen).map((l) => `${l.label}: ${l.value}`);
+      const lines = describeOptions(t.network, t.settled, hasOf(t.paper ? [] : filesFor(view, t)), showWhen).map((l) => `${l.label}: ${l.value}`);
+      if (t.media) lines.unshift(t.media.length ? `Its own files: ${t.media.map((m) => m.name).join(", ")}` : "Without pictures and videos");
       if (t.title !== null && t.title.trim() !== view.title.trim()) lines.unshift(`Title: ${t.title}`);
       return lines.length ? [`${place(t)}: ${lines.join("; ")}`] : [];
     });
@@ -640,7 +640,7 @@ export class Phone {
     if (!t.assisted) return say("The last step is yours", t.error ?? "", [[button("It is online", "posted"), skip]]);
     // The text comes alone, so that it can be copied with one long press.
     const words = (t.text ?? post.text).trim();
-    await this.#pictures(row, mediaForNetwork(mediaByIds(ctx, post.media.map((m) => m.id)), t.network, t.settled), false);
+    await this.#pictures(row, mediaForNetwork(mediaByIds(ctx, filesFor(post, t).map((m) => m.id)), t.network, t.settled), false);
     if (words && words.length <= LONGEST) await this.#send(row, words);
     return say("Time to post by hand", words.length > LONGEST ? "The text is too long for Telegram. You find it in the app." : "Everything is above. Copy it into the other app.", [[button("Done", "posted"), skip]]);
   }

@@ -61,11 +61,12 @@ export interface WriteInput {
 }
 
 /** The networks of a post, with what each of them wants to know. */
-function placesOf(ctx: Ctx, targets: TargetInput[], has: Has, longest = Infinity) {
+function placesOf(ctx: Ctx, targets: TargetInput[], ofPost: Has, longest = Infinity) {
   return [...new Map(targets.map((t) => [t.network, t])).values()].map((t) => {
     const n = findNetwork(ctx, t.network);
     if (!n) throw new UserError(`The network “${t.network}” does not exist.`);
     const limits: Limits | undefined = t.accountId != null ? getAccount(ctx, t.accountId)?.limits : undefined;
+    const has = t.mediaIds ? hasOf(mediaByIds(ctx, t.mediaIds)) : ofPost;
     // Whoever publishes by hand chooses the settings there.
     const settings = limits ? aiFields(n.id, has) : [];
     const title = limits && (limits.needsTitle || limits.title) ? (limits.title ?? 300) : null;
@@ -131,7 +132,7 @@ export async function fillIn(ctx: Ctx, llm: Llm, input: { title: string; text: s
   const places = placesOf(ctx, input.targets, hasOf(files)).filter((p) => p.settings.length || p.title !== null);
   if (!places.length) throw new UserError("There is nothing to fill in for these channels.");
   const own = input.targets.filter((t) => t.text && places.some((p) => p.id === t.network));
-  const seen = files.map((f) => f.alt.trim()).filter(Boolean);
+  const seen = [...new Set(input.targets.flatMap((t) => (t.mediaIds ? mediaByIds(ctx, t.mediaIds) : files)).map((f) => f.alt.trim()).filter(Boolean))];
   if (!input.text.trim() && !own.length && !seen.length) throw new UserError("Write the text of the post first, or say what can be seen in the video.");
   const result = await llm.json("writing", filled, {
     system: [

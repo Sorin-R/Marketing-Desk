@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type FoundPosts, KINDS, NEEDS_YOU, type PostState, SORTS, STATE_NAME, STATES, statesOf } from "../../shared/find.ts";
+import { filesInUse } from "../../shared/options.ts";
 import { hasNumbers } from "../../shared/results.ts";
 import { utcToLocal } from "../../shared/time.ts";
 import type { Post, Target } from "../../shared/types.ts";
@@ -120,6 +121,7 @@ function PostRow({ post, channel, onChange }: { post: Post; channel: string | nu
   const { settings } = useApp();
   // Everything about the chosen channel comes first, because the row is about it.
   const targets = channel ? post.targets.toSorted((a, b) => Number(keyOf(b) === channel) - Number(keyOf(a) === channel)) : post.targets;
+  const files = filesInUse(channel ? { media: post.media, targets: targets.filter((t) => keyOf(t) === channel) } : post);
   const about = channel ? targets.filter((t) => keyOf(t) === channel) : targets;
   const states = statesOf(post.status, about.map((t) => ({ status: t.status, gone: !!t.result?.gone })));
   const sent = about.flatMap((t) => t.sentAt ?? []);
@@ -130,7 +132,7 @@ function PostRow({ post, channel, onChange }: { post: Post; channel: string | nu
   return (
     <li className="post-card">
       <div className="post-row">
-        {post.media[0] && <div className="thumbs small"><MediaThumb item={post.media[0]} />{post.media.length > 1 && <span className="muted">+{post.media.length - 1}</span>}</div>}
+        {files[0] && <div className="thumbs small"><MediaThumb item={files[0]} />{files.length > 1 && <span className="muted">+{files.length - 1}</span>}</div>}
         <div className="stack">
           <div className="row">
             {states.map((s) => <Badge key={s} tone={TONE[s]}>{s === "draft" ? "Draft" : s === "review" ? "Waiting for approval" : STATE_NAME[s]}</Badge>)}

@@ -182,9 +182,11 @@ export async function addMedia(ctx: Ctx, name: string, bytes: Uint8Array, more: 
   return mediaView(getMedia(ctx, id));
 }
 
-/** ?1 is in the post, or is the cover or the PDF of one of its channels. */
+/** ?1 is in the post, or is a file, the cover or the PDF of one of its channels. */
 const BESIDE = "?1 IN (json_extract(t.options, '$.cover'), json_extract(t.settled, '$.cover'), json_extract(t.options, '$.paper'), json_extract(t.settled, '$.paper'))";
-const USES = `(EXISTS (SELECT 1 FROM json_each(posts.media) WHERE value = ?1) OR EXISTS (SELECT 1 FROM post_targets t WHERE t.post_id = posts.id AND ${BESIDE}))`;
+/** Files of one channel alone. While the rest of a post is open, those of a part that is online already belong to the past. */
+const OWN = "((posts.status IN ('approved', 'finished') OR t.status NOT IN ('sent', 'done', 'unknown', 'sending', 'removed')) AND EXISTS (SELECT 1 FROM json_each(t.media) WHERE value = ?1))";
+const USES = `(EXISTS (SELECT 1 FROM json_each(posts.media) WHERE value = ?1) OR EXISTS (SELECT 1 FROM post_targets t WHERE t.post_id = posts.id AND (${BESIDE} OR ${OWN})))`;
 export const inApprovedPost = (ctx: Ctx, id: number) => !!one(ctx.db, `SELECT id FROM posts WHERE status = 'approved' AND ${USES}`, id);
 /** Approved or already public: what people see of this picture must not change any more. */
 export const isSettled = (ctx: Ctx, id: number) => !!one(ctx.db, `SELECT id FROM posts WHERE status IN ('approved', 'finished') AND ${USES}`, id);

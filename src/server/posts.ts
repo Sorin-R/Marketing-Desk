@@ -113,7 +113,7 @@ function targetView(ctx: Ctx, t: TargetRow, post: PostRow, files: MediaRow[], ac
     } else if (!words.text.trim() && !media.length) problems.push(`${name}: the text is empty.`);
   }
   return {
-    id: t.id, network: t.network, networkName: name, accountId: t.account_id, accountLabel: account?.label ?? null, assisted: !!t.assisted, title: t.title, text: t.text,
+    id: t.id, network: t.network, networkName: name, accountId: t.account_id, accountLabel: account?.label ?? null, assisted: !!t.assisted, title: t.title, text: t.text, media: t.media === null ? null : files.map(mediaView),
     marked: t.status === "idle" ? marksNow(ctx, post, t, account) : t.marked, status: t.status, remoteUrl: t.remote_url, error: t.error, sentAt: t.sent_at, editedAt: t.edited_at, removedAt: t.removed_at, online: result?.gone ? null : waysOf(ctx, post, t, name), problems, result, automatic: isAutomatic(ctx, t),
     options: parse(t.options), settled, cover: cover && mediaView(cover), paper: paper && mediaView(paper), hints,
   };
@@ -124,7 +124,7 @@ function toView(ctx: Ctx, post: PostRow, targets: TargetRow[], accounts: Map<num
   return {
     id: post.id, title: post.title, campaign: post.campaign, text: post.text, media: media.map(mediaView), status: post.status, scheduledAt: post.scheduled_at,
     scheduledLocal: post.scheduled_at === null ? null : utcToLocal(post.scheduled_at, timezone), author: post.author, updatedAt: post.updated_at,
-    targets: targets.map((t) => targetView(ctx, t, post, media, t.account_id === null ? null : (accounts.get(t.account_id) ?? null), timezone, results.get(t.id) ?? null)),
+    targets: targets.map((t) => targetView(ctx, t, post, t.media === null ? media : mediaByIds(ctx, JSON.parse(t.media) as number[]), t.account_id === null ? null : (accounts.get(t.account_id) ?? null), timezone, results.get(t.id) ?? null)),
   };
 }
 
@@ -163,9 +163,12 @@ function views(ctx: Ctx, rows: PostRow[]): Post[] {
 
 function checkInput(ctx: Ctx, input: PostInput) {
   const settings = getSettings(ctx);
-  const files = mediaByIds(ctx, input.mediaIds);
-  if (files.length !== input.mediaIds.length) throw new UserError("One of the files no longer exists.");
-  if (files.some((m) => m.mime === "application/pdf")) throw new UserError("A PDF can only go to LinkedIn. Choose LinkedIn in the post, and add it there.");
+  const checkFiles = (ids: number[]) => {
+    const files = mediaByIds(ctx, ids);
+    if (files.length !== ids.length) throw new UserError("One of the files no longer exists.");
+    if (files.some((m) => m.mime === "application/pdf")) throw new UserError("A PDF can only go to LinkedIn. Choose LinkedIn in the post, and add it there.");
+  };
+  checkFiles(input.mediaIds);
   const seen = new Set<string>();
   const targets = input.targets.map((t) => {
     const n = findNetwork(ctx, t.network);
@@ -178,6 +181,7 @@ function checkInput(ctx: Ctx, input: PostInput) {
     const key = `${t.network}/${accountId}`;
     if (seen.has(key)) throw new UserError(`${n.name} was chosen twice.`);
     seen.add(key);
+    if (t.mediaIds) checkFiles(t.mediaIds);
     const options = t.options === undefined ? undefined : tidy(t.network, t.options);
     for (const f of OPTIONS[t.network] ?? []) {
       const id = f.type === "cover" || f.type === "paper" ? options?.[f.key] : undefined;
@@ -185,7 +189,7 @@ function checkInput(ctx: Ctx, input: PostInput) {
       const file = mediaByIds(ctx, [id])[0];
       if (!(f.type === "paper" ? file?.mime === "application/pdf" : file && ["image/jpeg", "image/png"].includes(file.mime))) throw new UserError(`${n.name}: choose the ${f.type === "paper" ? "PDF" : "cover"} again.`);
     }
-    return { network: t.network, accountId, text: t.text?.trim() ? t.text : null, title: t.title === undefined ? undefined : t.title?.trim() || null, options };
+    return { network: t.network, accountId, text: t.text?.trim() ? t.text : null, title: t.title === undefined ? undefined : t.title?.trim() || null, options, mediaIds: t.mediaIds };
   });
   let scheduledAt: number | null = null;
   if (input.scheduledLocal) {
@@ -198,10 +202,10 @@ function checkInput(ctx: Ctx, input: PostInput) {
   return { targets, scheduledAt };
 }
 
-function insertTarget(ctx: Ctx, postId: number, t: { network: string; accountId: number | null; text: string | null; title?: string | null; options?: Options | null }) {
+function insertTarget(ctx: Ctx, postId: number, t: { network: string; accountId: number | null; text: string | null; title?: string | null; options?: Options | null; mediaIds?: number[] | null }) {
   run(
-    ctx.db, "INSERT INTO post_targets (post_id, network, account_id, assisted, text, title, options) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    postId, t.network, t.accountId, t.accountId === null ? 1 : 0, t.text, t.title ?? null, t.options ? JSON.stringify(t.options) : null,
+    ctx.db, "INSERT INTO post_targets (post_id, network, account_id, assisted, text, title, options, media) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    postId, t.network, t.accountId, t.accountId === null ? 1 : 0, t.text, t.title ?? null, t.options ? JSON.stringify(t.options) : null, t.mediaIds ? JSON.stringify(t.mediaIds) : null,
   );
 }
 
@@ -240,8 +244,9 @@ export function updatePost(ctx: Ctx, id: number, input: PostInput, author: "user
       const next = targets.find((n) => n.network === t.network && n.accountId === t.account_id);
       if (next) {
         run(
-          ctx.db, "UPDATE post_targets SET text = ?, title = ?, options = ?, settled = NULL, marked = NULL, status = 'idle', attempts = 0, next_try_at = NULL, error = NULL WHERE id = ?",
-          next.text, next.title === undefined ? t.title : next.title, next.options === undefined ? t.options : next.options && JSON.stringify(next.options), t.id,
+          ctx.db, "UPDATE post_targets SET text = ?, title = ?, options = ?, media = ?, settled = NULL, marked = NULL, status = 'idle', attempts = 0, next_try_at = NULL, error = NULL WHERE id = ?",
+          next.text, next.title === undefined ? t.title : next.title, next.options === undefined ? t.options : next.options && JSON.stringify(next.options),
+          next.mediaIds === undefined ? t.media : next.mediaIds && JSON.stringify(next.mediaIds), t.id,
         );
       }
       else run(ctx.db, "DELETE FROM post_targets WHERE id = ?", t.id);
@@ -255,14 +260,16 @@ export function updatePost(ctx: Ctx, id: number, input: PostInput, author: "user
 /** The post as it could be saved again, without the parts that are online. */
 export const inputOf = (post: Post): PostInput => ({
   title: post.title, campaign: post.campaign, text: post.text, mediaIds: post.media.map((m) => m.id), scheduledLocal: post.scheduledLocal,
-  targets: post.targets.filter((t) => !LOCKED.includes(t.status)).map(({ network, accountId, text, title, options }) => ({ network, accountId, text, title, options })),
+  targets: post.targets.filter((t) => !LOCKED.includes(t.status)).map(({ network, accountId, text, title, options, media }) => ({ network, accountId, text, title, options, mediaIds: media && media.map((m) => m.id) })),
 });
 
-/** Puts a picture into the part of a post that is not online yet, in the place of `old` if the post has that one. */
+/** Puts a picture into the part of a post that is not online yet, in the place of `old` wherever the post has that one. */
 export function putPicture(ctx: Ctx, post: Post, picture: number, author: "user" | "agent", old?: number): Post {
-  const ids = post.media.map((m) => m.id);
-  const mediaIds = old !== undefined && ids.includes(old) ? ids.map((x) => (x === old ? picture : x)) : [...ids, picture];
-  return updatePost(ctx, post.id, { ...inputOf(post), mediaIds }, author, true);
+  const input = inputOf(post);
+  const all = [input.mediaIds, ...input.targets.flatMap((t) => t.mediaIds ?? [])].flat();
+  const swap = (ids: number[]) => ids.map((x) => (x === old ? picture : x));
+  if (old === undefined || !all.includes(old)) return updatePost(ctx, post.id, { ...input, mediaIds: [...input.mediaIds, picture] }, author, true);
+  return updatePost(ctx, post.id, { ...input, mediaIds: swap(input.mediaIds), targets: input.targets.map((t) => ({ ...t, mediaIds: t.mediaIds && swap(t.mediaIds) })) }, author, true);
 }
 
 /** Who decided: the owner on the screen of the app, or on their phone. */

@@ -233,12 +233,12 @@ export function OptionLines({ target: t, has }: { target: Pick<Target, "network"
   return <dl className="facts option-lines">{lines.map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd></div>)}</dl>;
 }
 
-export interface Checked { key: string; name: string; by: "app" | "hand"; problems: string[]; hints: Hint[] }
+export interface Checked { key: string; name: string; by: "app" | "hand"; problems: string[]; hints: Hint[]; /** What it gets. One cover or shape cannot serve two videos. */ files?: { id: number; mime: string }[] }
 /** Beside the post: is it ready for each channel, and what can one press put right? A tip that several channels share stands there once. */
 export function ChannelChecks({ list, current, onOpen, onFix }: { list: Checked[]; current: string; onOpen: (key: string) => void; onFix: (key: string, fix: NonNullable<Hint["fix"]>) => void }) {
   const say = (c: Checked, problem: string) => problem.replace(`${c.name}: `, "");
   const wrong = (c: Checked, h: Hint) => c.problems.some((p) => say(c, p) === h.say);
-  const tips = [...Map.groupBy(list.flatMap((c) => c.hints.flatMap((h) => (h.fix && !wrong(c, h) ? [{ c, h, fix: h.fix }] : []))), ({ fix }) => `${fix.do}/${fix.shape ?? ""}`).values()];
+  const tips = [...Map.groupBy(list.flatMap((c) => c.hints.flatMap((h) => (h.fix && !wrong(c, h) ? [{ c, h, fix: h.fix }] : []))), ({ c, fix }) => `${fix.do}/${fix.shape ?? ""}/${fix.do === "ai" ? "" : ((c.files?.find((f) => f.mime.startsWith("video/")) ?? c.files?.[0])?.id ?? "")}`).values()];
   return (
     <>
       <ul className="channel-checks">
@@ -255,7 +255,7 @@ export function ChannelChecks({ list, current, onOpen, onFix }: { list: Checked[
       {tips.map((g) => {
         const { c, h, fix } = g[0]!;
         const names = g.map((x) => x.c.name).join(", ");
-        return <p key={fix.do + fix.shape} className="help">{g.length === 1 ? (h.say.includes(c.name) ? h.say : `${c.name}: ${h.say}`) : fix.do === "cover" ? `No cover yet: ${names}.` : fix.do === "ai" ? `Not everything is filled in yet: ${names}.` : `Better ${fix.shape === "story" ? "upright" : "in another shape"}: ${names}.`} <button type="button" className="link" onClick={() => onFix((g.find((x) => x.c.key === current) ?? g[0]!).c.key, fix)}>{fix.do === "cover" && g.length > 1 ? "Make one for all" : fix.label}</button></p>;
+        return <p key={`${fix.do}/${fix.shape}/${c.key}`} className="help">{g.length === 1 ? (h.say.includes(c.name) ? h.say : `${c.name}: ${h.say}`) : fix.do === "cover" ? `No cover yet: ${names}.` : fix.do === "ai" ? `Not everything is filled in yet: ${names}.` : `Better ${fix.shape === "story" ? "upright" : "in another shape"}: ${names}.`} <button type="button" className="link" onClick={() => onFix((g.find((x) => x.c.key === current) ?? g[0]!).c.key, fix)}>{fix.do === "cover" && g.length > 1 ? "Make one for all" : fix.label}</button></p>;
       })}
     </>
   );

@@ -403,8 +403,14 @@ export class Videos {
       const saved = run(db, "UPDATE videos SET media_id = ?, stamp = ? WHERE id = ? AND updated_at = ?", film.id, this.#stamp(plan, used), id, updatedAt).changes > 0;
       // Drafts get the new film. What was approved or is online stays as it was.
       if (saved && old !== null) {
+        const swap = (ids: string) => JSON.stringify((JSON.parse(ids) as number[]).map((m) => (m === old ? film.id : m)));
         for (const p of all<{ id: number; media: string }>(db, "SELECT id, media FROM posts WHERE status IN ('draft', 'review') AND EXISTS (SELECT 1 FROM json_each(posts.media) WHERE value = ?)", old)) {
-          run(db, "UPDATE posts SET media = ?, updated_at = MAX(updated_at + 1, ?) WHERE id = ?", JSON.stringify((JSON.parse(p.media) as number[]).map((m) => (m === old ? film.id : m))), this.#ctx.now(), p.id);
+          run(db, "UPDATE posts SET media = ?, updated_at = MAX(updated_at + 1, ?) WHERE id = ?", swap(p.media), this.#ctx.now(), p.id);
+        }
+        const own = all<{ id: number; post_id: number; media: string }>(db, "SELECT t.id, t.post_id, t.media FROM post_targets t JOIN posts p ON p.id = t.post_id WHERE p.status IN ('draft', 'review') AND t.status NOT IN ('sent', 'done', 'unknown', 'sending', 'removed') AND EXISTS (SELECT 1 FROM json_each(t.media) WHERE value = ?)", old);
+        for (const t of own) {
+          run(db, "UPDATE post_targets SET media = ? WHERE id = ?", swap(t.media), t.id);
+          run(db, "UPDATE posts SET updated_at = MAX(updated_at + 1, ?) WHERE id = ?", this.#ctx.now(), t.post_id);
         }
       }
       if (saved) audit(this.#ctx, "user", "video.made", { id });

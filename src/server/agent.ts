@@ -57,7 +57,7 @@ const inShort = (network: string, o: Options) => { const known = optionsInWords(
 const brief = (p: Post) => ({
   id: p.id, title: p.title, campaign: p.campaign || undefined, status: p.status, scheduled_local: p.scheduledLocal, text: p.text.slice(0, 1500),
   pictures: p.media.length ? p.media.map((m) => ({ id: m.id, shows: m.alt.slice(0, 300) || m.name })) : undefined,
-  channels: p.targets.map((t) => ({ network: t.network, account_id: t.accountId, text: t.text?.slice(0, 1500) ?? null, title: t.title ?? undefined, settings: t.options ? inShort(t.network, t.options) : undefined, status: t.status, link: t.remoteUrl ?? undefined, problem: t.error ?? (t.problems.join(" ") || undefined) })),
+  channels: p.targets.map((t) => ({ network: t.network, account_id: t.accountId, text: t.text?.slice(0, 1500) ?? null, title: t.title ?? undefined, settings: t.options ? inShort(t.network, t.options) : undefined, own_files: t.media ? t.media.map((m) => ({ id: m.id, shows: m.alt.slice(0, 300) || m.name })) : undefined, status: t.status, link: t.remoteUrl ?? undefined, problem: t.error ?? (t.problems.join(" ") || undefined) })),
 });
 /** What the owner chose on the screen stays, such as a cover. */
 function toTargets(c: z.infer<typeof channels>, old: Post | null): { targets: TargetInput[]; wrong: string[] } {
@@ -181,7 +181,7 @@ export const TOOLS: AgentTool[] = [
   tool({
     name: "update_post",
     description: "Change a post that is not finished. Send every field, also the ones that stay the same. The owner must approve it again afterwards.",
-    schema: z.object({ id: z.number().int(), ...fields, media_ids: media("Media ids of all photos and videos that the post has afterwards, in their order. null leaves them as they are").nullable().default(null) }),
+    schema: z.object({ id: z.number().int(), ...fields, media_ids: media("Media ids of all photos and videos that the post has afterwards, in their order. null leaves them as they are. A channel with own_files keeps those, which only the owner changes on the screen").nullable().default(null) }),
     label: (i) => `Changed: ${i.title || `post ${i.id}`}`,
     run: async (i, ctx) => {
       const old = getPost(ctx, i.id);

@@ -42,7 +42,7 @@ describe("The page Help", () => {
     // The names on pages of other companies stand in the guides of the app and in the documents.
     const said = [...files("src").filter((f) => !f.includes("topics.ts")), "README.md", ...fs.readdirSync("docs").filter((f) => f.endsWith(".md") && f !== "how-to.md").map((f) => `docs/${f}`)].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("&nbsp;", " ");
     const missing = topics.flatMap((t) => words(t).flatMap((text) => [...text.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]!.replace(/:$/, "")).filter((name) => !said.includes(name)).map((name) => `${t.id}: ${name}`)));
-    // "Assets" is on the page of GitHub. The heading of the best posts is put together from two words.
-    expect(missing.filter((m) => !["windows: Assets", "metrics: Best posts by views", "chatgpt: On a server or from a phone,"].includes(m))).toEqual([]);
+    // "Assets" is on the page of GitHub. The heading of the best posts is put together from two words, and the name of the channel is put into the names of its files.
+    expect(missing.filter((m) => !["windows: Assets", "metrics: Best posts by views", "chatgpt: On a server or from a phone,", "own-files: What YouTube gets", "own-files: Use other files for YouTube"].includes(m))).toEqual([]);
   });
 });

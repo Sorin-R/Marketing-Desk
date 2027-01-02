@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import { z } from "zod";
 import { findProblems } from "../shared/limits.ts";
-import { hasOf, limitsWith, settleOptions, takeOver } from "../shared/options.ts";
+import { filesInUse, hasOf, limitsWith, settleOptions, takeOver } from "../shared/options.ts";
 import { SHOWS } from "../shared/pictures.ts";
 import { localToUtc, utcToLocal } from "../shared/time.ts";
 import type { Post, TargetInput } from "../shared/types.ts";
@@ -134,7 +134,7 @@ export async function followIdea(ctx: Ctx, llm: Llm, idea: Idea, signal: AbortSi
         `The owner sent this on ${new Intl.DateTimeFormat("en", { weekday: "long", timeZone: timezone }).format(idea.at)} ${utcToLocal(idea.at, timezone)}, time zone ${timezone}.`,
         fence("channels", JSON.stringify(spots.map(({ id, name, account }) => ({ id, name, account: account ?? undefined })))),
         before
-          ? `${idea.about === null ? "The newest post that still waits for a yes" : "The post that the owner answered to"}:\n${fence("post", JSON.stringify({ when: before.scheduledLocal ?? "as soon as it is approved", channels: inputOf(before).targets.map(idOf), pictures: before.media.length, text: before.text.slice(0, 4000) }, null, 1))}`
+          ? `${idea.about === null ? "The newest post that still waits for a yes" : "The post that the owner answered to"}:\n${fence("post", JSON.stringify({ when: before.scheduledLocal ?? "as soon as it is approved", channels: inputOf(before).targets.map(idOf), pictures: filesInUse(before).length, text: before.text.slice(0, 4000) }, null, 1))}`
           : "There is no post that waits.",
         photos.length ? `${photos.length === 1 ? "A photo" : `${photos.length} photos`} came with the message${seen.length ? "" : ", but you cannot see it"}.` : "",
         fence("message", idea.words),
@@ -161,7 +161,7 @@ export async function followIdea(ctx: Ctx, llm: Llm, idea: Idea, signal: AbortSi
     const post = before!;
     const input = inputOf(post);
     const old = new Map(input.targets.map((t) => [idOf(t), t]));
-    if (read.without_picture) input.mediaIds = [];
+    if (read.without_picture) { input.mediaIds = []; input.targets = input.targets.map((t) => ({ ...t, mediaIds: null })); }
     input.mediaIds.push(...idea.media);
     if (named.length) input.targets = named.map((s) => old.get(s.id) ?? { ...s.target, text: null });
     if (time?.note) notes[0] = "The time you named has passed or is not clear, so the time of this post stays as it is.";

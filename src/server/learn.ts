@@ -209,7 +209,9 @@ export class Learn {
     const ctx = this.#ctx, { timezone } = getSettings(ctx);
     const old = postRow(ctx, postId), rows = load(ctx, LOOK_BACK).filter((r) => r.postId === postId);
     const best = compare(load(ctx, LOOK_BACK)).scored.filter((s) => s.row.postId === postId).sort((a, b) => b.ratio - a.ratio)[0]!.row;
-    const media = mediaByIds(ctx, JSON.parse(old.media) as number[]);
+    // A channel can have had files of its own.
+    const had = one<{ media: string | null }>(ctx.db, "SELECT media FROM post_targets WHERE id = ?", best.targetId)?.media;
+    const media = mediaByIds(ctx, JSON.parse(had ?? old.media) as number[]);
     const film = media.some((m) => m.mime.startsWith("video/"));
     const targets = this.#targets(rows.map((r) => r.targetId), media.length > 0, film);
     const written = await writePost(ctx, this.#llm, {

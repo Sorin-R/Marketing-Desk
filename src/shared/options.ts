@@ -25,6 +25,12 @@ export function hasOf(media: Seen[]): Has {
   return { kind: film ? "video" : media.length ? "pictures" : "text", count: media.length, seconds: film?.seconds ?? null, width: m?.width ?? null, height: m?.height ?? null };
 }
 
+/** The files that one channel gets: its own, else those of the post. */
+export const filesFor = <M>(post: { media: M[] }, t: { media?: M[] | null }): M[] => t.media ?? post.media;
+/** Every file that some channel of the post gets, each one once. */
+export const filesInUse = <M extends { id: number }>(post: { media: M[]; targets: { media?: M[] | null }[] }): M[] =>
+  [...new Map((post.targets.length ? post.targets.flatMap((t) => filesFor(post, t)) : post.media).map((m) => [m.id, m])).values()];
+
 export interface OptionField {
   key: string;
   label: string;
